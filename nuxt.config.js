@@ -267,6 +267,7 @@ export default defineNuxtConfig({
     '/payments/**': { ssr: false },
     // The 3D game reads `window` during setup, so it can only render in the browser.
     '/game/castle': { ssr: false },
+    '/game/alpha': { ssr: false },
     '/school/**': contentPage,
     '/paper/**': contentPage,
     '/qa/**': contentPage,
