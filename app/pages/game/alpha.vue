@@ -45,21 +45,31 @@
 
       <!-- HUD -->
       <div class="hud d-flex justify-space-between align-center">
-        <v-chip
-          color="white"
-          variant="flat"
-          size="small"
-          class="font-weight-bold"
-        >
-          <v-icon
-            v-for="n in MAX_LIVES"
-            :key="n"
-            :color="n <= lives ? 'red' : 'grey-lighten-1'"
+        <div class="d-flex align-center ga-2">
+          <v-chip
+            color="white"
+            variant="flat"
             size="small"
+            class="font-weight-bold"
           >
-            md:favorite
-          </v-icon>
-        </v-chip>
+            <v-icon
+              v-for="n in MAX_LIVES"
+              :key="n"
+              :color="n <= lives ? 'red' : 'grey-lighten-1'"
+              size="small"
+            >
+              md:favorite
+            </v-icon>
+          </v-chip>
+          <v-btn
+            :icon="soundOn ? 'md:volume_up' : 'md:volume_off'"
+            :aria-label="soundOn ? 'Mute sound' : 'Turn sound on'"
+            size="x-small"
+            color="white"
+            variant="flat"
+            @click="toggleSound"
+          />
+        </div>
         <v-chip
           color="white"
           variant="flat"
@@ -79,14 +89,15 @@
 
       <!-- Question -->
       <v-card
-        v-if="phase === 'question' || phase === 'feedback'"
+        v-if="phase === 'feedback' || (phase === 'question' && !complex)"
+        ref="questionCard"
         class="question-card text-center px-4 py-2"
         color="#0f1b3d"
         theme="dark"
         elevation="6"
       >
         <div class="text-subtitle-1 font-weight-bold">
-          {{ question?.text }}
+          {{ complex ? 'Boss question' : question?.text }}
         </div>
         <div
           v-if="feedback"
@@ -96,6 +107,83 @@
           {{ feedback.message }}
         </div>
       </v-card>
+
+      <!-- Boss question: anything with an image, a formula or long answers. Rendered as page content, not on the
+           canvas, so images, MathJax formulas and text scaling all work. -->
+      <v-card
+        v-if="phase === 'question' && complex"
+        ref="bossCard"
+        class="boss-card pa-3"
+        color="#0f1b3d"
+        theme="dark"
+        elevation="10"
+      >
+        <div class="d-flex align-center ga-2 mb-2">
+          <v-chip
+            color="amber"
+            variant="flat"
+            size="x-small"
+            class="font-weight-bold"
+          >
+            Boss question · ×2 points
+          </v-chip>
+        </div>
+        <div class="text-subtitle-1 font-weight-bold mb-2">
+          {{ question?.text }}
+        </div>
+        <div
+          v-if="question?.image"
+          class="boss-image mb-2"
+          role="button"
+          aria-label="Zoom the image"
+          @click="zoomSrc = question.image"
+        >
+          <img
+            :src="question.image"
+            alt="Question image"
+          >
+          <v-icon
+            size="small"
+            class="zoom-icon"
+          >
+            md:zoom_in
+          </v-icon>
+        </div>
+        <div class="boss-choices">
+          <v-btn
+            v-for="(choice, index) in scene.choices"
+            :key="choice.id"
+            variant="tonal"
+            color="white"
+            class="boss-choice text-none justify-start"
+            :height="choice.image ? 92 : 44"
+            @click="answer(index)"
+          >
+            <span class="font-weight-bold mr-2">{{ LETTERS[index] }}.</span>
+            <img
+              v-if="choice.image"
+              :src="choice.image"
+              :alt="`Answer ${LETTERS[index]}`"
+              class="choice-image"
+            >
+            <span v-else>{{ choice.text }}</span>
+          </v-btn>
+        </div>
+      </v-card>
+
+      <v-dialog
+        :model-value="!!zoomSrc"
+        max-width="640"
+        @update:model-value="zoomSrc = ''"
+      >
+        <v-card class="pa-2">
+          <img
+            :src="zoomSrc"
+            alt="Question image, zoomed"
+            class="zoomed-image"
+          >
+        </v-card>
+      </v-dialog>
 
       <!-- Banners -->
       <v-card
@@ -146,7 +234,7 @@
           {{ phase === 'complete' ? 'Level complete!' : 'Out of lives' }}
         </div>
         <div class="text-body-1 mb-4">
-          {{ correctCount }} of {{ level.questions.length }} correct · {{ score }} points
+          {{ correctCount }} of {{ questions.length }} correct · {{ score }} points
         </div>
         <div class="d-flex flex-wrap justify-center ga-2">
           <v-btn
@@ -175,7 +263,7 @@
     </div>
 
     <div class="text-caption text-medium-emphasis mt-2">
-      Keyboard: 1, 2, 3 to answer · Enter to start
+      Keyboard: 1–4 to answer · Enter to start
     </div>
   </v-container>
 </template>
@@ -185,39 +273,87 @@
 // Questions are built in for now; scoring and the leaderboard move to the backend in the next step,
 // so nothing here is trusted for points. Only the best score per level is kept, in this browser.
 
-interface Question { text: string, choices: string[], answer: string }
-interface Level { title: string, questions: Question[] }
+// A choice is plain text (may hold $TeX$, typeset by MathJax like exam questions) or an image.
+type Choice = string | { image: string }
+// `answer` is the index of the right choice. `image` is shown above a boss question.
+interface Question { text: string, choices: Choice[], answer: number, image?: string }
+interface SceneChoice { id: number, text?: string, image?: string }
+// `music` picks the level's tune from MUSIC_THEMES, so each subject has its own feel.
+interface Level { title: string, music: keyof typeof MUSIC_THEMES, questions: Question[] }
 type Phase = 'intro' | 'question' | 'feedback' | 'next' | 'complete' | 'gameover'
 
 useHead({ title: 'Alpha Challenge - Gamatrain' })
 
+// Original molecule diagrams as inline SVG (no image files). Real questions will bring their own images.
+interface Atom { x: number, y: number, label: string, color: string, r?: number }
+function molecule(atoms: Atom[], bonds: [number, number, number?][]): string {
+  const lines = bonds.map(([a, b, order = 1]) => {
+    const p = atoms[a]!
+    const q = atoms[b]!
+    const dx = q.y - p.y
+    const dy = p.x - q.x
+    const len = Math.hypot(dx, dy) || 1
+    return Array.from({ length: order }, (_, i) => {
+      const off = (i - (order - 1) / 2) * 6
+      const ox = (dx / len) * off
+      const oy = (dy / len) * off
+      return `<line x1="${p.x + ox}" y1="${p.y + oy}" x2="${q.x + ox}" y2="${q.y + oy}" stroke="#455a64" stroke-width="3"/>`
+    }).join('')
+  }).join('')
+  const balls = atoms.map(t => `<circle cx="${t.x}" cy="${t.y}" r="${t.r ?? 14}" fill="${t.color}" stroke="#263238" stroke-width="2"/>`
+    + `<text x="${t.x}" y="${t.y + 5}" font-family="sans-serif" font-size="14" font-weight="bold" text-anchor="middle" fill="${t.color === '#ffffff' ? '#263238' : '#ffffff'}">${t.label}</text>`).join('')
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 110"><rect width="160" height="110" rx="10" fill="#eef4fb"/>${lines}${balls}</svg>`
+  return `data:image/svg+xml;utf8,${encodeURIComponent(svg)}`
+}
+const WHITE = '#ffffff'
+const WATER = molecule([{ x: 80, y: 45, label: 'O', color: '#e53935', r: 18 }, { x: 45, y: 78, label: 'H', color: WHITE }, { x: 115, y: 78, label: 'H', color: WHITE }], [[0, 1], [0, 2]])
+const CO2 = molecule([{ x: 35, y: 55, label: 'O', color: '#e53935' }, { x: 80, y: 55, label: 'C', color: '#37474f', r: 16 }, { x: 125, y: 55, label: 'O', color: '#e53935' }], [[0, 1, 2], [1, 2, 2]])
+const METHANE = molecule([{ x: 80, y: 55, label: 'C', color: '#37474f', r: 16 }, { x: 80, y: 18, label: 'H', color: WHITE }, { x: 80, y: 92, label: 'H', color: WHITE }, { x: 40, y: 55, label: 'H', color: WHITE }, { x: 120, y: 55, label: 'H', color: WHITE }], [[0, 1], [0, 2], [0, 3], [0, 4]])
+const OXYGEN = molecule([{ x: 55, y: 55, label: 'O', color: '#e53935', r: 16 }, { x: 105, y: 55, label: 'O', color: '#e53935', r: 16 }], [[0, 1, 2]])
+
 const LEVELS: Level[] = [
   {
     title: 'Numbers',
+    music: 'numbers',
     questions: [
-      { text: 'What is half of 18?', choices: ['6', '9', '12'], answer: '9' },
-      { text: 'What is 7 × 8?', choices: ['54', '56', '64'], answer: '56' },
-      { text: 'What comes next? 2, 4, 8, …', choices: ['10', '12', '16'], answer: '16' },
+      { text: 'What is half of 18?', choices: ['6', '9', '12'], answer: 1 },
+      { text: 'What is 7 × 8?', choices: ['54', '56', '64'], answer: 1 },
+      { text: 'What comes next? 2, 4, 8, …', choices: ['10', '12', '16'], answer: 2 },
     ],
   },
   {
     title: 'Fractions',
+    music: 'fractions',
     questions: [
-      { text: 'Which fraction is the biggest?', choices: ['1/2', '1/3', '1/4'], answer: '1/2' },
-      { text: '1/2 + 1/4 = ?', choices: ['3/4', '2/6', '1/6'], answer: '3/4' },
-      { text: '0.25 as a fraction is…', choices: ['1/2', '1/4', '2/5'], answer: '1/4' },
+      { text: 'Which fraction is the biggest?', choices: ['1/2', '1/3', '1/4'], answer: 0 },
+      { text: '1/2 + 1/4 = ?', choices: ['3/4', '2/6', '1/6'], answer: 0 },
+      { text: '0.25 as a fraction is…', choices: ['1/2', '1/4', '2/5'], answer: 1 },
     ],
   },
   {
     title: 'Science',
+    music: 'science',
     questions: [
-      { text: 'Which planet is closest to the Sun?', choices: ['Venus', 'Mercury', 'Mars'], answer: 'Mercury' },
-      { text: 'Water boils at sea level at…', choices: ['90 °C', '100 °C', '120 °C'], answer: '100 °C' },
-      { text: 'H₂O is the formula of…', choices: ['Salt', 'Water', 'Oxygen'], answer: 'Water' },
+      { text: 'Which planet is closest to the Sun?', choices: ['Venus', 'Mercury', 'Mars'], answer: 1 },
+      { text: 'Water boils at sea level at…', choices: ['90 °C', '100 °C', '120 °C'], answer: 1 },
+      { text: 'H₂O is the formula of…', choices: ['Salt', 'Water', 'Oxygen'], answer: 1 },
+    ],
+  },
+  {
+    title: 'Chemistry',
+    music: 'chemistry',
+    questions: [
+      // Listed in any order: complex ones are moved to the end automatically (see `orderQuestions`).
+      { text: 'Which molecule is shown?', image: WATER, choices: ['$\\mathrm{H_2O}$', '$\\mathrm{CO_2}$', '$\\mathrm{CH_4}$', '$\\mathrm{O_2}$'], answer: 0 },
+      { text: 'Which element has the symbol Na?', choices: ['Sodium', 'Neon', 'Nitrogen'], answer: 0 },
+      { text: 'Balance it: $\\mathrm{2H_2 + O_2 \\rightarrow\\; ?\\,H_2O}$', choices: ['1', '2', '4'], answer: 1 },
+      { text: 'Which diagram shows carbon dioxide?', choices: [{ image: METHANE }, { image: OXYGEN }, { image: CO2 }], answer: 2 },
+      { text: 'Is pure water acidic, neutral or basic?', choices: ['Acidic', 'Neutral', 'Basic'], answer: 1 },
     ],
   },
 ]
 
+const LETTERS = ['A', 'B', 'C', 'D']
 const W = 960
 const H = 540
 const PX = 5 // one art pixel on the canvas
@@ -227,10 +363,34 @@ const MAX_LIVES = 3
 const BLOCK_W = 96
 const BLOCK_H = 52
 const BLOCK_Y = 250
-const BLOCK_X = [300, 420, 540]
+const BLOCK_GAP = 24
+const BLOCK_CENTER = 468
 const GAP = { from: 660, to: 760 }
 const FLAG_X = 860
 const STORAGE_KEY = 'gama-alpha-best'
+const SOUND_KEY = 'gama-alpha-sound'
+
+/** Left edge of block `index` when `count` blocks are shown, centred on the same spot for 3 or 4 answers. */
+function blockX(index: number, count: number) {
+  return BLOCK_CENTER - (count * BLOCK_W + (count - 1) * BLOCK_GAP) / 2 + index * (BLOCK_W + BLOCK_GAP)
+}
+
+/**
+ * A question is "complex" (a boss question in a card) when it won't fit on a block: an image, a formula, long text
+ * or long answers. This is the rule the backend will use to mark questions, so nobody sorts them by hand.
+ */
+function isComplex(q: Question) {
+  return !!q.image
+    || q.text.includes('$')
+    || q.text.length > 60
+    || q.choices.length > 3
+    || q.choices.some(c => typeof c !== 'string' || c.includes('$') || c.length > 10)
+}
+
+/** Quick questions first, complex ones last, so the level ends on its boss question(s). */
+function orderQuestions(questions: Question[]) {
+  return [...questions.filter(q => !isComplex(q)), ...questions.filter(isComplex)]
+}
 
 // Original robot, 12x12 art pixels.
 const ROBOT = [
@@ -251,6 +411,12 @@ const ROBOT_COLORS: Record<string, string> = { a: '#9aa3ad', Y: '#f5c518', D: '#
 const ROBOT_SIZE = ROBOT.length * PX
 
 const canvas = ref<HTMLCanvasElement | null>(null)
+const bossCard = ref<{ $el: HTMLElement } | null>(null)
+const questionCard = ref<{ $el: HTMLElement } | null>(null)
+const zoomSrc = ref('')
+const soundOn = ref(true)
+let audio: GameAudio | null = null
+const renderMath = useMathJaxRender()
 const levelIndex = ref(0)
 const phase = ref<Phase>('intro')
 const questionIndex = ref(0)
@@ -262,10 +428,13 @@ const feedback = ref<{ correct: boolean, message: string } | null>(null)
 const best = ref<number[]>([])
 
 const level = computed(() => LEVELS[levelIndex.value]!)
-const question = computed(() => level.value.questions[questionIndex.value])
-const goal = computed(() => level.value.questions.length * POINTS)
+const questions = computed(() => orderQuestions(level.value.questions))
+const question = computed(() => questions.value[questionIndex.value])
+const complex = computed(() => !!question.value && isComplex(question.value))
+const pointsFor = (q: Question) => (isComplex(q) ? POINTS * 2 : POINTS)
+const goal = computed(() => questions.value.reduce((sum, q) => sum + pointsFor(q), 0))
 const unlocked = computed(() => Math.min(best.value.filter(Boolean).length, LEVELS.length - 1))
-const isLastQuestion = computed(() => questionIndex.value === level.value.questions.length - 1)
+const isLastQuestion = computed(() => questionIndex.value === questions.value.length - 1)
 
 // Scene state read by the render loop.
 const scene = reactive({
@@ -273,9 +442,9 @@ const scene = reactive({
   robotY: GROUND - ROBOT_SIZE,
   facing: 1,
   step: 0,
-  choices: [] as string[],
+  choices: [] as SceneChoice[],
   blockState: [] as ('idle' | 'right' | 'wrong')[],
-  blockBump: [0, 0, 0],
+  blockBump: [0, 0, 0, 0],
   hasGap: false,
   bridge: 0, // planks built, 0..5
   splash: 0,
@@ -285,7 +454,21 @@ const scene = reactive({
 
 let raf = 0
 
+function toggleSound() {
+  soundOn.value = !soundOn.value
+  audio?.unlock()
+  audio?.setMuted(!soundOn.value)
+  try {
+    localStorage.setItem(SOUND_KEY, soundOn.value ? 'on' : 'off')
+  }
+  catch { /* not saved in private mode */ }
+}
+
 function loadBest() {
+  try {
+    soundOn.value = localStorage.getItem(SOUND_KEY) !== 'off'
+  }
+  catch { /* default: on */ }
   try {
     const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]')
     best.value = Array.isArray(saved) ? saved : []
@@ -355,6 +538,7 @@ async function jump(height: number, onTop?: () => void) {
 function startLevel(index: number) {
   if (busy.value)
     return
+  audio?.stopMusic()
   levelIndex.value = index
   questionIndex.value = 0
   score.value = 0
@@ -366,50 +550,80 @@ function startLevel(index: number) {
 }
 
 function beginQuestions() {
+  // Start is a click, which is what browsers require before playing sound.
+  audio?.unlock()
+  audio?.setMuted(!soundOn.value)
+  audio?.startMusic(MUSIC_THEMES[level.value.music]!)
+  // Fetch the level's images up front so a phone doesn't wait in the middle of the run.
+  for (const q of questions.value) {
+    for (const src of [q.image, ...q.choices.map(c => (typeof c === 'string' ? undefined : c.image))]) {
+      if (src)
+        new Image().src = src
+    }
+  }
   showQuestion()
 }
 
 function showQuestion() {
   feedback.value = null
-  scene.choices = shuffle(question.value!.choices)
-  scene.blockState = ['idle', 'idle', 'idle']
+  scene.choices = shuffle(question.value!.choices.map((c, id) => (typeof c === 'string' ? { id, text: c } : { id, image: c.image })))
+  scene.blockState = scene.choices.map(() => 'idle')
   scene.hasGap = isLastQuestion.value
   scene.bridge = 0
   phase.value = 'question'
+  if (complex.value)
+    audio?.play('boss')
+  typeset()
+}
+
+/** Typesets $TeX$ in whichever question card is showing, the same way exam questions are rendered. */
+function typeset() {
+  nextTick(() => renderMath(bossCard.value?.$el ?? questionCard.value?.$el))
 }
 
 async function answer(choiceIndex: number) {
   if (phase.value !== 'question' || busy.value || !scene.choices[choiceIndex])
     return
   busy.value = true
-  const picked = scene.choices[choiceIndex]
-  const right = picked === question.value!.answer
-  const rightIndex = scene.choices.indexOf(question.value!.answer)
+  const current = question.value!
+  const right = scene.choices[choiceIndex]!.id === current.answer
+  const rightIndex = scene.choices.findIndex(c => c.id === current.answer)
+  const rightChoice = current.choices[current.answer]!
+  const count = scene.choices.length
+  if (complex.value)
+    phase.value = 'feedback' // close the card so the jump is visible
 
-  await walkTo(BLOCK_X[choiceIndex]! + BLOCK_W / 2 - ROBOT_SIZE / 2)
+  await walkTo(blockX(choiceIndex, count) + BLOCK_W / 2 - ROBOT_SIZE / 2)
   const jumpHeight = GROUND - ROBOT_SIZE - (BLOCK_Y + BLOCK_H)
+  audio?.play('jump')
   await jump(jumpHeight, () => {
     scene.blockBump[choiceIndex] = 1
     scene.blockState[choiceIndex] = right ? 'right' : 'wrong'
     if (right)
-      scene.coins.push({ x: BLOCK_X[choiceIndex]! + BLOCK_W / 2, y: BLOCK_Y, life: 1 })
+      scene.coins.push({ x: blockX(choiceIndex, count) + BLOCK_W / 2, y: BLOCK_Y, life: 1 })
   })
 
   phase.value = 'feedback'
   if (right) {
-    score.value += POINTS
+    audio?.play('coin')
+    score.value += pointsFor(current)
     correctCount.value++
-    feedback.value = { correct: true, message: `Correct! +${POINTS}` }
+    feedback.value = { correct: true, message: `Correct! +${pointsFor(current)}` }
   }
   else {
+    audio?.play('wrong')
     lives.value--
-    feedback.value = { correct: false, message: `Not quite. The answer is ${question.value!.answer}.` }
+    const answerText = typeof rightChoice === 'string' ? rightChoice : `answer ${LETTERS[rightIndex]}`
+    feedback.value = { correct: false, message: `Not quite. The answer is ${answerText}.` }
+    typeset()
     await wait(500)
     scene.blockState[rightIndex] = 'right'
   }
-  await wait(1100)
+  await wait(complex.value ? 1600 : 1100)
 
   if (lives.value <= 0) {
+    audio?.stopMusic()
+    audio?.play('gameover')
     phase.value = 'gameover'
     busy.value = false
     return
@@ -432,10 +646,13 @@ async function finishLevel() {
   // The bridge builds plank by plank, then the robot crosses to the flag.
   for (let plank = 1; plank <= 5; plank++) {
     scene.bridge = plank
+    audio?.play('plank')
     await wait(120)
   }
   await walkTo(FLAG_X - ROBOT_SIZE)
   saveBest()
+  audio?.stopMusic()
+  audio?.play('complete')
   phase.value = 'complete'
 }
 
@@ -445,13 +662,15 @@ function onPointer(event: PointerEvent) {
   const rect = canvas.value.getBoundingClientRect()
   const x = ((event.clientX - rect.left) / rect.width) * W
   const y = ((event.clientY - rect.top) / rect.height) * H
-  const hit = BLOCK_X.findIndex(bx => x >= bx && x <= bx + BLOCK_W && y >= BLOCK_Y - 10 && y <= BLOCK_Y + BLOCK_H + 10)
+  if (complex.value)
+    return // a boss question is answered from its card
+  const hit = scene.choices.findIndex((_, i) => x >= blockX(i, scene.choices.length) && x <= blockX(i, scene.choices.length) + BLOCK_W && y >= BLOCK_Y - 10 && y <= BLOCK_Y + BLOCK_H + 10)
   if (hit >= 0)
     answer(hit)
 }
 
 function onKey(event: KeyboardEvent) {
-  if (['1', '2', '3'].includes(event.key))
+  if (['1', '2', '3', '4'].includes(event.key))
     answer(Number(event.key) - 1)
   else if (event.key === 'Enter' && phase.value === 'intro')
     beginQuestions()
@@ -503,7 +722,7 @@ function drawGround(ctx: CanvasRenderingContext2D, from: number, to: number) {
 function drawBlock(ctx: CanvasRenderingContext2D, index: number) {
   const state = scene.blockState[index] || 'idle'
   const bump = scene.blockBump[index] || 0
-  const x = BLOCK_X[index]!
+  const x = blockX(index, scene.choices.length)
   const y = BLOCK_Y - bump * 10
   const fill = { idle: '#3949ab', right: '#2e9e5b', wrong: '#c0392b' }[state]
   const edge = { idle: '#7986cb', right: '#7be0a5', wrong: '#f1948a' }[state]
@@ -518,10 +737,13 @@ function drawBlock(ctx: CanvasRenderingContext2D, index: number) {
   ctx.font = 'bold 22px system-ui, sans-serif'
   ctx.textAlign = 'center'
   ctx.textBaseline = 'middle'
-  ctx.fillText(scene.choices[index] || '', x + BLOCK_W / 2, y + BLOCK_H / 2 + 1)
-  ctx.font = '12px system-ui, sans-serif'
-  ctx.fillStyle = 'rgba(255,255,255,0.6)'
-  ctx.fillText(String(index + 1), x + 10, y + 12)
+  // A boss question's answers are in its card; its blocks only carry the letter.
+  ctx.fillText(complex.value ? LETTERS[index]! : scene.choices[index]?.text ?? '', x + BLOCK_W / 2, y + BLOCK_H / 2 + 1)
+  if (!complex.value) {
+    ctx.font = '12px system-ui, sans-serif'
+    ctx.fillStyle = 'rgba(255,255,255,0.6)'
+    ctx.fillText(String(index + 1), x + 10, y + 12)
+  }
 }
 
 function draw() {
@@ -575,7 +797,7 @@ function draw() {
   }
 
   if (phase.value === 'question' || phase.value === 'feedback') {
-    for (let i = 0; i < 3; i++) {
+    for (let i = 0; i < scene.choices.length; i++) {
       scene.blockBump[i] = Math.max(0, (scene.blockBump[i] || 0) - 0.08)
       drawBlock(ctx, i)
     }
@@ -601,6 +823,7 @@ function draw() {
 }
 
 onMounted(() => {
+  audio = new GameAudio()
   loadBest()
   window.addEventListener('keydown', onKey)
   raf = requestAnimationFrame(draw)
@@ -608,6 +831,7 @@ onMounted(() => {
 
 onBeforeUnmount(() => {
   cancelAnimationFrame(raf)
+  audio?.dispose()
   window.removeEventListener('keydown', onKey)
 })
 </script>
@@ -615,6 +839,7 @@ onBeforeUnmount(() => {
 <style scoped>
 .alpha-page {
   max-width: 1000px;
+  padding-top: 88px !important; /* clear the fixed site header */
 }
 .stage {
   position: relative;
@@ -654,6 +879,50 @@ onBeforeUnmount(() => {
   min-width: 260px;
   max-width: 85%;
   border: 2px solid #4d6bd8;
+}
+.boss-card {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: min(560px, 92%);
+  max-height: 92%;
+  overflow-y: auto;
+  border: 2px solid #f5c518;
+}
+.boss-image {
+  position: relative;
+  display: flex;
+  justify-content: center;
+  cursor: zoom-in;
+}
+.boss-image img {
+  max-height: 130px;
+  max-width: 100%;
+  border-radius: 8px;
+  background: #fff;
+}
+.zoom-icon {
+  position: absolute;
+  right: 6px;
+  bottom: 6px;
+}
+.boss-choices {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.boss-choice {
+  border: 1px solid rgba(255, 255, 255, 0.25);
+}
+.choice-image {
+  height: 76px;
+  border-radius: 6px;
+  background: #fff;
+}
+.zoomed-image {
+  width: 100%;
+  display: block;
 }
 @media (max-width: 600px) {
   .question-card .text-subtitle-1 {
