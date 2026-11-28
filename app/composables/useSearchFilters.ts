@@ -16,6 +16,8 @@ export const useSearchFilters = ({
   const route = useRoute()
   // The board's panel from the curriculum model, once the backend's switch says so; today's lists otherwise.
   const { filter: curriculumFilter } = useCurriculumPanel()
+  // The board's own name for a filter ("Exam" for a level, "Paper version" for a variant), shown in place of the title.
+  const curriculumLabel = (key: string) => curriculumFilter(key)?.label || undefined
   const curriculumOptions = (key: string) => curriculumFilter(key)?.options.map(t => ({ title: t.label, id: Number.isNaN(Number(t.value)) ? t.value : Number(t.value) })) ?? null
 
   const makeFilter = (overrides: Partial<FilterConfiguration> & Pick<FilterConfiguration, 'title' | 'queryKey'>): FilterConfiguration => ({
@@ -80,6 +82,7 @@ export const useSearchFilters = ({
       }),
       makeFilter({
         title: 'Level',
+        label: curriculumLabel('level'),
         disabled: true,
         api: '/api/v2/search/types',
         extraApiParams: { type: 'base' },
@@ -90,6 +93,7 @@ export const useSearchFilters = ({
       }),
       makeFilter({
         title: 'Subject',
+        label: curriculumLabel('subject'),
         disabled: true,
         api: '/api/v2/search/types',
         extraApiParams: { type: 'lesson' },
@@ -124,6 +128,7 @@ export const useSearchFilters = ({
       }),
       'year': () => makeFilter({
         title: 'Year',
+        label: curriculumLabel('year'),
         dependencies: [{ parent: index.service, targetKey: 'type', sourceKey: 'id' }],
         staticList: curriculumOptions('year') ?? Array.from({ length: 14 }, (_, index) => 2013 + index)
           .reverse()
@@ -134,6 +139,7 @@ export const useSearchFilters = ({
       }),
       'session': () => makeFilter({
         title: 'Session',
+        label: curriculumLabel('series'),
         dependencies: [{ parent: index.service, targetKey: 'type', sourceKey: 'id' }],
         staticList: [],
         dependenciesForGetStaticData: [index.level],
@@ -169,6 +175,7 @@ export const useSearchFilters = ({
           }),
       'variant': () => makeFilter({
         title: 'Variant',
+        label: curriculumLabel('variant'),
         staticList: curriculumOptions('variant') ?? PAPER_VARIANT_OPTIONS,
         queryKey: 'variant',
         inlineOptions: true,

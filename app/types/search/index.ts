@@ -167,6 +167,8 @@ export interface FilterDependency {
 
 export interface FilterConfiguration {
   title: string
+  /** The name shown in place of the title: the board's own word for the filter ("Exam"); the title stays its identity. */
+  label?: string
   queryKey: string
   selectedItem: FilterItem | null
   disabled: boolean
