@@ -35,6 +35,7 @@ export const CURRICULUM_DOCUMENT_TYPE_FIELDS: CurriculumField[] = [
   { key: 'code', title: 'Code', required: true, hint: 'In file names: qp, ms, in, sf.' },
   { key: 'shortLabel', title: 'Short label', hint: 'QP, MS, IN…' },
   { key: 'icon', title: 'Icon', inTable: false, hint: 'A full icon name (md:description).' },
+  { key: 'basePrice', title: 'Base price', type: 'number', hint: 'What a file of this type starts from, before its pages, its quality score and the multiplier; 0 is free. Empty uses the file format\'s old price.' },
   { key: 'priceMultiplier', title: 'Price multiplier', type: 'number', hint: 'A file of this type costs its price × this (0.5 is half); empty is 1. For the question paper and mark scheme, the paper\'s own multiplier applies too.' },
 ]
 
