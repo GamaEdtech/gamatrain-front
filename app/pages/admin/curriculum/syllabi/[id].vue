@@ -111,6 +111,28 @@
                 />
               </v-list>
 
+              <div
+                v-if="selectedTopic?.legacyId && can(ADMIN_PERMISSIONS.topicMatches.suggest)"
+                class="d-flex align-center ga-2"
+              >
+                <v-btn
+                  variant="outlined"
+                  rounded="pill"
+                  prepend-icon="md:auto_awesome"
+                  :loading="loadingSuggest"
+                  @click="suggestMatches"
+                >
+                  Suggest matches
+                </v-btn>
+                <v-btn
+                  variant="text"
+                  rounded="pill"
+                  to="/admin/topic-matches"
+                >
+                  Review suggestions
+                </v-btn>
+              </div>
+
               <v-card
                 v-if="canEdit"
                 rounded="lg"
@@ -255,6 +277,13 @@ const linkTopicId = ref<number | null>(null)
 const linkKind = ref<CurriculumLinkKind>('Exact')
 const previewTab = ref<CurriculumContentTab>('Tutorials')
 const linked = ref<CurriculumLinkedTopicsDTO | null>(null)
+const selectedTopic = computed(() => topics.value.find(t => t.id === topicId.value) ?? null)
+
+// The AI compares the topic with the corresponding subjects' topics; its confident matches wait in Topic matching.
+const { loadingSuggest, suggest } = useTopicMatchAdmin()
+const suggestMatches = async () => {
+  if (selectedTopic.value?.legacyId) await suggest(selectedTopic.value.legacyId)
+}
 
 useHead(() => ({ title: syllabus.value ? `${syllabus.value.name} · Curriculum` : 'Curriculum' }))
 
