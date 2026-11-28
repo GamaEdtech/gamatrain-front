@@ -26,7 +26,7 @@
     >
       <v-chip
         v-for="board in schoolBoards"
-        :key="board.id"
+        :key="board.code"
         color="secondary"
         variant="flat"
         label
@@ -92,12 +92,12 @@
         >
           <v-btn
             v-for="board in boards"
-            :key="board.id"
+            :key="board.code"
             flat
-            :color="selectedBoards.includes(Number(board.id)) ? `grey700` : `grey200`"
+            :color="selectedBoards.includes(Number(board.code)) ? `grey700` : `grey200`"
             height="48"
             rounded="lg"
-            :aria-pressed="selectedBoards.includes(Number(board.id))"
+            :aria-pressed="selectedBoards.includes(Number(board.code))"
             @click="chooseBoard(board)"
           >
             <img
@@ -108,7 +108,7 @@
               height="26"
               class="mr-1"
             >
-            <span :class="`font-weight-bold text-body-1 ${selectedBoards.includes(Number(board.id)) ? `text-white` : `text-grey900`}`">{{ board.title }}</span>
+            <span :class="`font-weight-bold text-body-1 ${selectedBoards.includes(Number(board.code)) ? `text-white` : `text-grey900`}`">{{ board.title }}</span>
           </v-btn>
         </div>
         <v-btn
@@ -155,16 +155,17 @@ function closeModal() {
 // The board list is only needed once the editor opens.
 async function openModalContribute() {
   if (!requireSignIn()) return
-  selectedBoards.value = props.schoolBoards.map(item => Number(item.id))
+  // Boards are picked by their code (the lookup id the curriculum model and the rest of the site use).
+  selectedBoards.value = props.schoolBoards.map(item => Number(item.code))
   dialogModel.value = true
   if (!boards.value?.length) await getBoards()
 }
 
 function chooseBoard(board) {
-  const id = Number(board.id)
-  selectedBoards.value = selectedBoards.value.includes(id)
-    ? selectedBoards.value.filter(item => item !== id)
-    : [...selectedBoards.value, id]
+  const code = Number(board.code)
+  selectedBoards.value = selectedBoards.value.includes(code)
+    ? selectedBoards.value.filter(item => item !== code)
+    : [...selectedBoards.value, code]
 }
 
 async function saveBoards() {
@@ -172,7 +173,7 @@ async function saveBoards() {
   try {
     const response = await useApiService.post(
       `/api/v2/schools/${route.params.id}/contributions`,
-      { boards: selectedBoards.value },
+      { boardCodes: selectedBoards.value },
     )
     if (response.succeeded) {
       $toast?.success('Thank you! Your contribution has been submitted and is pending review.')
