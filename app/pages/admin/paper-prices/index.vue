@@ -3,8 +3,10 @@
     <div class="w-100 d-flex flex-wrap align-center justify-space-between ga-2">
       <p class="text-body-2 text-grey600 ma-0 intro">
         The base price of each past paper file type. A file's price is
-        <strong>base × √pages × referee score factor ÷ 10 × the paper's multiplier</strong>, rounded to ten. A file type
-        with no row here is free. Changes show on paper pages within 5 minutes; files people already bought stay theirs.
+        <strong>base × √pages × referee score factor ÷ 10 × a multiplier</strong>, rounded to ten: the paper's own
+        multiplier for its question paper and mark scheme, and the document type's (Admin › Curriculum › Document types) for an
+        extra file such as an insert. A file type with no row here is free. Changes show on paper pages within 5 minutes;
+        files people already bought stay theirs.
       </p>
       <v-btn
         color="primary"
