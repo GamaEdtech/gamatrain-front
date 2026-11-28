@@ -497,10 +497,16 @@ const items = computed(() => [
   },
 ])
 
+// Once the curriculum is edited in Admin › Curriculum, the old lists' editor (Paper types) is not shown.
+const { data: curriculumStatus } = useCurriculumStatus()
+const shownItems = computed(() => (curriculumStatus.value?.writeNative
+  ? items.value.map(item => (item.subMenuList ? { ...item, subMenuList: item.subMenuList.filter(sub => sub.link !== '/admin/types') } : item))
+  : items.value))
+
 // A non-admin sees only the pages they were granted; a group with none of them left is hidden, title included.
 const visibleItems = computed(() => {
-  if (isAdmin.value) return items.value
-  return items.value
+  if (isAdmin.value) return shownItems.value
+  return shownItems.value
     .map(item => (item.subMenuList
       ? { ...item, subMenuList: item.subMenuList.filter(sub => canOpenPage(sub.link)) }
       : item))

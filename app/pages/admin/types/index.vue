@@ -1,5 +1,18 @@
 <template>
   <div class="w-100 h-100 d-flex flex-column align-start justify-start">
+    <v-alert
+      v-if="curriculumStatus?.writeNative"
+      type="info"
+      variant="tonal"
+      density="compact"
+      class="w-100 mb-3"
+    >
+      Boards, levels, subjects and topics are now edited in
+      <nuxt-link to="/admin/curriculum">
+        Admin › Curriculum
+      </nuxt-link>.
+      These lists are kept, read only, for the content that still points at them.
+    </v-alert>
     <div class="w-100 d-flex flex-wrap align-center ga-2">
       <v-select
         v-model="kind"
@@ -60,6 +73,7 @@
         color="primary"
         variant="outlined"
         height="40"
+        :disabled="curriculumStatus?.writeNative"
         @click="openEditor()"
       >
         Add item
@@ -162,6 +176,8 @@ definePageMeta({
   layout: 'admin',
   middleware: ['auth', 'admin'],
 })
+
+const { data: curriculumStatus } = useCurriculumStatus()
 
 // The lists the backend copies, by gama-api's list number, with what their parent is.
 const KINDS = [

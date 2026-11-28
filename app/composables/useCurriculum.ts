@@ -125,3 +125,14 @@ export const curriculumSearchTypes = async (request: string, params?: Record<str
   const items = await curriculumTypeList(type as 'base' | 'lesson' | 'topic', String(query[parentKey]))
   return items ? { succeeded: true, status: 200, data: items } : null
 }
+
+/** The curriculum's switches (reads and writes), for the admin: once it is edited here, the old lists' editor is hidden. */
+export const useCurriculumStatus = () => useAsyncData('curriculum-status', async () => {
+  try {
+    const response = await useApiService.get<ApiResult<{ readNative: boolean, writeNative: boolean }>>(`${BASE}/status`, undefined, { public: true, credentials: 'omit' })
+    return response?.data ?? { readNative: false, writeNative: false }
+  }
+  catch {
+    return { readNative: false, writeNative: false }
+  }
+}, { default: () => ({ readNative: false, writeNative: false }) })
