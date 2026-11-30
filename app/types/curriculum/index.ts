@@ -137,6 +137,8 @@ export interface CurriculumDocumentTypeDTO {
   shortLabel?: string | null
   icon?: string | null
   listOrder: number
+  /** Multiplies an extra file's price; null is 1. */
+  priceMultiplier?: number | null
 }
 
 export interface CurriculumTopicDTO {
