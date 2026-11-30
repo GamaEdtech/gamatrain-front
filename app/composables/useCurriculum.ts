@@ -112,12 +112,15 @@ export const curriculumTypeList = async (type: 'base' | 'lesson' | 'topic', pare
 // Today's search/types parent parameter of each list the model answers.
 const TYPE_PARENTS: Record<string, string> = { base: 'section_id', lesson: 'base_id', topic: 'lesson_id' }
 
+/** Whether `curriculumSearchTypes` may answer this request (`search/types`), known without awaiting. */
+export const isCurriculumTypesRequest = (request: string) => request.startsWith('/api/v2/search/types')
+
 /**
  * `search/types` for a board's levels, a level's subjects or a subject's topics, answered from the curriculum model when
  * its switch is on (same ids, same shape), else null. Every list on the site loads through it, so they all switch at once.
  */
 export const curriculumSearchTypes = async (request: string, params?: Record<string, unknown>) => {
-  if (!request.startsWith('/api/v2/search/types')) return null
+  if (!isCurriculumTypesRequest(request)) return null
   const query = { ...Object.fromEntries(new URLSearchParams(request.split('?')[1] ?? '')), ...params } as Record<string, unknown>
   const type = String(query.type ?? '')
   const parentKey = TYPE_PARENTS[type]
