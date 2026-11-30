@@ -133,6 +133,8 @@ export interface SearchResultsOptions extends SearchServiceOptions {
 
 export interface SearchMetadataOptions extends SearchServiceOptions {
   data: Readonly<Ref<SearchResultItem[]>>
+  /** The chosen board's, level's and subject's names from the curriculum model (useCurriculumNames), before the first result's. */
+  names?: Readonly<Ref<{ board?: string, level?: string, subject?: string }>>
 }
 
 export type FilterId = string | number
