@@ -7,6 +7,7 @@ import { canonicalSearchUrl } from '@/utils/canonicalListUrl'
 export const useSearchMetadata = ({
   activeService,
   data,
+  names,
 }: SearchMetadataOptions) => {
   const route = useRoute()
   const appliedFilterTitles = ref<{ query: SearchQuery, titles: FilterTitles }>({
@@ -49,15 +50,16 @@ export const useSearchMetadata = ({
     }
 
     const titles = {
+      // The filter's own names first: the first result may be another board's (a linked list) or missing (no results).
       boardTitle: section
-        ? getAppliedFilterTitle('section') || firstElement?.section_title
+        ? getAppliedFilterTitle('section') || names?.value.board || firstElement?.section_title
         : undefined,
       gradeTitle: section && base
-        ? getAppliedFilterTitle('base') || firstElement?.base_title || ''
+        ? getAppliedFilterTitle('base') || names?.value.level || firstElement?.base_title || ''
         : '',
       subjectTitle:
         section && base && lesson
-          ? getAppliedFilterTitle('lesson') || firstElement?.lesson_title || ''
+          ? getAppliedFilterTitle('lesson') || names?.value.subject || firstElement?.lesson_title || ''
           : '',
       classificationTitle: '' as string | null | undefined,
       yearTitle: edu_year ? edu_year : '',
@@ -74,7 +76,9 @@ export const useSearchMetadata = ({
         || firstElement?.azmoon_type_title
     }
 
-    const joinTextTitles = `${titles.boardTitle} ${titles.gradeTitle} ${titles.subjectTitle} ${titles.classificationTitle} ${titles.monthTitle} ${titles.yearTitle}`
+    // Empty parts left runs of spaces in the title ("Cambridge      Past Papers").
+    const joinTextTitles = [titles.boardTitle, titles.gradeTitle, titles.subjectTitle, titles.classificationTitle, titles.monthTitle, titles.yearTitle]
+      .map(t => String(t ?? '').trim()).filter(Boolean).join(' ')
     const serviceTitleSuffix = SEARCH_SERVICE_TITLE_SUFFIXES[activeService.value] || 'Past Papers'
 
     let appendText = ''

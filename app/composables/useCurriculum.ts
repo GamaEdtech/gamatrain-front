@@ -62,6 +62,37 @@ export const useCurriculumPanel = () => {
   return { panel: request.data, filter, ready: request }
 }
 
+/** The boards of the curriculum model (null while its switch is off), for their names. */
+export const useCurriculumBoardList = () => useAsyncData(
+  'curriculum-board-list',
+  () => curriculumGet<CurriculumPublicItemDTO[]>('boards'),
+  { default: () => null },
+)
+
+/**
+ * The names of the search's chosen board, level and subject, by their ids, from the curriculum model; undefined while its
+ * switch is off or the id is unknown. A list's title used to take them from its first result, which named the wrong board
+ * once a list brings in another board's content (Edexcel's tutorials, from GAMA, were titled "GAMA Revision notes") and no
+ * board at all for a list with no results. Await `ready` before the page's SEO texts are worked out, so the server-rendered
+ * page has them.
+ */
+export const useCurriculumNames = () => {
+  const route = useRoute()
+  const { filter, ready: panel } = useCurriculumPanel()
+  const boards = useCurriculumBoardList()
+  const option = (key: string, id: unknown) => id
+    ? filter(key)?.options.find(t => t.value === String(id))?.label?.trim() || undefined
+    : undefined
+  const names = computed(() => ({
+    board: route.query.section
+      ? boards.data.value?.find(t => String(t.legacyId) === String(route.query.section))?.name?.trim() || undefined
+      : undefined,
+    level: option('level', route.query.base),
+    subject: option('subject', route.query.lesson),
+  }))
+  return { names, ready: Promise.all([panel, boards]) }
+}
+
 /** A page's SEO title and description from the backend's templates, or null to keep the page's own. Await `ready` in the
  * page's setup so the texts are in the server-rendered HTML. */
 export const useCurriculumSeo = (source: () => { page: CurriculumSeoPage, section?: string | number | null, values: Record<string, string | null | undefined> } | null) => {
