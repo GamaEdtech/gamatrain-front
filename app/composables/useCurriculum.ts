@@ -126,12 +126,17 @@ const curriculumBoards = async () => {
     .map(t => ({ id: t.legacyId as number, code: t.legacyId as number, title: t.name ?? '', icon: iconOf(t.logo) })) ?? null
 }
 
+/** Whether `curriculumSearchTypes` may answer this request (the boards list or `search/types`), known without awaiting. */
+export const isCurriculumTypesRequest = (request: string) =>
+  request.split('?')[0] === '/api/v2/boards' || request.startsWith('/api/v2/search/types')
+
 /**
  * `search/types` for a board's levels, a level's subjects or a subject's topics, answered from the curriculum model when
  * its switch is on (same ids, same shape), else null; the boards list too. Every list on the site loads through it, so they
  * all switch at once.
  */
 export const curriculumSearchTypes = async (request: string, params?: Record<string, unknown>) => {
+  if (!isCurriculumTypesRequest(request)) return null
   if (request.split('?')[0] === '/api/v2/boards') {
     const boards = await curriculumBoards()
     return boards ? { succeeded: true, status: 200, data: boards } : null

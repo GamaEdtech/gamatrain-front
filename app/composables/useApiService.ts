@@ -121,15 +121,26 @@ const authHeader = (
   }
 }
 
-const get = async <T = unknown>(
+const get = <T = unknown>(
   request: string,
   params?: SearchParameters,
   opts?: UseFetchOptions,
 ): Promise<T> => {
-  // Boards, levels, subjects and topics come from the curriculum model once the backend's switch says so (curriculumSearchTypes).
-  const fromModel = await curriculumSearchTypes(request, params)
-  if (fromModel) return fromModel as T
-  return apiRequest<T>(request, { ...opts, method: 'GET', params: params })
+  // Every other request starts here, synchronously: apiRequest reads the Nuxt context (config, router, auth), which on the
+  // server is gone after an await. Awaiting first made every server-side get fail with "[nuxt] instance unavailable", so
+  // the server-rendered page had no results and the search's title and description were only set in the browser.
+  if (!isCurriculumTypesRequest(request)) {
+    return apiRequest<T>(request, { ...opts, method: 'GET', params: params })
+  }
+
+  // Boards, levels, subjects and topics come from the curriculum model once the backend's switch says so (curriculumSearchTypes);
+  // the context is kept for the fallback request after that await.
+  const nuxtApp = useNuxtApp()
+  return (async () => {
+    const fromModel = await nuxtApp.runWithContext(() => curriculumSearchTypes(request, params))
+    if (fromModel) return fromModel as T
+    return nuxtApp.runWithContext(() => apiRequest<T>(request, { ...opts, method: 'GET', params: params }))
+  })()
 }
 
 const post = <T = unknown>(
