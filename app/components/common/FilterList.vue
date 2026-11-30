@@ -142,7 +142,7 @@
                     <CommonChipSelectFilter
                       v-if="!filter.inlineOptions && !($slots['services-navigation'] && filter.queryKey === 'type')"
                       :ref="(el) => setFilterRef(filter, el)"
-                      :title="filter.title"
+                      :title="filter.label || filter.title"
                       :api="filter.api"
                       :selected-item="filter.selectedItem"
                       :extra-api-params="filter.extraApiParams"
@@ -209,7 +209,7 @@
                     v-for="(entry, inlineIndex) in inlineFilterEntries"
                     :key="`inline-${entry.filter.title || entry.index}`"
                     :ref="(el) => setFilterRef(entry.filter, el)"
-                    :title="entry.filter.title"
+                    :title="entry.filter.label || entry.filter.title"
                     :api="entry.filter.api"
                     :selected-item="entry.filter.selectedItem"
                     :extra-api-params="entry.filter.extraApiParams"
@@ -323,7 +323,7 @@
                     @click.capture="handleMobileFilterControlClick($event, filter)"
                   >
                     <CommonChipSelectFilter
-                      :title="filter.title"
+                      :title="filter.label || filter.title"
                       :api="filter.api"
                       :selected-item="filter.selectedItem"
                       :extra-api-params="filter.extraApiParams"
@@ -361,7 +361,7 @@
                 >
                   <CommonChipSelectFilter
                     class="mobile-inline-filter-row"
-                    :title="entry.filter.title"
+                    :title="entry.filter.label || entry.filter.title"
                     :api="null"
                     :selected-item="entry.filter.selectedItem"
                     :static-list="getMobileFilterItems(entry.filter)"

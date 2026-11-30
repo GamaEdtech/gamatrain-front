@@ -37,6 +37,8 @@ export interface AdminSchoolContributionNewDataDTO {
     tagType: string
   }[]
   boards: number[]
+  /** The boards by their code (lookup id), as forms send them since the curriculum model. */
+  boardCodes?: number[] | null
   tuition: number
   description: string
 }

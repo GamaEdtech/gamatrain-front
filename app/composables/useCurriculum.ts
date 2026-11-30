@@ -112,15 +112,36 @@ export const curriculumTypeList = async (type: 'base' | 'lesson' | 'topic', pare
 // Today's search/types parent parameter of each list the model answers.
 const TYPE_PARENTS: Record<string, string> = { base: 'section_id', lesson: 'base_id', topic: 'lesson_id' }
 
-/** Whether `curriculumSearchTypes` may answer this request (`search/types`), known without awaiting. */
-export const isCurriculumTypesRequest = (request: string) => request.startsWith('/api/v2/search/types')
+// A board's icon name when its logo is one of the site's board images (/images/boards/{icon}.svg), as the boards list gives it.
+const iconOf = (logo?: string | null) => logo?.match(/^\/images\/boards\/(.+)\.svg$/)?.[1] ?? ''
+
+/**
+ * The boards list (`/api/v2/boards`) from the curriculum model when its switch is on, else null. A board's id is its
+ * lookup id, the same as its code, so every list, filter and school form picks boards by the id the rest of the site uses.
+ */
+const curriculumBoards = async () => {
+  const boards = await curriculumGet<CurriculumPublicItemDTO[]>('boards')
+  return boards
+    ?.filter(t => t.legacyId)
+    .map(t => ({ id: t.legacyId as number, code: t.legacyId as number, title: t.name ?? '', icon: iconOf(t.logo) })) ?? null
+}
+
+/** Whether `curriculumSearchTypes` may answer this request (the boards list or `search/types`), known without awaiting. */
+export const isCurriculumTypesRequest = (request: string) =>
+  request.split('?')[0] === '/api/v2/boards' || request.startsWith('/api/v2/search/types')
 
 /**
  * `search/types` for a board's levels, a level's subjects or a subject's topics, answered from the curriculum model when
- * its switch is on (same ids, same shape), else null. Every list on the site loads through it, so they all switch at once.
+ * its switch is on (same ids, same shape), else null; the boards list too. Every list on the site loads through it, so they
+ * all switch at once.
  */
 export const curriculumSearchTypes = async (request: string, params?: Record<string, unknown>) => {
   if (!isCurriculumTypesRequest(request)) return null
+  if (request.split('?')[0] === '/api/v2/boards') {
+    const boards = await curriculumBoards()
+    return boards ? { succeeded: true, status: 200, data: boards } : null
+  }
+  if (!request.startsWith('/api/v2/search/types')) return null
   const query = { ...Object.fromEntries(new URLSearchParams(request.split('?')[1] ?? '')), ...params } as Record<string, unknown>
   const type = String(query.type ?? '')
   const parentKey = TYPE_PARENTS[type]

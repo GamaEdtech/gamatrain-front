@@ -133,7 +133,7 @@ const get = <T = unknown>(
     return apiRequest<T>(request, { ...opts, method: 'GET', params: params })
   }
 
-  // Levels, subjects and topics come from the curriculum model once the backend's switch says so (curriculumSearchTypes);
+  // Boards, levels, subjects and topics come from the curriculum model once the backend's switch says so (curriculumSearchTypes);
   // the context is kept for the fallback request after that await.
   const nuxtApp = useNuxtApp()
   return (async () => {
