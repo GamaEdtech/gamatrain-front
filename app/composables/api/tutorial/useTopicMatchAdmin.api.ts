@@ -54,7 +54,9 @@ export const useTopicMatchAdmin = () => {
     return result !== null
   }
 
-  const approve = (id: number) => act(id, () => useApiService.post<ApiResult<boolean>>(`${BASE}/${id}/approve`, {}), 'Match approved: the topics are linked.')
+  // Exact: lists bring in each other's content; Partial: only "related" on a page.
+  const approve = (id: number, kind: 'Exact' | 'Partial' = 'Exact') => act(id, () => useApiService.post<ApiResult<boolean>>(`${BASE}/${id}/approve?kind=${kind}`, {}),
+    kind === 'Exact' ? 'Match approved: the topics are linked.' : 'Match approved as partial: shown as related only.')
   const unapprove = (id: number) => act(id, () => useApiService.remove<ApiResult<boolean>>(`${BASE}/${id}/approve`), 'Approval taken back.')
   const remove = (id: number) => act(id, () => useApiService.remove<ApiResult<boolean>>(`${BASE}/${id}`), 'Match removed.')
 

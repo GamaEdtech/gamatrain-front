@@ -230,8 +230,14 @@ const headers: DataTableHeader<TopicMatchDTO>[] = [
     sortable: false,
     width: '7vw',
     type: 'chip',
-    getText: item => (item.status === 'Approved' ? 'Approved' : 'Waiting'),
-    getChipColor: item => (item.status === 'Approved' ? 'success' : 'warning'),
+    getText: (item) => {
+      if (item.status !== 'Approved') return 'Waiting'
+      return item.kind === 'Partial' ? 'Approved · partial' : 'Approved'
+    },
+    getChipColor: (item) => {
+      if (item.status !== 'Approved') return 'warning'
+      return item.kind === 'Partial' ? 'info' : 'success'
+    },
   },
   {
     title: 'Action',
@@ -240,7 +246,8 @@ const headers: DataTableHeader<TopicMatchDTO>[] = [
     width: '10vw',
     type: 'actions',
     actions: [
-      { icon: 'md:check_circle', tooltip: 'Approve (link the topics)', onClick: item => run(approve(item.id)), show: item => item.status !== 'Approved' && can(ADMIN_PERMISSIONS.topicMatches.approve) },
+      { icon: 'md:check_circle', tooltip: 'Approve as exact (lists bring in each other\'s content)', onClick: item => run(approve(item.id, 'Exact')), show: item => item.status !== 'Approved' && can(ADMIN_PERMISSIONS.topicMatches.approve) },
+      { icon: 'md:join_inner', tooltip: 'Approve as partial (shown as related only)', onClick: item => run(approve(item.id, 'Partial')), show: item => item.status !== 'Approved' && can(ADMIN_PERMISSIONS.topicMatches.approve) },
       { icon: 'md:undo', tooltip: 'Take the approval back', onClick: item => run(unapprove(item.id)), show: item => item.status === 'Approved' && can(ADMIN_PERMISSIONS.topicMatches.unapprove) },
       { icon: 'md:menu_book', tooltip: 'Open the GAMA topic\'s tutorial', href: item => (item.gama.tutorial ? `/tutorial/${item.gama.tutorial.id}` : undefined), target: '_blank', show: item => !!item.gama.tutorial },
       { icon: 'md:delete', tooltip: 'Remove', onClick: item => openRemove(item), show: item => item.status !== 'Approved' && can(ADMIN_PERMISSIONS.topicMatches.remove) },
