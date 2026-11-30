@@ -97,7 +97,8 @@ const { can } = useAdminAccess()
 const canEdit = computed(() => can(ADMIN_PERMISSIONS.curriculum.edit))
 const { getBoards, saveBoard, deleteBoard, getSubjects, saveSubject, deleteSubject, getDocumentTypes, saveDocumentType, deleteDocumentType } = useCurriculumAdmin()
 
-const tab = ref('boards')
+// A tab can be opened from the URL (?tab=documents, from the past papers menu's Prices).
+const tab = ref(String(useRoute().query.tab ?? 'boards'))
 const boards = ref<CurriculumBoardDTO[]>([])
 const subjects = ref<CurriculumSubjectDTO[]>([])
 const documentTypes = ref<CurriculumDocumentTypeDTO[]>([])

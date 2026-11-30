@@ -385,8 +385,8 @@ const items = computed(() => [
     value: 'pastPapers',
     subMenuList: [
       { title: 'Review', link: '/admin/past-papers', icon: 'md:fact_check_outlined', badgeKey: 'PastPapers' },
-      // Admin only: not in ADMIN_PAGE_ACCESS, so delegated staff never see it.
-      { title: 'Prices', link: '/admin/paper-prices', icon: 'md:sell_outlined' },
+      // Prices are each document type's base price and multiplier, on the curriculum's Document Types tab.
+      { title: 'Prices', link: '/admin/curriculum?tab=documents', icon: 'md:sell_outlined' },
     ],
   },
   {
