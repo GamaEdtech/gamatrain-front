@@ -399,6 +399,20 @@
             hide-details
             variant="outlined"
           />
+          <v-text-field
+            v-model="priceMultiplier"
+            label="Price multiplier"
+            type="number"
+            min="0"
+            step="0.1"
+            density="compact"
+            variant="outlined"
+            class="mt-4"
+            :disabled="!detail"
+            :rules="[priceMultiplierRule]"
+            hint="Scales this paper's question paper, Word file and mark scheme (1 is normal, 0 makes them free). Extra files such as a solved paper keep their document type's price."
+            persistent-hint
+          />
         </v-card-text>
         <v-card-actions>
           <v-spacer />
@@ -479,6 +493,7 @@ const {
   getFileLink,
   review,
   setScore,
+  setPriceMultiplier,
   deleteItem,
 } = usePastPaperAdmin()
 
@@ -644,6 +659,9 @@ const showReview = ref(false)
 const reviewStatus = ref(1)
 const reviewNotes = ref('')
 const score = ref(0)
+const priceMultiplier = ref('1')
+const priceMultiplierRule = (value: string) =>
+  (value !== '' && Number.isFinite(Number(value)) && Number(value) >= 0 && Number(value) < 100000) || 'A number, 0 or more.'
 
 const detail = ref<AdminPastPaperDetailDTO | null>(null)
 const loadingDetail = ref(false)
@@ -653,6 +671,7 @@ const openReview = async (item: AdminPastPaperDTO) => {
   reviewStatus.value = 1
   reviewNotes.value = ''
   score.value = Number(item.ref_score) || 0
+  priceMultiplier.value = '1'
   detail.value = null
   showReview.value = true
   loadingDetail.value = true
@@ -660,6 +679,7 @@ const openReview = async (item: AdminPastPaperDTO) => {
   // The dialog may have moved on to another paper meanwhile.
   if (selected.value?.id === item.id) {
     detail.value = paper
+    priceMultiplier.value = paper?.price_multiplier ?? '1'
     loadingDetail.value = false
   }
 }
@@ -745,6 +765,11 @@ const saveReview = async () => {
   const id = selected.value.id
   const notes = reviewNotes.value.split('\n').map(line => line.replace(/^-\s*/, '').trim()).filter(Boolean)
   if (score.value !== (Number(selected.value.ref_score) || 0) && !(await setScore(id, score.value))) return
+  // Only once the paper's own value is known, so an unloaded dialog never overwrites it with 1.
+  if (detail.value && Number(priceMultiplier.value) !== Number(detail.value.price_multiplier ?? 1)) {
+    if (priceMultiplierRule(priceMultiplier.value) !== true) return
+    if (!(await setPriceMultiplier(id, Number(priceMultiplier.value)))) return
+  }
   if (await review(id, { status: reviewStatus.value, notes })) {
     showReview.value = false
     await fetchPapers()

@@ -39,6 +39,8 @@ export interface AdminPastPaperDetailDTO {
   edu_session?: string
   variant?: string
   ref_score?: string
+  /** The paper's own price multiplier (1 normal, 0 makes its question paper, Word file and mark scheme free). */
+  price_multiplier?: string
   subdate?: string
   up_date?: string | null
   q_file_pages?: string
