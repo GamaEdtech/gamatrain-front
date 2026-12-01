@@ -90,6 +90,20 @@ export const usePastPaperAdmin = () => {
     }
   }
 
+  /** The paper's own price multiplier: it scales its question paper, Word file and mark scheme, never its extra files. */
+  const setPriceMultiplier = async (id: string | number, multiplier: number) => {
+    try {
+      const response = await useApiService.put<ApiResult<{ id: number, price_multiplier: string }>>(`${BASE}/${id}/price-multiplier`, { multiplier })
+      if (response.succeeded) $toast.success('Price multiplier saved.')
+      else handleApiResponseError(response)
+      return response.succeeded
+    }
+    catch (err: unknown) {
+      handleApiCatchError(err)
+      return false
+    }
+  }
+
   const deleteItem = async (id: string | number) => {
     loadingDeleteItem.value = true
     try {
@@ -151,6 +165,7 @@ export const usePastPaperAdmin = () => {
     getFileLink,
     review,
     setScore,
+    setPriceMultiplier,
     deleteItem,
   }
 }
