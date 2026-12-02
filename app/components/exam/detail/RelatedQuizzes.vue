@@ -5,7 +5,7 @@
   >
     <h2
       id="exam-related-title"
-      class="gama-text-h4 text-brandNavy"
+      class="gama-detail-section-title font-weight-heavy text-brandNavy"
     >
       More {{ subject || 'related' }} quizzes
     </h2>

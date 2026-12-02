@@ -14,6 +14,7 @@
     :progress="progress"
     :countdown="phase === 'waiting' && retry ? retry : null"
     :failed="phase === 'failed'"
+    :compact-on-mobile="compactOnMobile"
   />
 </template>
 
@@ -29,6 +30,7 @@ const props = defineProps<{
   phase?: ExamExportPhase
   progress: number
   retry?: ExamExportRetry
+  compactOnMobile?: boolean
 }>()
 
 const maxRetries = EXAM_EXPORT_AUTO_RETRY_DELAYS.length

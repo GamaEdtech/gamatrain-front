@@ -5,13 +5,20 @@
   >
     <h2
       id="exam-samples-title"
-      class="gama-text-h4 text-brandNavy"
+      class="gama-detail-section-title font-weight-heavy text-brandNavy"
     >
       Sample questions from {{ subject }}
     </h2>
-    <p class="text-body-1 text-grey500 mt-1 mb-4">
+    <p class="text-body-1 text-grey500 mt-1 mb-2">
       The first {{ questions.length }} of {{ total || questions.length }} questions. Pick an answer to check it right here.
     </p>
+    <v-divider
+      color="primary"
+      :thickness="2"
+      :opacity="1"
+      class="mb-4"
+      aria-hidden="true"
+    />
 
     <ol class="sample-list d-flex flex-column ga-3 pa-0">
       <li

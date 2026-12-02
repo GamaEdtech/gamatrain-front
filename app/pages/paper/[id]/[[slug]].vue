@@ -11,7 +11,7 @@
 
     <header class="mt-2">
       <div class="d-flex align-start ga-2">
-        <h1 class="gama-text-h2 text-brandNavy">
+        <h1 class="gama-detail-title font-weight-bold text-brandNavy">
           {{ contentData.title }}
         </h1>
         <v-btn
