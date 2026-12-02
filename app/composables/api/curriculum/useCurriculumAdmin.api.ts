@@ -73,6 +73,8 @@ export const useCurriculumAdmin = () => {
     getBoard: (id: number) => get<CurriculumBoardDetailDTO>(`boards/${id}`),
     saveBoard: (board: CurriculumBoardDTO) => save('boards', board),
     deleteBoard: (id: number) => remove('boards', id),
+    // Every board's id once, first to last.
+    reorderBoards: (ids: number[]) => put('boards/order', ids, 'Order saved.'),
     saveFilters: (boardId: number, filters: CurriculumBoardFilterDTO[]) => put(`boards/${boardId}/filters`, filters),
     saveLinks: (boardId: number, tabs: CurriculumBoardTabDTO[], linkOrder: number[]) => put(`boards/${boardId}/links`, { tabs, linkOrder }),
     saveSeriesTypes: (boardId: number, items: CurriculumSeriesTypeDTO[]) => put(`boards/${boardId}/series-types`, items),

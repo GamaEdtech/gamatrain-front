@@ -32,6 +32,15 @@
       class="w-100"
     >
       <v-window-item value="boards">
+        <div
+          v-if="canEdit"
+          class="d-flex justify-end mb-1"
+        >
+          <admin-curriculum-board-order
+            :boards="boards"
+            @changed="load"
+          />
+        </div>
         <admin-curriculum-items-table
           title="Boards"
           noun="board"
