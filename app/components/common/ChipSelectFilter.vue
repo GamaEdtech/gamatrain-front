@@ -72,7 +72,7 @@
       class="search-filter-value d-block font-weight-bold opacity-100 text-truncate"
       :title="selectedItem.title"
     >
-      {{ selectedItem.title }}
+      {{ selectedItem.shortTitle || selectedItem.title }}
     </v-list-item-subtitle>
 
     <template #append>
@@ -122,8 +122,11 @@
       width="2"
       class="mr-2"
     />
-    <span :class="selectedItem ? 'text-brandNavy' : 'text-grey700'">
-      {{ selectedItem ? selectedItem.title : title }}
+    <span
+      :class="selectedItem ? 'text-brandNavy' : 'text-grey700'"
+      :title="selectedItem?.title"
+    >
+      {{ selectedItem ? selectedItem.shortTitle || selectedItem.title : title }}
     </span>
     <template #append>
       <v-icon

@@ -147,6 +147,10 @@ export interface FilterItem {
   idClassification?: FilterId | null
   icon?: string | null
   apiIcon?: string | null
+  /** A board's short name (CIE), matched by the picker's search. */
+  shortName?: string | null
+  /** Shown instead of `title` where one line is too short for it (a long board name). */
+  shortTitle?: string | null
   is_paper?: boolean
   list_order?: string | number
 }

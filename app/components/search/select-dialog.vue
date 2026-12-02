@@ -154,10 +154,20 @@
           </template>
           <v-list-item-title class="text-body-1">
             <HighlightedText
-              :text="item.title"
+              :text="item.shortTitle || item.title"
               :search-text="searchText"
             />
           </v-list-item-title>
+          <!-- A long board name shows its short name (BISE Dhaka) as the title and the full name under it. -->
+          <v-list-item-subtitle
+            v-if="item.shortTitle"
+            class="select-dialog-item-full-name"
+          >
+            <HighlightedText
+              :text="item.title"
+              :search-text="searchText"
+            />
+          </v-list-item-subtitle>
         </v-list-item>
       </v-list>
 
@@ -323,8 +333,9 @@ watch(
 const getIconSrc = item => props.iconSrc?.(item) || item.icon
 const filteredItems = computed(() => {
   if (!searchText.value) return props.items
+  const text = searchText.value.toLowerCase()
   return props.items.filter(item =>
-    item.title.toLowerCase().includes(searchText.value.toLowerCase()),
+    item.title.toLowerCase().includes(text) || item.shortName?.toLowerCase().includes(text),
   )
 })
 const filteredResultLabel = computed(() => {
@@ -560,6 +571,16 @@ const clickOnModal = (event) => {
   line-height: 22px;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.select-dialog-list :deep(.select-dialog-item-full-name) {
+  margin-top: 2px;
+  color: rgb(var(--v-theme-grey500));
+  font-size: 13px;
+  line-height: 18px;
+  white-space: normal;
+  -webkit-line-clamp: 2;
+  opacity: 1;
 }
 
 .select-dialog-list :deep(.select-dialog-item.v-list-item--active .v-list-item-title) {
