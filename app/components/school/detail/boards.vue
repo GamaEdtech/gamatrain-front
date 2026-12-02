@@ -24,9 +24,11 @@
     <div
       class="d-flex flex-wrap ga-2"
     >
+      <!-- An enabled board links to its past papers search (the page search engines index); a hidden board has no content yet. -->
       <v-chip
         v-for="board in schoolBoards"
         :key="board.code"
+        :to="board.isEnabled ? boardSearchLink(board) : undefined"
         color="secondary"
         variant="flat"
         label
@@ -136,6 +138,9 @@ const props = defineProps({
     default: () => [],
   },
 })
+
+// The canonical form of the search page's address (type, then section), so the link points at the indexed page itself.
+const boardSearchLink = board => `/search?type=paper&section=${board.code}`
 
 const { loadingGetData: isLoadingBoard, data: boards, getData: getBoards } = useBoard()
 const { $toast } = useNuxtApp()

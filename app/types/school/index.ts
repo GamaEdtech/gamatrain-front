@@ -351,6 +351,8 @@ export interface SchoolBoardDTO {
   code?: number | null
   title?: string | null
   icon?: string | null
+  /** Shown to visitors: the school page links it to its search page. */
+  isEnabled?: boolean | null
 }
 
 /** GET /schools/{id} (SchoolResponseViewModel). */
