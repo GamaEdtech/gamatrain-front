@@ -143,6 +143,11 @@ export const curriculumTypeList = async (type: 'base' | 'lesson' | 'topic', pare
 // Today's search/types parent parameter of each list the model answers.
 const TYPE_PARENTS: Record<string, string> = { base: 'section_id', lesson: 'base_id', topic: 'lesson_id' }
 
+// A long board name (Board of Intermediate and Secondary Education, Dhaka) doesn't fit one line of a picker or a filter
+// chip: they show its short name (BISE Dhaka) instead, the full name under it. Short names alone stay as they are.
+const LONG_BOARD_NAME = 30
+const shortTitleOf = (t: CurriculumPublicItemDTO) => (t.name?.length ?? 0) > LONG_BOARD_NAME && t.shortName ? t.shortName : null
+
 // A board's icon name when its logo is one of the site's board images (/images/boards/{icon}.svg), as the boards list gives it.
 const iconOf = (logo?: string | null) => logo?.match(/^\/images\/boards\/(.+)\.svg$/)?.[1] ?? ''
 
@@ -154,7 +159,7 @@ const curriculumBoards = async () => {
   const boards = await curriculumGet<CurriculumPublicItemDTO[]>('boards')
   return boards
     ?.filter(t => t.legacyId)
-    .map(t => ({ id: t.legacyId as number, code: t.legacyId as number, title: t.name ?? '', icon: iconOf(t.logo) })) ?? null
+    .map(t => ({ id: t.legacyId as number, code: t.legacyId as number, title: t.name ?? '', shortName: t.shortName || null, shortTitle: shortTitleOf(t), icon: iconOf(t.logo) })) ?? null
 }
 
 /** Whether `curriculumSearchTypes` may answer this request (the boards list or `search/types`), known without awaiting. */
