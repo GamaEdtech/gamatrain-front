@@ -210,7 +210,7 @@ interface BreadCrumb {
 const route = useRoute()
 const { user } = useUser()
 const { isAuthenticatedUi } = useAuth()
-const { buildCambridgeMeta } = useCambridgeSeo()
+const { buildCambridgeDescription } = useCambridgeSeo()
 
 const { buildSchema } = useSeoSchema()
 
@@ -352,14 +352,8 @@ const setMetaData = () => {
 
   if (is_paper) {
     pageTitle.value = `${baseTitle} past paper`
-    pageDescribe.value = `Download ${baseTitle} past paper with mark scheme (MS). Access a full collection of past papers for study, revision, and exam practice.`
-
-    const cambridgeMeta = buildCambridgeMeta(dto)
-
-    if (cambridgeMeta) {
-      pageTitle.value = `${pageTitle.value} ${cambridgeMeta.titleSuffix}`
-      pageDescribe.value = cambridgeMeta.description
-    }
+    pageDescribe.value = buildCambridgeDescription(dto)
+      ?? `Download ${baseTitle} past paper with mark scheme (MS). Access a full collection of past papers for study, revision, and exam practice.`
   }
   else {
     pageTitle.value = baseTitle
@@ -438,30 +432,34 @@ const setMetaData = () => {
 }
 
 const initBreadCrumb = () => {
-  if (!contentData.value) return
-  breads.value = []
-  breads.value.push({
-    text: 'Paper',
-    disabled: false,
-    href: '/search?type=paper',
-  })
-  breads.value.push(
+  const dto = contentData.value
+  if (!dto) return
+
+  const search = dto.is_paper ? '/search?type=paper' : '/search?type=study-materials'
+  const boardSearch = `${search}&section=${dto.section}`
+  const gradeSearch = `${boardSearch}&base=${dto.base}`
+  breads.value = [
     {
-      text: contentData.value.section_title,
+      text: dto.is_paper ? 'Paper' : 'Study Materials',
       disabled: false,
-      href: `/search?type=paper&section=${contentData.value.section}`,
+      href: search,
     },
     {
-      text: contentData.value.base_title,
+      text: dto.section_title,
       disabled: false,
-      href: `/search?type=paper&section=${contentData.value.section}&base=${contentData.value.base}`,
+      href: boardSearch,
     },
     {
-      text: contentData.value.lesson_title,
+      text: dto.base_title,
       disabled: false,
-      href: `/search?type=paper&section=${contentData.value.section}&base=${contentData.value.base}&lesson=${contentData.value.lesson}`,
+      href: gradeSearch,
     },
-  )
+    {
+      text: dto.lesson_title,
+      disabled: false,
+      href: `${gradeSearch}&lesson=${dto.lesson}`,
+    },
+  ]
 }
 
 if (contentData.value) {
