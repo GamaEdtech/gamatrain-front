@@ -97,3 +97,15 @@ export const buildSearchParams = (query: SearchQuery, page: number, perpage: num
 
   return params
 }
+
+const NON_FILTER_SEARCH_KEYS = new Set(['page', 'perpage', 'noTypesStats', 'is_paper', 'type', 'title'])
+
+export const getSearchFilterKeys = (query: SearchQuery) =>
+  Object.keys(buildSearchParams(query, 1, 1)).filter(key => !NON_FILTER_SEARCH_KEYS.has(key))
+
+export const orderSearchQuery = (query: SearchQuery): SearchQuery => {
+  const keys = new Set(['type', ...getSearchFilterKeys(query), 'title', 'page', ...Object.keys(query)])
+  return Object.fromEntries([...keys]
+    .filter(key => Object.prototype.hasOwnProperty.call(query, key))
+    .map(key => [key, query[key]]))
+}

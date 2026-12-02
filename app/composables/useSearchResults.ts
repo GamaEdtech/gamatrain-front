@@ -7,6 +7,7 @@ import {
   buildSearchParams,
   getLegacySearchType,
   normalizeSearchService,
+  orderSearchQuery,
 } from '@/utils/searchServices'
 
 export const useSearchResults = async ({
@@ -89,7 +90,7 @@ export const useSearchResults = async ({
     const query: SearchQuery = { ...route.query }
 
     query.page = querySearch.value.page
-    router.replace({ query })
+    router.replace({ query: orderSearchQuery(query) })
     isPaginationDataLoading.value = true
     const responseList = await getDataList()
     data.value = [...data.value, ...responseList]
@@ -101,7 +102,7 @@ export const useSearchResults = async ({
     const query: SearchQuery = { ...route.query }
 
     query.page = querySearch.value.page
-    router.replace({ query })
+    router.replace({ query: orderSearchQuery(query) })
     isPreviousLoading.value = true
     const responseList = await getDataList()
     data.value = [...responseList, ...data.value]

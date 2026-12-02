@@ -8,6 +8,7 @@ import type {
   FilterTitles,
   SearchQuery,
 } from '@/types/search'
+import { orderSearchQuery } from '@/utils/searchServices'
 
 export const useFilterController = ({
   filterList,
@@ -17,6 +18,11 @@ export const useFilterController = ({
 }: FilterControllerOptions) => {
   const route = useRoute()
   const router = useRouter()
+  const replaceFilterQuery = (query: SearchQuery) => {
+    const orderedQuery = route.meta.searchExperience ? orderSearchQuery(query) : query
+    router.replace({ query: orderedQuery })
+    return orderedQuery
+  }
 
   const hasFilterValue = <T>(value: T): value is Exclude<T, undefined | null | ''> =>
     value !== undefined && value !== null && value !== ''
@@ -200,8 +206,7 @@ export const useFilterController = ({
     // Paint the tapped tab or chip first: the URL change and results reload re-render most of the
     // page, and running them in the same task kept the tap from showing (slow INP on phones).
     await new Promise(resolve => requestAnimationFrame(() => setTimeout(resolve)))
-    router.replace({ query })
-    onChangeFilter(query, titles, { serviceChange })
+    onChangeFilter(replaceFilterQuery(query), titles, { serviceChange })
   }
 
   const updateSelectedItem = async (itemSelected: FilterItem | null, index: number) => {
@@ -273,7 +278,7 @@ export const useFilterController = ({
 
           const query: SearchQuery = { ...route.query }
           query[filter.queryKey] = filter.defaultValue.id
-          router.replace({ query })
+          replaceFilterQuery(query)
         }
         else {
           filter.selectedItem = null
@@ -367,7 +372,7 @@ export const useFilterController = ({
     else {
       query.title = textSearch.value
     }
-    router.replace({ query })
+    replaceFilterQuery(query)
     debouncedSearchText()
   }
 

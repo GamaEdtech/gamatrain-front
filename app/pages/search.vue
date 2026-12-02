@@ -81,6 +81,7 @@ import { LEGACY_SEARCH_TYPES } from '@/constants'
 import {
   getLegacySearchType,
   normalizeSearchService,
+  orderSearchQuery,
 } from '@/utils/searchServices'
 
 definePageMeta({
@@ -183,10 +184,10 @@ onMounted(() => {
   const normalizedType = normalizeSearchService(route.query.type)
   if (!route.query.type || LEGACY_SEARCH_TYPES.includes(route.query.type)) {
     router.replace({
-      query: {
+      query: orderSearchQuery({
         ...route.query,
         type: normalizedType,
-      },
+      }),
     })
   }
 })
