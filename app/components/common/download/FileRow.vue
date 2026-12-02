@@ -21,6 +21,7 @@
 
     <span class="file-row__details flex-grow-1 d-flex flex-column overflow-hidden">
       <span
+        v-if="!hideLabel"
         class="font-weight-heavy text-brandNavy"
         :class="compactOnMobile ? 'text-caption text-md-body-1' : 'text-body-1'"
       >{{ label }}</span>
@@ -106,6 +107,7 @@ const props = defineProps<{
   progress?: number
   countdown?: { secondsLeft: number, delay: number } | null
   failed?: boolean
+  hideLabel?: boolean
   compactOnMobile?: boolean
 }>()
 

@@ -22,17 +22,11 @@
         </p>
       </div>
       <div class="flex-shrink-0 px-md-6 pt-md-5">
-        <v-btn
-          color="primary"
-          size="x-large"
-          rounded="lg"
-          flat
-          class="quiz-start-button text-body-1 font-weight-heavy text-none"
-          prepend-icon="md:play_arrow"
-          @click="startExam"
-        >
-          {{ hasFinished ? 'Show result' : 'Start quiz' }}
-        </v-btn>
+        <exam-detail-start-button
+          :exam-id="id"
+          :has-finished="hasFinished"
+          class="quiz-start-button"
+        />
         <p
           v-if="!hasFinished"
           class="d-none d-md-block text-caption font-weight-medium text-grey500 text-center mt-2"
@@ -64,7 +58,7 @@
         </span>
       </div>
       <p class="text-caption font-weight-medium text-grey600 mt-1 mb-3">
-        Ready-to-use files with all {{ questionCount }} questions
+        Ready-to-use files with answer key
       </p>
 
       <div class="quiz-download-formats ga-2">
@@ -72,6 +66,7 @@
           v-for="format in examExportFormats"
           :key="format.fileType"
           compact-on-mobile
+          short-details
           :format="format"
           :price="getPrice(format.fileType)"
           :phase="getPhase(format.fileType)"
@@ -151,7 +146,6 @@ import type {
   BillingInterval,
   DownloadResponseDTO,
   ExamExportFileType,
-  ExamUserDataExamDetaiDTO,
   ParticipationExamDetaiDTO,
   UpgradeSuggestionsDTO,
 } from '@/types'
@@ -161,10 +155,9 @@ interface IActionCard {
   id: string
   title: string
   titleUrl: string
-  questionCount: number
   /** Missing when the quiz can't be taken online; the card then only sells the files. */
   participation?: ParticipationExamDetaiDTO
-  examUserData?: ExamUserDataExamDetaiDTO | boolean
+  hasFinished: boolean
 }
 
 const props = defineProps<IActionCard>()
@@ -173,13 +166,6 @@ const emit = defineEmits<{
   share: []
   report: []
 }>()
-
-// Finished attempts still go through the start page, which sends them on to their result.
-const hasFinished = computed(() =>
-  typeof props.examUserData === 'object' && props.examUserData?.status == '1',
-)
-
-const { startExam } = useExamStart(() => props.id)
 
 const showCoinPaymentModal = ref(false)
 const showCoinAnimation = ref(false)

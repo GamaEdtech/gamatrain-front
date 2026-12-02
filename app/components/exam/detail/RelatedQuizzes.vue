@@ -23,7 +23,7 @@
         >
           <v-skeleton-loader
             type="card"
-            height="150"
+            height="128"
             class="rounded-xl"
           />
         </v-col>
@@ -40,22 +40,24 @@
           rounded="xl"
           border
           elevation="0"
-          class="pa-4 h-100 d-flex flex-column"
+          class="pa-4 pb-3 h-100 d-flex flex-column"
         >
-          <span
-            class="quiz-icon d-flex align-center justify-center rounded-lg bg-generalSearchQuizActive mb-3"
-            aria-hidden="true"
-          >
-            <v-icon
-              color="generalSearchQuiz"
-              size="20"
-            >md:quiz</v-icon>
-          </span>
-          <span class="text-body-1 font-weight-bold text-brandNavy two-lines">{{ quiz.title.trim() }}</span>
-          <span
-            v-if="Number(quiz.tests_num)"
-            class="text-caption font-weight-medium text-grey500 mt-auto pt-2"
-          >{{ quiz.tests_num }} questions</span>
+          <div class="d-flex align-center ga-3 mb-3">
+            <span
+              class="quiz-icon d-flex align-center justify-center flex-shrink-0 rounded-lg bg-generalSearchQuizActive"
+              aria-hidden="true"
+            >
+              <v-icon
+                color="generalSearchQuiz"
+                size="20"
+              >md:quiz</v-icon>
+            </span>
+            <span
+              v-if="Number(quiz.tests_num)"
+              class="text-caption font-weight-medium text-grey500"
+            >{{ quiz.tests_num }} questions</span>
+          </div>
+          <span class="text-body-1 font-weight-bold text-brandNavy two-lines">{{ formatRelatedQuizTitle(quiz.title) }}</span>
         </v-card>
       </v-col>
     </v-row>
@@ -76,6 +78,9 @@ const quizzes = computed(() =>
   (related.value?.exams ?? []).filter(exam => String(exam.id) !== String(props.id)).slice(0, 8),
 )
 const loading = computed(() => status.value === 'pending' || status.value === 'idle')
+
+const formatRelatedQuizTitle = (title: string) =>
+  title.replace(/(?:[|:–—-]\s*)?\bbiology\s+online\s+practice[.!]?\s*$/i, '').trim() || 'Quiz'
 </script>
 
 <style scoped>

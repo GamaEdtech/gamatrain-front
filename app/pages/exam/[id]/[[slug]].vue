@@ -19,21 +19,18 @@
 
         <v-row
           dense
-          class="facts mt-5 mb-4"
+          class="facts flex-nowrap mt-5 mb-4"
         >
           <v-col
             v-for="fact in facts"
             :key="fact.label"
-            :cols="fact.level ? 12 : 3"
-            :order="fact.level ? 'last' : undefined"
-            order-sm="0"
-            sm
+            class="exam-fact-col"
           >
             <v-card
               rounded="lg"
               border
               elevation="0"
-              class="exam-fact px-2 px-sm-4 py-2 py-sm-3 h-100"
+              class="exam-fact px-1 px-sm-4 py-2 py-sm-3 h-100"
             >
               <p class="exam-fact-value font-weight-heavy text-brandNavy">
                 {{ fact.value }}
@@ -64,9 +61,8 @@
           class="exam-side__action"
           :title="contentData.title"
           :title-url="contentData.title_url"
-          :question-count="Number(contentData.tests_num) || 0"
           :participation="contentData.price?.participation"
-          :exam-user-data="contentData.examUserData"
+          :has-finished="hasFinished"
           @share="openShare = true"
           @report="openCrashReport = true"
         />
@@ -78,9 +74,9 @@
         <exam-detail-sample-questions
           :exam-id="contentData.id"
           :questions="contentData.sampleQuestions"
-          :subject="seoSubject"
           :total="Number(contentData.tests_num) || 0"
           :can-start="!!contentData.price?.participation"
+          :has-finished="hasFinished"
         />
         <exam-detail-reviews
           :exam-id="contentData.id"
@@ -144,17 +140,6 @@
         source="exam"
         :request="[`test`, `tutorial`]"
       />
-    </div>
-
-    <div class="d-flex justify-space-between align-center flex-wrap ga-2 text-caption font-weight-medium text-grey500 mt-10 mb-8">
-      <span>
-        Spotted a mistake?
-        <a
-          href="#"
-          class="text-decoration-underline text-grey600"
-          @click.prevent="openCrashReport = true"
-        >Report a problem with this quiz</a>
-      </span>
     </div>
 
     <exam-detail-mobile-action-bar
@@ -307,8 +292,6 @@ const { buildSchema } = useSeoSchema()
 // Title, H1 and description worded the way people search (see utils/examSeo.ts).
 const seo = computed(() => buildExamSeoText(contentData.value!))
 const examDescription = computed(() => seo.value.description)
-// What the sample questions come from: the paper's clean title when there is one.
-const seoSubject = computed(() => contentData.value?.paper?.title?.trim() || cleanExamTitle(contentData.value?.title ?? ''))
 
 // Quiz is schema.org's LearningResource for an assessment; breadcrumbs are what Google shows in results.
 const schema = computed(() => {
@@ -361,6 +344,9 @@ useHead(() => ({
 
 .exam-details {
   max-width: 1232px;
+}
+.exam-fact-col {
+  min-width: 0;
 }
 .exam-fact {
   overflow-wrap: anywhere;
