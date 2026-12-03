@@ -252,7 +252,8 @@ const { data, error, status, refresh } = await useAsyncData(
         statusMessage: 'You must be logged in to start an exam.',
       })
     }
-    return useApiService.get(`/api/v1/exams/start/${route.params.id}`)
+    // gamatrain-back starts (or resumes) the attempt, on whichever side takes exams.
+    return useApiService.get(`/api/v2/exams/${route.params.id}/start`)
   },
   { server: false },
 )
@@ -263,25 +264,25 @@ const handleExamResponse = () => {
     return
   }
 
-  if (error.value) {
-    if (error.value.statusCode === 400 && error.value.data?.data?.id) {
-      // Replace, so the browser's Back button leaves the result for the page before the exam
-      // instead of landing here again.
-      router.replace(`/user/exam/result/${error.value.data.data.id}`)
-    }
-    else {
-      fetchError.value = {
-        message:
-          error.value.data?.message
-          || error.value.statusMessage
-          || 'Could not load the exam.',
-      }
-      console.error('Failed to load exam data:', error.value)
-    }
+  // An exam already submitted answers with the attempt id in the error's value: open its result.
+  const submitted = data.value?.errors?.find(e => e.reference === 'alreadyParticipated')?.value
+  if (!error.value && submitted) {
+    // Replace, so the browser's Back button leaves the result for the page before the exam
+    // instead of landing here again.
+    router.replace(`/user/exam/result/${submitted}`)
   }
-  else if (data.value?.status !== 1) {
+  else if (error.value) {
     fetchError.value = {
-      message: data.value?.message || 'The exam data is invalid.',
+      message:
+        error.value.data?.message
+        || error.value.statusMessage
+        || 'Could not load the exam.',
+    }
+    console.error('Failed to load exam data:', error.value)
+  }
+  else if (!data.value?.succeeded) {
+    fetchError.value = {
+      message: data.value?.errors?.[0]?.message || 'The exam data is invalid.',
     }
     console.error('API returned a non-success status:', data.value)
   }
@@ -445,6 +446,11 @@ const updateNextNotAnswer = () => {
 
 const endExam = async () => {
   submit_loading.value = true
+  // Time actually spent on the countdown (it pauses while the exam is closed); the backend keeps at most the duration.
+  const durationSeconds = Number(contentData.value.exam.azmoon_time) * 60
+  const timeSpentSeconds = Number.isFinite(durationSeconds)
+    ? Math.round(Math.min(durationSeconds, Math.max(0, durationSeconds - Math.max(examStats.remainTime, 0))))
+    : null
   examStats.remainTime = -1
 
   const index = allExamStats.value.findIndex(x => x.id === examStats.id)
@@ -455,23 +461,22 @@ const endExam = async () => {
     }
   }
 
+  // Submitted through our backend, which passes it to gama-api unchanged and records the time spent and the points.
   try {
     const response = await useApiService.post(
-      `/api/v1/exams/end/${contentData.value.exam.id}`,
+      `/api/v2/exams/${contentData.value.exam.id}/end`,
       {
         startID: contentData.value.startID,
         answers: examStats.answerData,
+        timeSpentSeconds,
       },
     )
-    await router.replace(`/user/exam/result/${response.data.id}`)
+    // The result id comes back also when gama-api refuses an exam already submitted.
+    if (response?.data?.id) await router.replace(`/user/exam/result/${response.data.id}`)
+    else console.error('Error submitting exam:', response?.errors)
   }
   catch (err) {
-    if (err.response?._data?.data?.id) {
-      await router.replace(`/user/exam/result/${err.response._data.data.id}`)
-    }
-    else {
-      console.error('Error submitting exam:', err)
-    }
+    console.error('Error submitting exam:', err)
   }
   finally {
     submit_loading.value = false

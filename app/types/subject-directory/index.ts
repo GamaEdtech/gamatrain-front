@@ -1,4 +1,5 @@
 import type { BoardDTO, GradeDTO, SubjectDTO } from '~/types/board'
+import type { PaperFileDTO } from '~/types/pastpaper'
 
 export type DirectorySelectorStage = 'board' | 'grade' | 'subject'
 
@@ -27,14 +28,9 @@ export interface DirectorySelectorSnapshot {
   error: boolean
 }
 
-type DirectoryFile = { exist?: boolean, price?: number | string | null }
-
 export interface DirectoryPaper {
-  files?: {
-    pdf?: DirectoryFile
-    answer?: DirectoryFile
-    extra?: (DirectoryFile & { id: string | number, type?: string | number | null, type_title?: string | null })[] | null
-  } | null
+  /** The paper's files, each by its own id (see `PaperFileDTO`). */
+  files?: PaperFileDTO[] | null
   id: string | number
   title?: string
   title_url?: string
@@ -48,19 +44,21 @@ export interface DirectoryPaper {
 }
 
 export interface DirectoryPaperDownload {
-  type: string
+  /** The file's id, which the download asks for. */
+  fileId: number
   title: string
   shortTitle: string
   icon: string
   style: 'question' | 'answer' | 'extra'
   price: number | null
-  extraId?: string
 }
 
 // Filters for the directory's paper search. Year and Session are sent as
 // edu_year/edu_month; Paper and Variant as test_type/variant.
 export interface DirectoryPaperQuery {
   lesson: string | number
+  /** 'years': only each year with its paper count (the new backend; gama-api answers the list). */
+  facet?: 'years'
   edu_year?: string
   edu_month?: string
   test_type?: string
@@ -88,6 +86,10 @@ export interface DirectoryYearGroup {
   id: number
   title: string
   sessions: { id: number, title: string, papers: DirectoryPaper[] }[]
+  /** The year's paper count, when the backend answered the years first. */
+  count?: number
+  /** The year's own loaded papers, when the years came first (null until it is opened). */
+  list?: DirectoryPaperList | null
 }
 
 export interface DirectoryFilterOption {

@@ -137,6 +137,7 @@ const form = reactive<AdminAppSettingsDTO>({
   postContributionPoints: undefined,
   schoolIssuesContributionPoints: undefined,
   removeSchoolImageContributionPoints: undefined,
+  examReviewContributionPoints: undefined,
 
   easterEggBronzePoints: undefined,
   easterEggSilverPoints: undefined,
@@ -172,7 +173,12 @@ const form = reactive<AdminAppSettingsDTO>({
   contentOwnerCommissionPayoutThresholdUsd: undefined,
   commissionPayoutRequestedEmailTemplate: '',
   commissionPayoutPaidEmailTemplate: '',
+  contentReportResolvedEmailTemplate: '',
+  contentReportDismissedEmailTemplate: '',
   twoFactorSetupEmailTemplate: '',
+  deleteAccountCodeEmailTemplate: '',
+  registrationCodeEmailTemplate: '',
+  passwordResetCodeEmailTemplate: '',
   checkoutRecoveryDiscountPercent: undefined,
   checkoutRecoveryOfferDays: undefined,
   referralCommissionPercent: undefined,
@@ -190,6 +196,7 @@ const fields: FieldConfig[] = [
   { key: 'postContributionPoints', label: 'Post Contribution Points', type: 'text', valueType: 'number' },
   { key: 'schoolIssuesContributionPoints', label: 'School Issues Points', type: 'text', valueType: 'number' },
   { key: 'removeSchoolImageContributionPoints', label: 'Remove Image Points', type: 'text', valueType: 'number' },
+  { key: 'examReviewContributionPoints', label: 'Exam Review Points (with a comment)', type: 'text', valueType: 'number' },
 
   { key: 'easterEggBronzePoints', label: 'Easter Egg Bronze', type: 'text', valueType: 'number' },
   { key: 'easterEggSilverPoints', label: 'Easter Egg Silver', type: 'text', valueType: 'number' },
@@ -232,8 +239,13 @@ const fields: FieldConfig[] = [
   { key: 'subscriptionSwitchedEmailTemplate', label: 'Subscription Plan Switched Email ([RECEIVER_NAME], [PLAN_TITLE], [DATE])', type: 'textarea', valueType: 'string' },
   { key: 'commissionPayoutRequestedEmailTemplate', label: 'Payout Request Received Email ([RECEIVER_NAME], [AMOUNT], [PAYOUT_ID], [DATE])', type: 'textarea', valueType: 'string' },
   { key: 'twoFactorSetupEmailTemplate', label: 'Admin 2FA Setup Code Email ([CODE] required; [RECEIVER_NAME], [MINUTES])', type: 'textarea', valueType: 'string' },
+  { key: 'deleteAccountCodeEmailTemplate', label: 'Delete Account Code Email ([CODE] required; [RECEIVER_NAME], [MINUTES])', type: 'textarea', valueType: 'string' },
+  { key: 'registrationCodeEmailTemplate', label: 'Sign-up Code Email ([CODE] required; [MINUTES])', type: 'textarea', valueType: 'string' },
+  { key: 'passwordResetCodeEmailTemplate', label: 'Password Reset Code Email ([CODE] required; [RECEIVER_NAME], [MINUTES])', type: 'textarea', valueType: 'string' },
   { key: 'referralOfferEmailTemplate', label: 'Teacher Invite Offer Email ([PERCENT] and [JOIN_LINK] required; [FIRST_NAME], [RECEIVER_NAME], [EXPIRY_DATE])', type: 'textarea', valueType: 'string' },
   { key: 'commissionPayoutPaidEmailTemplate', label: 'Payout Sent Email ([RECEIVER_NAME], [AMOUNT], [TRANSFER_REFERENCE], [PAYOUT_ID], [DATE])', type: 'textarea', valueType: 'string' },
+  { key: 'contentReportResolvedEmailTemplate', label: 'Report Fixed Email, to the reporter ([RECEIVER_NAME] and [CONTENT_TITLE] required; [CONTENT_LINK]; empty sends nothing)', type: 'textarea', valueType: 'string' },
+  { key: 'contentReportDismissedEmailTemplate', label: 'Report Dismissed Email, to the reporter ([RECEIVER_NAME] and [CONTENT_TITLE] required; [CONTENT_LINK]; empty sends nothing)', type: 'textarea', valueType: 'string' },
 ]
 const showModalPreview = ref(false)
 const previewMessageHtml = ref('')

@@ -95,6 +95,8 @@ const activeService = computed(() => normalizeSearchService(route.query.type))
 const filters = useSearchFilters({
   activeService,
 })
+// The chosen board's, level's and subject's names for the title, loaded alongside the results.
+const curriculumNames = useCurriculumNames()
 
 const scrollToPageTop = async () => {
   if (!import.meta.client) return
@@ -125,10 +127,15 @@ const {
   beforeReplaceResults: scrollToPageTop,
 })
 
-const { metadata, setAppliedFilterTitles } = useSearchMetadata({
+// Before the title is worked out, so the server-rendered page names the chosen board, not the first result's.
+await curriculumNames.ready
+const { metadata, curriculumSeoReady, setAppliedFilterTitles } = useSearchMetadata({
   activeService,
   data,
+  names: curriculumNames.names,
 })
+// The backend's SEO texts, when its curriculum switch is on, belong in the server-rendered page.
+await curriculumSeoReady
 
 const changeFilter = async (query, titles) => {
   if (titles !== undefined) {

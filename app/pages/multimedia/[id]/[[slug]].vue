@@ -69,7 +69,7 @@
     <lazy-common-related-content
       :id="contentData.id"
       source="file"
-      :request="[`test`, `file`, `exam`, `question`, `tutorial`]"
+      :request="[`test`, `exam`, `question`, `tutorial`]"
     />
 
     <span
@@ -89,7 +89,7 @@
     >
       <lazy-common-modal-crash-report
         :id="contentData.id"
-        type-crash-report="test"
+        type-crash-report="multimedia"
         @close="openCrashReport = false"
       />
     </lazy-common-modal-base>

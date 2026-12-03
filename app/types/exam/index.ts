@@ -194,7 +194,8 @@ export interface ExamResultUserDataDTO {
   user_: string
   azmoon: string
   azmoon_code: string
-  submit_time: string
+  /** Seconds spent, as text; left out when no believable time is known (the backend's result proxy decides). */
+  submit_time?: string
   result_score: string
   status: string
   state: string
@@ -202,7 +203,7 @@ export interface ExamResultUserDataDTO {
   school: string
   transfer: string
   subdate: string
-  submit_time_seconds: string
+  submit_time_seconds?: string
   subdate_jalali: string
 }
 
@@ -349,4 +350,34 @@ export interface ExamAnalyzeDetailResponseDTO extends DownloadResponseDTO {
   examId: number
   result: string
   points: number
+}
+
+/** A review of an exam by someone who finished it (GET/POST exams/{id}/reviews). */
+export interface ExamReviewDTO {
+  id: number
+  /** First name and last initial ("Ana L."). */
+  name: string | null
+  avatarUrl: string | null
+  rating: number
+  comment: string | null
+  /** Confirmed (shown) or Rejected (hidden by an admin). */
+  status: string | null
+  rejectionComment: string | null
+  date: string
+  /** Only on the caller's own review: until when it can be changed (30 minutes after posting). */
+  editableUntil?: string | null
+}
+
+export interface ExamReviewsDTO {
+  /** Average of the shown ratings, one decimal; null with none. */
+  average: number | null
+  count: number
+  /** Shown ratings of 1, 2, 3, 4 and 5 stars. */
+  distribution: number[]
+  items: ExamReviewDTO[]
+  commentCount: number
+  /** The signed-in caller's own review. */
+  mine: ExamReviewDTO | null
+  /** The signed-in caller finished the exam and may review it. */
+  canReview: boolean
 }

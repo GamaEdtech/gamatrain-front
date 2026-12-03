@@ -71,7 +71,6 @@
           :title="contentData.title"
           :alt="pageTitle"
           :files="contentData.files"
-          :q-file-pages="contentData.q_file_pages"
         >
           <ul class="paper-stats paper-stats--compact d-md-none pa-0 text-caption font-weight-medium text-grey600">
             <li
@@ -91,7 +90,6 @@
           :title-url="contentData.title_url"
           :files="contentData.files"
           :is-paper="contentData.is_paper"
-          :q-file-pages="contentData.q_file_pages"
           :online-exam-id="onlineExamId"
           :answers-in-file="answersInFile"
           @share="openShare = true"
@@ -132,7 +130,7 @@
       <lazy-common-related-content
         :id="contentData.id"
         source="test"
-        :request="[`test`, `file`, `exam`, `question`, `tutorial`]"
+        :request="[`test`, `exam`, `question`, `tutorial`]"
       />
     </div>
 
@@ -168,7 +166,7 @@
     >
       <lazy-common-modal-crash-report
         :id="contentData.id"
-        type-crash-report="test"
+        type-crash-report="paper"
         @close="openCrashReport = false"
       />
     </lazy-common-modal-base>
@@ -270,7 +268,7 @@ const isOwner = computed(() =>
 
 // The answers are in the question file itself (answer type 1/2 with no separate answer file).
 const answersInFile = computed(() =>
-  ['1', '2'].includes(String(contentData.value?.answer_type)) && !contentData.value?.files?.answer?.exist,
+  ['1', '2'].includes(String(contentData.value?.answer_type)) && !contentData.value?.files?.some(file => file.role === 'answer'),
 )
 
 // Board, grade, subject and year link to the matching paper search; the session and paper type are labels.
@@ -327,6 +325,11 @@ const schema = computed(() => {
   })
 })
 
+// The paper's title and description from the backend's curriculum model (its code, session and files), once the backend's
+// switch says so; the ones below otherwise.
+const { seo: curriculumPaperSeo, ready: curriculumPaperSeoReady } = useCurriculumPaperSeo(() => route.params.id as string | undefined)
+await curriculumPaperSeoReady
+
 const setMetaData = () => {
   if (!contentData.value) return
 
@@ -361,6 +364,11 @@ const setMetaData = () => {
   else {
     pageTitle.value = baseTitle
     pageDescribe.value = `Download ${title} – ${base_title}, ${section_title} curriculum. Ideal for quick revision, practice, and exam prep.`
+  }
+
+  if (curriculumPaperSeo.value?.title) {
+    pageTitle.value = curriculumPaperSeo.value.title
+    pageDescribe.value = curriculumPaperSeo.value.description || pageDescribe.value
   }
 
   const ogImage = dto.thumb_pic

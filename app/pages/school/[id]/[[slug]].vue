@@ -13,6 +13,7 @@
             :rating-data="ratingData"
             @leave-comment="openCommentDialog"
           />
+          <school-detail-join-hint :school-id="contentData.id" />
           <school-detail-exam-results :country-id="contentData.countryId" />
         </div>
 
@@ -74,6 +75,9 @@
             :comment-list="commentList"
             @reaction-updated="refreshComments()"
           />
+          <school-detail-school-people :school-id="contentData.id" />
+          <!-- Next to "Fill in the gaps": someone who joins is the person most likely to add what's missing. -->
+          <school-detail-join-school :school-id="contentData.id" />
           <!-- After the school's details, so visitors see what's known before being asked to add more. -->
           <school-detail-profile-progress
             :content="contentData"
@@ -134,6 +138,7 @@
         @open-auth-dialog="openAuthDialog"
       />
     </v-container>
+    <school-finder-compare-tray />
   </div>
 </template>
 
@@ -518,6 +523,24 @@ function openCommentDialog() {
   commentDialogMounted.value = true
   showLeaveCommentDialog.value = true
 }
+
+// A link from elsewhere (the profile page's school goal) can open one action: #contribute=review opens the review form,
+// any other contributeTargets key opens that editor. A fragment, not a query: the canonical-slug 301 drops the query
+// (useCanonicalContentPath) but keeps the fragment, and the server never sees it. It runs once the school and its
+// sections have rendered, then clears the fragment so a refresh doesn't open it again.
+const pendingContribute = ref(import.meta.client ? (/^#contribute=(\w+)$/.exec(route.hash)?.[1] ?? '') : '')
+watch([contentData, mediaRef], () => {
+  const key = pendingContribute.value
+  if (!key || !contentData.value || (key !== 'review' && !contributeTargets[key]?.ref.value)) return
+  pendingContribute.value = ''
+  router.replace({ query: route.query, hash: '' })
+  if (key === 'review') {
+    if (requireSignIn()) openCommentDialog()
+  }
+  else {
+    contribute(key)
+  }
+}, { immediate: true, flush: 'post' })
 
 function openReportDialog() {
   reportDialogMounted.value = true

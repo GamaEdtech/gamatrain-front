@@ -88,18 +88,14 @@ export interface EditProfileDTO {
 }
 
 export interface DeleteProfileDTO {
-  username: string
-  password: string
+  /** The 6-digit code emailed by sendDeleteCode. */
+  code: string
 }
 
 export interface ChangePasswordDTO {
-  oldpass: string
-  newpass: string
-  repeat_newpass: string
-}
-
-export interface EditUsernameDTO {
-  username: string
+  currentPassword: string
+  newPassword: string
+  confirmNewPassword: string
 }
 
 export interface DashboardProfileCompletionDTO {
@@ -170,3 +166,6 @@ export interface GetDashboardDataDTO {
   stats: DashboardStatsDTO
   examSuggestions: DashboardExamSuggestionsDTO
 }
+
+/** Profile fields edited in their own dialog (status, bio, skills, school history). */
+export type ProfileFieldCode = 'currentStatusSentence' | 'biography' | 'skills' | 'experience'

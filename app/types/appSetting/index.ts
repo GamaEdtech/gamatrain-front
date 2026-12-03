@@ -7,6 +7,8 @@ export interface AdminAppSettingsDTO {
   postContributionPoints?: number
   schoolIssuesContributionPoints?: number
   removeSchoolImageContributionPoints?: number
+  /** Points for an exam review with a comment (default 2; 0 turns it off). */
+  examReviewContributionPoints?: number
   easterEggBronzePoints?: number
   easterEggSilverPoints?: number
   easterEggGoldPoints?: number
@@ -41,7 +43,13 @@ export interface AdminAppSettingsDTO {
   contentOwnerCommissionPayoutThresholdUsd?: number
   commissionPayoutRequestedEmailTemplate?: string
   commissionPayoutPaidEmailTemplate?: string
+  // To the reporter when staff resolve or dismiss their "report a problem" (the staff note is never sent).
+  contentReportResolvedEmailTemplate?: string
+  contentReportDismissedEmailTemplate?: string
   twoFactorSetupEmailTemplate?: string
+  deleteAccountCodeEmailTemplate?: string
+  registrationCodeEmailTemplate?: string
+  passwordResetCodeEmailTemplate?: string
   // Checkout recovery email: percent off the first payment (1-90, default 20) and days its offer link stays valid
   // (1-30, default 7). The email's own wording is a nudge template (NudgeType CheckoutAbandoned), not a setting.
   checkoutRecoveryDiscountPercent?: number

@@ -7,6 +7,7 @@ import { canonicalSearchUrl } from '@/utils/canonicalListUrl'
 export const useSearchMetadata = ({
   activeService,
   data,
+  names,
 }: SearchMetadataOptions) => {
   const route = useRoute()
   const appliedFilterTitles = ref<{ query: SearchQuery, titles: FilterTitles }>({
@@ -49,15 +50,16 @@ export const useSearchMetadata = ({
     }
 
     const titles = {
+      // The filter's own names first: the first result may be another board's (a linked list) or missing (no results).
       boardTitle: section
-        ? getAppliedFilterTitle('section') || firstElement?.section_title
+        ? getAppliedFilterTitle('section') || names?.value.board || firstElement?.section_title
         : undefined,
       gradeTitle: section && base
-        ? getAppliedFilterTitle('base') || firstElement?.base_title || ''
+        ? getAppliedFilterTitle('base') || names?.value.level || firstElement?.base_title || ''
         : '',
       subjectTitle:
         section && base && lesson
-          ? getAppliedFilterTitle('lesson') || firstElement?.lesson_title || ''
+          ? getAppliedFilterTitle('lesson') || names?.value.subject || firstElement?.lesson_title || ''
           : '',
       classificationTitle: '' as string | null | undefined,
       yearTitle: edu_year ? edu_year : '',
@@ -74,7 +76,9 @@ export const useSearchMetadata = ({
         || firstElement?.azmoon_type_title
     }
 
-    const joinTextTitles = `${titles.boardTitle} ${titles.gradeTitle} ${titles.subjectTitle} ${titles.classificationTitle} ${titles.monthTitle} ${titles.yearTitle}`
+    // Empty parts left runs of spaces in the title ("Cambridge      Past Papers").
+    const joinTextTitles = [titles.boardTitle, titles.gradeTitle, titles.subjectTitle, titles.classificationTitle, titles.monthTitle, titles.yearTitle]
+      .map(t => String(t ?? '').trim()).filter(Boolean).join(' ')
     const serviceTitleSuffix = SEARCH_SERVICE_TITLE_SUFFIXES[activeService.value] || 'Past Papers'
 
     let appendText = ''
@@ -165,23 +169,45 @@ export const useSearchMetadata = ({
       ? descTemplate.dynamic
       : pageDescriptions[getLegacySearchType(route.query.type)] || pageDescriptions.test
 
-    return { title, description }
+    return { title, description, titles }
   })
+
+  // The backend's texts from the curriculum's templates once its switch says so; the ones above otherwise.
+  const { seo: curriculumSeo, ready: curriculumSeoReady } = useCurriculumSeo(() => {
+    const page = CURRICULUM_LIST_PAGES[activeService.value]
+    if (!page) return null
+    const t = metadata.value.titles
+    return {
+      page,
+      section: route.query.section ? String(route.query.section) : null,
+      values: {
+        board: t.boardTitle,
+        qualification: t.gradeTitle,
+        subject: t.subjectTitle,
+        classification: t.classificationTitle ?? undefined,
+        series: t.monthTitle,
+        year: t.yearTitle ? String(t.yearTitle) : undefined,
+      },
+    }
+  })
+  const shown = computed(() => curriculumSeo.value
+    ? { title: curriculumSeo.value.title ?? metadata.value.title, description: curriculumSeo.value.description ?? metadata.value.description }
+    : { title: metadata.value.title, description: metadata.value.description })
 
   const host = useRequestURL().host
   useHead(() => ({
-    title: metadata.value.title,
+    title: shown.value.title,
     link: [{ rel: 'canonical', href: canonicalSearchUrl(host, route.query) }],
     meta: [
       {
         hid: 'apple-mobile-web-app-title',
         name: 'apple-mobile-web-app-title',
-        content: metadata.value.title,
+        content: shown.value.title,
       },
       {
         hid: 'og:title',
         name: 'og:title',
-        content: metadata.value.title,
+        content: shown.value.title,
       },
       {
         hid: 'og:site_name',
@@ -191,18 +217,19 @@ export const useSearchMetadata = ({
       {
         hid: 'description',
         name: 'description',
-        content: metadata.value.description,
+        content: shown.value.description,
       },
       {
         hid: 'og:description',
         name: 'og:description',
-        content: metadata.value.description,
+        content: shown.value.description,
       },
     ],
   }))
 
   return {
-    metadata,
+    metadata: shown,
+    curriculumSeoReady,
     setAppliedFilterTitles,
   }
 }

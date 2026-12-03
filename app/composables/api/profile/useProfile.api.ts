@@ -5,17 +5,17 @@ import type {
   EditProfileDTO,
   DeleteProfileDTO,
   ChangePasswordDTO,
-  EditUsernameDTO,
   GetDashboardDataDTO,
 } from '@/types'
+import { UserGroup } from '@/types'
 
 const loadingGetItemById = ref(false)
 const loadingEditItem = ref(false)
 const loadingDeleteItem = ref(false)
 const loadingCancelDeleteItem = ref(false)
+const loadingSendDeleteCode = ref(false)
 const loadingChangeGroup = ref(false)
 const loadingChangePassword = ref(false)
-const loadingEditUsername = ref(false)
 const loadingGetDashboardData = ref(false)
 const NAME = 'Profile'
 
@@ -193,6 +193,31 @@ export const useProfile = () => {
     }
   }
 
+  /** Emails the user a one-time code to confirm deleting the account. Data is the masked address it went to. */
+  const sendDeleteCode = async () => {
+    try {
+      loadingSendDeleteCode.value = true
+      const response = await useApiService.post<
+        ApiResult<string>
+      >(
+        '/api/v2/identities/profiles/delete-code',
+      )
+      if (!response.succeeded) {
+        handleApiResponseError(response)
+      }
+
+      return response
+    }
+    catch (err: unknown) {
+      handleApiCatchError(err)
+
+      return createApiFailure<string>(err, '')
+    }
+    finally {
+      loadingSendDeleteCode.value = false
+    }
+  }
+
   const deleteItem = async (item: DeleteProfileDTO) => {
     try {
       loadingDeleteItem.value = true
@@ -232,14 +257,14 @@ export const useProfile = () => {
     }
   }
 
-  const cancelDeleteItem = async (item: DeleteProfileDTO) => {
+  const cancelDeleteItem = async () => {
     try {
       loadingCancelDeleteItem.value = true
       const response = await useApiService.patch<
         ApiResult<boolean>
       >(
         '/api/v2/identities/profiles/recover',
-        { ...item },
+        {},
       )
       if (response.succeeded) {
         $toast.success('Canceling profile deletion was successful.')
@@ -271,14 +296,15 @@ export const useProfile = () => {
     }
   }
 
-  const changeGroup = async (group: number) => {
+  // Sets the user type and its role on the new backend only (the legacy-auth route also told the old backend).
+  const changeGroup = async (group: UserGroup) => {
     try {
       loadingChangeGroup.value = true
-      const response = await useApiService.post<
+      const response = await useApiService.put<
         ApiResult<boolean>
       >(
-        '/api/v2/legacy-auth/group',
-        { group },
+        '/api/v2/identities/profiles/role',
+        { role: group === UserGroup.Teacher ? 'Teacher' : 'Student' },
       )
       if (response.succeeded) {
         $toast.success('Update group was successful.')
@@ -299,14 +325,15 @@ export const useProfile = () => {
     }
   }
 
+  // Our backend holds the password now; gama-api's copy is no longer used.
   const changePassword = async (item: ChangePasswordDTO) => {
     try {
       loadingChangePassword.value = true
       const response = await useApiService.put<
         ApiResult<boolean>
-      >('/api/v1/users/password', { ...item })
+      >('/api/v2/identities/password', { ...item })
 
-      if (response.status == 1) {
+      if (response.succeeded) {
         $toast.success('Password changed successfully')
       }
       else {
@@ -322,35 +349,6 @@ export const useProfile = () => {
     }
     finally {
       loadingChangePassword.value = false
-    }
-  }
-
-  const editUsername = async (item: EditUsernameDTO) => {
-    try {
-      loadingEditUsername.value = true
-      const response = await useApiService.put<
-        ApiResult<boolean>
-      >('/api/v1/users/username', { ...item })
-
-      if (response.status === 1 || response.succeeded) {
-        $toast.success('Username changed successfully')
-      }
-      else {
-        handleApiResponseError(response)
-      }
-
-      return {
-        ...response,
-        succeeded: response.succeeded || response.status === 1,
-      }
-    }
-    catch (err: unknown) {
-      handleApiCatchError(err)
-
-      return createApiFailure<boolean>(err, false)
-    }
-    finally {
-      loadingEditUsername.value = false
     }
   }
 
@@ -379,6 +377,6 @@ export const useProfile = () => {
   }
 
   return {
-    getItemById, loadingGetItemById, editItem, loadingEditItem, deleteItem, loadingDeleteItem, cancelDeleteItem, loadingCancelDeleteItem, changeGroup, loadingChangeGroup, changePassword, loadingChangePassword, editUsername, loadingEditUsername, getDashboardData, loadingGetDashboardData,
+    getItemById, loadingGetItemById, editItem, loadingEditItem, deleteItem, loadingDeleteItem, sendDeleteCode, loadingSendDeleteCode, cancelDeleteItem, loadingCancelDeleteItem, changeGroup, loadingChangeGroup, changePassword, loadingChangePassword, getDashboardData, loadingGetDashboardData,
   }
 }

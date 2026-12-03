@@ -14,6 +14,11 @@ export const useSearchFilters = ({
   activeService,
 }: SearchServiceOptions) => {
   const route = useRoute()
+  // The board's panel from the curriculum model, once the backend's switch says so; today's lists otherwise.
+  const { filter: curriculumFilter } = useCurriculumPanel()
+  // The board's own name for a filter ("Exam" for a level, "Paper version" for a variant), shown in place of the title.
+  const curriculumLabel = (key: string) => curriculumFilter(key)?.label || undefined
+  const curriculumOptions = (key: string) => curriculumFilter(key)?.options.map(t => ({ title: t.label, id: Number.isNaN(Number(t.value)) ? t.value : Number(t.value) })) ?? null
 
   const makeFilter = (overrides: Partial<FilterConfiguration> & Pick<FilterConfiguration, 'title' | 'queryKey'>): FilterConfiguration => ({
     selectedItem: null,
@@ -77,8 +82,9 @@ export const useSearchFilters = ({
       }),
       makeFilter({
         title: 'Level',
+        label: curriculumLabel('level'),
         disabled: true,
-        api: '/api/v1/types/list',
+        api: '/api/v2/search/types',
         extraApiParams: { type: 'base' },
         dependencies: [{ parent: index.board, targetKey: 'section_id', sourceKey: 'code' }],
         queryKey: 'base',
@@ -87,8 +93,9 @@ export const useSearchFilters = ({
       }),
       makeFilter({
         title: 'Subject',
+        label: curriculumLabel('subject'),
         disabled: true,
-        api: '/api/v1/types/list',
+        api: '/api/v2/search/types',
         extraApiParams: { type: 'lesson' },
         dependencies: [{ parent: index.level, targetKey: 'base_id', sourceKey: 'id' }],
         queryKey: 'lesson',
@@ -112,7 +119,7 @@ export const useSearchFilters = ({
       'topic': () => makeFilter({
         title: 'Topic',
         disabled: true,
-        api: '/api/v1/types/list',
+        api: '/api/v2/search/types',
         extraApiParams: { type: 'topic' },
         dependencies: [{ parent: index.subject, targetKey: 'lesson_id', sourceKey: 'id' }],
         queryKey: 'topic',
@@ -121,8 +128,9 @@ export const useSearchFilters = ({
       }),
       'year': () => makeFilter({
         title: 'Year',
+        label: curriculumLabel('year'),
         dependencies: [{ parent: index.service, targetKey: 'type', sourceKey: 'id' }],
-        staticList: Array.from({ length: 14 }, (_, index) => 2013 + index)
+        staticList: curriculumOptions('year') ?? Array.from({ length: 14 }, (_, index) => 2013 + index)
           .reverse()
           .map(year => ({ title: `${year}`, id: year })),
         queryKey: 'edu_year',
@@ -131,32 +139,44 @@ export const useSearchFilters = ({
       }),
       'session': () => makeFilter({
         title: 'Session',
+        label: curriculumLabel('series'),
         dependencies: [{ parent: index.service, targetKey: 'type', sourceKey: 'id' }],
         staticList: [],
         dependenciesForGetStaticData: [index.level],
         getStaticList: (id = route.query.base) => {
+          const fromModel = curriculumOptions('series')
+          if (fromModel?.length) return fromModel
           const levelId = id === 'reset' ? route.query.base : (id || route.query.base)
           const months = levelId ? SEARCH_MONTHS_BY_LEVEL[Number(levelId)] : undefined
           return months || ALL_SEARCH_MONTHS
         },
         queryKey: 'edu_month',
       }),
-      'paper': () => makeFilter({
-        title: 'Paper',
-        disabled: true,
-        api: '/api/v1/types/list',
-        extraApiParams: { type: 'test_type' },
-        dependencies: [{ parent: index.board, targetKey: 'section_id', sourceKey: 'code' }],
-        itemFilter: item => item.is_paper === true,
-        queryKey: 'test_type',
-        inlineOptions: true,
-        inlineAllowClear: true,
-        inlineItemsPerRow: filterState => getPaperOptionsPerRow(filterState[index.board]?.selectedItem?.code),
-        itemTitle: getPaperOptionTitle,
-      }),
+      'paper': () => curriculumOptions('paper')?.length
+        ? makeFilter({
+            title: curriculumFilter('paper')!.label,
+            staticList: curriculumOptions('paper')!,
+            queryKey: 'test_type',
+            inlineOptions: true,
+            inlineAllowClear: true,
+          })
+        : makeFilter({
+            title: 'Paper',
+            disabled: true,
+            api: '/api/v2/search/types',
+            extraApiParams: { type: 'test_type' },
+            dependencies: [{ parent: index.board, targetKey: 'section_id', sourceKey: 'code' }],
+            itemFilter: item => item.is_paper === true,
+            queryKey: 'test_type',
+            inlineOptions: true,
+            inlineAllowClear: true,
+            inlineItemsPerRow: filterState => getPaperOptionsPerRow(filterState[index.board]?.selectedItem?.code),
+            itemTitle: getPaperOptionTitle,
+          }),
       'variant': () => makeFilter({
         title: 'Variant',
-        staticList: PAPER_VARIANT_OPTIONS,
+        label: curriculumLabel('variant'),
+        staticList: curriculumOptions('variant') ?? PAPER_VARIANT_OPTIONS,
         queryKey: 'variant',
         inlineOptions: true,
         inlineAllowClear: true,
@@ -164,7 +184,7 @@ export const useSearchFilters = ({
       'material': () => makeFilter({
         title: 'Material Type',
         disabled: true,
-        api: '/api/v1/types/list',
+        api: '/api/v2/search/types',
         extraApiParams: { type: 'test_type' },
         dependencies: [{ parent: index.board, targetKey: 'section_id', sourceKey: 'code' }],
         itemFilter: item => item.is_paper === false,
@@ -172,7 +192,7 @@ export const useSearchFilters = ({
       }),
       'exam-type': () => makeFilter({
         title: 'Exam Type',
-        api: '/api/v1/types/list',
+        api: '/api/v2/search/types',
         extraApiParams: { type: 'exam_type' },
         queryKey: 'exam_type',
       }),

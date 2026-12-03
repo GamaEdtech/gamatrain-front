@@ -37,7 +37,10 @@ const apiRequest = <T = unknown>(
   const router = useRouter()
   const auth = useAuth()
   const { cleanUser } = useUser()
-  const headers = authHeader(opts?.public)
+  // The backend's cached lists (search/types) are the same for everyone: no token and no cookies, so Cloudflare
+  // can serve them from its cache.
+  const sharedCache = request.startsWith('/api/v2/search/types')
+  const headers = authHeader(opts?.public || sharedCache)
 
   let baseURL = ''
   let cleanRequest = request
@@ -63,7 +66,7 @@ const apiRequest = <T = unknown>(
     // gama-api (v1) trusts its own gama_sessions cookie over the Bearer token: once that cookie's session is
     // logged out, every call answered "login first" even with a fresh token, and signing in again couldn't
     // fix it. The Bearer token is how it's authenticated, so never send it cookies.
-    credentials: isGamaApi ? 'omit' : 'include',
+    credentials: isGamaApi || sharedCache ? 'omit' : 'include',
     onResponse({ request: _request, response: _response, options: _options }) {
       // Process the response data
     },
@@ -123,7 +126,21 @@ const get = <T = unknown>(
   params?: SearchParameters,
   opts?: UseFetchOptions,
 ): Promise<T> => {
-  return apiRequest<T>(request, { ...opts, method: 'GET', params: params })
+  // Every other request starts here, synchronously: apiRequest reads the Nuxt context (config, router, auth), which on the
+  // server is gone after an await. Awaiting first made every server-side get fail with "[nuxt] instance unavailable", so
+  // the server-rendered page had no results and the search's title and description were only set in the browser.
+  if (!isCurriculumTypesRequest(request)) {
+    return apiRequest<T>(request, { ...opts, method: 'GET', params: params })
+  }
+
+  // Boards, levels, subjects and topics come from the curriculum model once the backend's switch says so (curriculumSearchTypes);
+  // the context is kept for the fallback request after that await.
+  const nuxtApp = useNuxtApp()
+  return (async () => {
+    const fromModel = await nuxtApp.runWithContext(() => curriculumSearchTypes(request, params))
+    if (fromModel) return fromModel as T
+    return nuxtApp.runWithContext(() => apiRequest<T>(request, { ...opts, method: 'GET', params: params }))
+  })()
 }
 
 const post = <T = unknown>(
