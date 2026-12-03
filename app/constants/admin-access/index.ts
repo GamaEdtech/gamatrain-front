@@ -71,13 +71,6 @@ export const ADMIN_PERMISSIONS = {
   curriculum: {
     list: 'Admin.Curriculum.GetBoards',
     edit: 'Admin.Curriculum.UpdateBoard',
-    copy: 'Admin.Curriculum.StartCopy',
-  },
-  types: {
-    list: 'Admin.Types.GetItems',
-    create: 'Admin.Types.CreateItem',
-    update: 'Admin.Types.UpdateItem',
-    remove: 'Admin.Types.RemoveItem',
   },
   // Keyed by the admin location type (the URL segment), so a page can look up the current tab's permissions.
   locations: {
@@ -114,7 +107,6 @@ export const ADMIN_PAGE_ACCESS: { path: string, permissions: string[], landing?:
   { path: '/admin/posts/edit', permissions: [ADMIN_PERMISSIONS.posts.detail, ADMIN_PERMISSIONS.posts.update] },
   { path: '/admin/posts', permissions: [ADMIN_PERMISSIONS.posts.list], landing: true },
   { path: '/admin/past-papers', permissions: [ADMIN_PERMISSIONS.pastPapers.list], landing: true },
-  { path: '/admin/types', permissions: [ADMIN_PERMISSIONS.types.list], landing: true },
   { path: '/admin/curriculum', permissions: [ADMIN_PERMISSIONS.curriculum.list], landing: true },
   { path: '/admin/tutorials/edit', permissions: [ADMIN_PERMISSIONS.tutorials.detail] },
   { path: '/admin/tutorials', permissions: [ADMIN_PERMISSIONS.tutorials.list], landing: true },

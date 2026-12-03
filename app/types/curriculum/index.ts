@@ -163,7 +163,6 @@ export interface CurriculumTopicLinkDTO {
   topicBoardId: number
   topicBoardName?: string | null
   topicSyllabusName?: string | null
-  legacyRelationId?: number | null
 }
 
 export interface CurriculumPanelFilterDTO {
@@ -221,34 +220,6 @@ export interface RowsEditorColumn {
   items?: { title: string, value: unknown }[]
   placeholder?: string
   clearable?: boolean
-}
-
-export interface CurriculumCheckRowDTO {
-  kind: string
-  source: number
-  copied: number
-  missing: number
-}
-
-export interface CurriculumCoverageDTO {
-  content: string
-  total: number
-  placed: number
-  unplaced: Record<string, number>
-}
-
-/** The count check of the copy (phase 2): every list's missing must be 0 before anything switches. */
-export interface CurriculumCheckDTO {
-  lists: CurriculumCheckRowDTO[]
-  content: CurriculumCoverageDTO[]
-  issues: number
-}
-
-export interface CurriculumCopyIssueDTO {
-  id: number
-  kind: string
-  sourceId?: number | null
-  message: string
 }
 
 /** A public answer of the curriculum model: the website uses `data` only when `native` is true (the backend's switch). */

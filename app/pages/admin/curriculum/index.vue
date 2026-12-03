@@ -22,9 +22,6 @@
       <v-tab value="seo">
         Default SEO
       </v-tab>
-      <v-tab value="copy">
-        Copy &amp; check
-      </v-tab>
     </v-tabs>
 
     <v-window
@@ -51,7 +48,7 @@
           :remove="deleteBoard"
           :open="openBoard"
           :readonly="!canEdit"
-          empty-text="No board yet: add one, or wait for the copy of today's boards."
+          empty-text="No board yet: add one."
           @changed="load"
         />
       </v-window-item>
@@ -83,9 +80,6 @@
       </v-window-item>
       <v-window-item value="seo">
         <admin-curriculum-seo-templates v-if="tab === 'seo'" />
-      </v-window-item>
-      <v-window-item value="copy">
-        <admin-curriculum-copy-check v-if="tab === 'copy'" />
       </v-window-item>
     </v-window>
   </div>
