@@ -7,6 +7,8 @@ export interface BoardDTO {
   shortName?: string | null
   /** Shown instead of `title` where one line is too short for it (a long board name), the full name under it. */
   shortTitle?: string | null
+  /** An uploaded logo's address (see utils/boardLogo); boards with the site's own SVG have `icon` instead. */
+  logoUrl?: string | null
 }
 export interface GradeDTO {
   id: string
