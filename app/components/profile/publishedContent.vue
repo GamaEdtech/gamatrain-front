@@ -1,53 +1,50 @@
 <template>
-  <section class="profile-section bg-surface rounded-lg border-sm border-opacity-100 border-grey200 pa-4 pa-sm-6 overflow-hidden">
+  <section class="bg-grey50 pa-4 pa-sm-6 overflow-hidden">
     <div class="d-flex flex-column flex-sm-row align-sm-start justify-space-between ga-3 mb-5">
       <div>
-        <div class="d-flex align-center ga-2 mb-1">
-          <v-avatar
-            color="primary50"
-            rounded="lg"
-            size="36"
-          >
-            <v-icon
-              icon="md:menu_book"
-              color="primaryStrong"
-              size="20"
-            />
-          </v-avatar>
-          <h2 class="text-h6 text-sm-h4 font-weight-bold text-grey900">
-            Published content
-          </h2>
-        </div>
+        <h2 class="text-h6 text-sm-h4 font-weight-bold text-grey900 mb-1">
+          Published content
+        </h2>
         <p class="text-body-1 text-grey500">
           Learning resources created and shared by this teacher.
         </p>
       </div>
 
       <div class="d-flex ga-2 flex-shrink-0">
-        <div class="content-summary rounded-lg border-sm border-opacity-100 border-grey100 bg-grey50 px-3 py-2 text-center">
+        <v-sheet
+          width="80"
+          color="grey100"
+          rounded="lg"
+          class="border-sm border-opacity-100 border-grey200 px-3 py-2 text-center"
+        >
           <div class="text-h6 font-weight-bold text-grey900">
-            {{ publishedContent.length }}
+            {{ formatNumber(data.totalRecordsCount) }}
           </div>
           <div class="text-caption text-grey500">
             Resources
           </div>
-        </div>
-        <div class="content-summary rounded-lg border-sm border-opacity-100 border-grey100 bg-grey50 px-3 py-2 text-center">
+        </v-sheet>
+        <v-sheet
+          width="80"
+          color="grey100"
+          rounded="lg"
+          class="border-sm border-opacity-100 border-grey200 px-3 py-2 text-center"
+        >
           <div class="text-h6 font-weight-bold text-grey900">
-            1.8K
+            {{ availableCategoryCount }}
           </div>
           <div class="text-caption text-grey500">
-            Learners
+            Categories
           </div>
-        </div>
+        </v-sheet>
       </div>
     </div>
 
-    <div class="content-filters d-flex ga-1 bg-grey50 pa-1 rounded-lg overflow-x-auto mb-5">
+    <div class="d-flex w-100 ga-1 bg-grey100 pa-1 rounded-lg overflow-x-auto mb-5">
       <v-btn
         v-for="filter in filters"
         :key="filter.value"
-        :color="selectedType === filter.value ? 'secondary' : 'transparent'"
+        :color="selectedType === filter.value ? 'grey900' : 'transparent'"
         :variant="selectedType === filter.value ? 'flat' : 'text'"
         rounded="lg"
         height="38"
@@ -55,107 +52,164 @@
         @click="selectedType = filter.value"
       >
         <v-icon
+          v-if="filter.icon"
           :icon="filter.icon"
           size="17"
           class="mr-1"
         />
         <span
-          class="text-caption font-weight-medium"
-          :class="selectedType === filter.value ? 'text-grey200' : 'text-grey700'"
-        >{{ filter.label }}</span>
+          v-else
+          class="text-body-1 mr-1"
+          :class="filter.iconClass"
+          aria-hidden="true"
+        />
         <span
-          class="filter-count rounded-pill ml-2 px-2"
-          :class="selectedType === filter.value ? 'bg-primary text-grey900' : 'bg-grey100 text-grey500'"
-        >{{ countByType(filter.value) }}</span>
+          class="text-caption font-weight-medium"
+          :class="selectedType === filter.value ? 'text-grey100' : 'text-grey700'"
+        >{{ filter.label }}</span>
+        <v-chip
+          :color="selectedType === filter.value ? 'primary' : 'grey100'"
+          :class="selectedType === filter.value ? 'text-grey900' : 'text-grey500'"
+          variant="flat"
+          size="x-small"
+          class="ml-2 font-weight-medium"
+        >
+          {{ formatNumber(countByType(filter.value)) }}
+        </v-chip>
       </v-btn>
     </div>
 
-    <v-row>
-      <v-col
-        v-for="item in visibleContent"
-        :key="item.id"
-        cols="12"
-        sm="6"
-        lg="4"
-      >
-        <v-card
-          flat
-          rounded="lg"
-          class="content-card h-100 d-flex flex-column border-sm border-opacity-100 border-grey200 overflow-hidden"
-        >
-          <div
-            class="content-card__visual d-flex align-center justify-center position-relative overflow-hidden"
-            :class="`content-card__visual--${item.type}`"
-          >
-            <div class="content-card__pattern position-absolute rounded-circle" />
-            <v-avatar
-              color="surface"
-              rounded="lg"
-              size="54"
-              class="content-card__icon"
-            >
-              <v-icon
-                :icon="typeDetails[item.type].icon"
-                :color="typeDetails[item.type].color"
-                size="28"
-              />
-            </v-avatar>
-            <v-chip
-              color="surface"
-              variant="flat"
-              size="small"
-              class="content-card__type position-absolute"
-            >
-              <span
-                class="text-caption font-weight-bold"
-                :class="`text-${typeDetails[item.type].color}`"
-              >{{ typeDetails[item.type].label }}</span>
-            </v-chip>
-          </div>
-
-          <div class="d-flex flex-column flex-grow-1 pa-4">
-            <h3 class="content-card__title text-body-1 font-weight-bold text-grey900 mb-2 overflow-hidden">
-              {{ item.title }}
-            </h3>
-            <p class="content-card__description text-caption text-grey500 mb-4 overflow-hidden">
-              {{ item.description }}
-            </p>
-
-            <div class="d-flex align-center justify-space-between mt-auto pt-3 border-t-sm border-opacity-100">
-              <span class="d-flex align-center ga-1 text-caption text-grey500">
-                <v-icon
-                  :icon="item.metricIcon"
-                  size="16"
-                />
-                {{ item.metric }}
-              </span>
-              <span class="text-caption text-grey400">{{ item.date }}</span>
-            </div>
-          </div>
-        </v-card>
-      </v-col>
-    </v-row>
-
-    <div class="d-flex justify-center mt-5">
-      <v-btn
-        variant="outlined"
-        color="grey500"
-        rounded="pill"
-        class="px-5"
-      >
-        View all published content
-        <v-icon
-          icon="md:arrow_forward"
-          end
-          size="18"
+    <v-slide-group
+      v-if="visibleContent.length"
+      show-arrows
+      class="content-slider"
+    >
+      <template #prev>
+        <v-btn
+          icon="md:chevron_left"
+          color="surface"
+          variant="flat"
+          size="small"
+          class="border-sm border-opacity-100 border-grey200"
+          aria-label="Previous published content"
         />
-      </v-btn>
+      </template>
+
+      <template #next>
+        <v-btn
+          icon="md:chevron_right"
+          color="surface"
+          variant="flat"
+          size="small"
+          class="border-sm border-opacity-100 border-grey200"
+          aria-label="Next published content"
+        />
+      </template>
+
+      <v-slide-group-item
+        v-for="item in visibleContent"
+        :key="`${item.type}-${item.id}`"
+      >
+        <v-sheet
+          width="280"
+          color="transparent"
+          class="flex-shrink-0 pa-2"
+        >
+          <v-card
+            :to="item.to"
+            height="320"
+            hover
+            rounded="lg"
+            class="d-flex flex-column border-sm border-opacity-100 border-grey200 overflow-hidden"
+          >
+            <v-sheet
+              height="124"
+              class="d-flex align-center justify-center position-relative overflow-hidden flex-shrink-0"
+              :class="typeDetails[item.type].activeColorClass"
+            >
+              <div class="content-card__pattern position-absolute rounded-circle" />
+              <v-avatar
+                rounded="lg"
+                size="54"
+                class="position-relative elevation-4"
+                :class="typeDetails[item.type].colorClass"
+              >
+                <span
+                  class="text-h4 text-white"
+                  :class="typeDetails[item.type].iconName"
+                  aria-hidden="true"
+                />
+              </v-avatar>
+              <v-chip
+                color="surface"
+                variant="flat"
+                size="small"
+                class="position-absolute top-0 left-0 ma-3"
+              >
+                <v-icon
+                  v-if="item.premium"
+                  icon="md:lock"
+                  size="14"
+                  start
+                />
+                <span
+                  class="text-caption font-weight-bold"
+                  :class="typeDetails[item.type].textColorClass"
+                >{{ item.premium ? 'Premium post' : typeDetails[item.type].label }}</span>
+              </v-chip>
+            </v-sheet>
+
+            <div class="d-flex flex-column flex-grow-1 pa-4">
+              <h3 class="line-clamp-2 text-body-1 font-weight-bold text-grey900 mb-2">
+                {{ item.title }}
+              </h3>
+              <p class="line-clamp-2 text-caption text-grey500 mb-4">
+                {{ item.description }}
+              </p>
+
+              <div class="d-flex align-center justify-space-between mt-auto pt-3 border-t-sm border-opacity-100 border-grey200">
+                <span class="d-flex align-center ga-1 text-caption text-grey500">
+                  <v-icon
+                    :icon="item.metricIcon"
+                    size="16"
+                  />
+                  {{ item.metric }}
+                </span>
+                <span class="text-caption text-grey400">{{ item.date }}</span>
+              </div>
+            </div>
+          </v-card>
+        </v-sheet>
+      </v-slide-group-item>
+    </v-slide-group>
+
+    <div
+      v-else
+      class="d-flex flex-column align-center justify-center text-center bg-grey50 rounded-lg border-sm border-opacity-100 border-grey200 pa-8"
+    >
+      <v-icon
+        icon="md:inventory_2"
+        color="grey400"
+        size="36"
+        class="mb-2"
+      />
+      <p class="text-body-1 font-weight-medium text-grey700">
+        No published content in this category yet.
+      </p>
     </div>
   </section>
 </template>
 
 <script setup lang="ts">
-type ContentType = 'paper' | 'exam' | 'tutorial' | 'blog'
+import type {
+  PublicProfileContentDTO,
+  PublicProfileExamDTO,
+  PublicProfilePastPaperDTO,
+  PublicProfilePostDTO,
+} from '@/types'
+import { GENERAL_SEARCH_CATEGORIES } from '@/constants/search'
+
+type ContentType = 'paper' | 'exam' | 'post'
 type ContentFilter = 'all' | ContentType
 
 interface PublishedContentItem {
@@ -166,180 +220,146 @@ interface PublishedContentItem {
   metric: string
   metricIcon: string
   date: string
+  publishedAt: number
+  to: string
+  premium?: boolean
 }
+
+const props = defineProps<{
+  data: PublicProfileContentDTO
+}>()
 
 const selectedType = ref<ContentFilter>('all')
+const { formatNumber } = useFormatNumber()
 
-const filters: Array<{ label: string, value: ContentFilter, icon: string }> = [
+const paperCategory = GENERAL_SEARCH_CATEGORIES.find(category => category.value === 'Past Papers')!
+const examCategory = GENERAL_SEARCH_CATEGORIES.find(category => category.value === 'Exam Hub')!
+const postCategory = GENERAL_SEARCH_CATEGORIES.find(category => category.value === 'Post')!
+
+const filters: Array<{ label: string, value: ContentFilter, icon?: string, iconClass?: string }> = [
   { label: 'All', value: 'all', icon: 'md:grid_view' },
-  { label: 'Past papers', value: 'paper', icon: 'md:description' },
-  { label: 'Exams', value: 'exam', icon: 'md:quiz' },
-  { label: 'Tutorials', value: 'tutorial', icon: 'md:school' },
-  { label: 'Blog', value: 'blog', icon: 'md:article' },
+  { label: 'Past papers', value: 'paper', iconClass: paperCategory.iconName },
+  { label: 'Exams', value: 'exam', iconClass: examCategory.iconName },
+  { label: 'Posts', value: 'post', iconClass: postCategory.iconName },
 ]
 
-const typeDetails: Record<ContentType, { label: string, icon: string, color: string }> = {
-  paper: { label: 'Past paper', icon: 'md:description', color: 'info' },
-  exam: { label: 'Online exam', icon: 'md:fact_check', color: 'success500' },
-  tutorial: { label: 'Tutorial', icon: 'md:school', color: 'primaryStrong' },
-  blog: { label: 'Blog post', icon: 'md:article', color: 'warning500' },
+const typeDetails: Record<ContentType, { label: string, iconName: string, colorClass: string, activeColorClass: string, textColorClass: string }> = {
+  paper: {
+    label: 'Past paper',
+    iconName: paperCategory.iconName,
+    colorClass: paperCategory.colorClass,
+    activeColorClass: paperCategory.activeColorClass,
+    textColorClass: paperCategory.colorClass.replace('bg-', 'text-'),
+  },
+  exam: {
+    label: 'Online exam',
+    iconName: examCategory.iconName + ' ml-2',
+    colorClass: examCategory.colorClass,
+    activeColorClass: examCategory.activeColorClass,
+    textColorClass: examCategory.colorClass.replace('bg-', 'text-'),
+  },
+  post: {
+    label: 'Post',
+    iconName: postCategory.iconName + ' ml-2',
+    colorClass: postCategory.colorClass,
+    activeColorClass: postCategory.activeColorClass,
+    textColorClass: postCategory.colorClass.replace('bg-', 'text-'),
+  },
 }
 
-const publishedContent: PublishedContentItem[] = [
-  {
-    id: 1,
-    type: 'paper',
-    title: 'IGCSE Mathematics — Algebra Practice Paper',
-    description: 'A focused practice paper with worked solutions for core algebra topics.',
-    metric: '428 downloads',
-    metricIcon: 'md:download',
-    date: 'Oct 18, 2026',
-  },
-  {
-    id: 2,
-    type: 'exam',
-    title: 'Functions and Graphs: Progress Check',
-    description: 'A 25-question online exam covering functions, domains and graphs.',
-    metric: '312 attempts',
-    metricIcon: 'md:person_check',
-    date: 'Oct 12, 2026',
-  },
-  {
-    id: 3,
-    type: 'tutorial',
-    title: 'Mastering Quadratic Equations',
-    description: 'A step-by-step lesson with examples, shortcuts and practice exercises.',
-    metric: '256 learners',
-    metricIcon: 'md:play_circle',
-    date: 'Sep 29, 2026',
-  },
-  {
-    id: 4,
-    type: 'blog',
-    title: 'Five Revision Habits That Actually Work',
-    description: 'Simple ways to plan revision and build confidence before an exam.',
-    metric: '184 reads',
-    metricIcon: 'md:visibility',
-    date: 'Sep 20, 2026',
-  },
-  {
-    id: 5,
-    type: 'exam',
-    title: 'Geometry Essentials: Mock Exam',
-    description: 'Timed questions designed to reveal gaps before the final assessment.',
-    metric: '147 attempts',
-    metricIcon: 'md:person_check',
-    date: 'Sep 11, 2026',
-  },
-  {
-    id: 6,
-    type: 'paper',
-    title: 'Probability and Statistics Revision Set',
-    description: 'Exam-style questions organised from foundation to advanced level.',
-    metric: '391 downloads',
-    metricIcon: 'md:download',
-    date: 'Aug 26, 2026',
-  },
-]
+const formatDate = (value: string) => new Intl.DateTimeFormat('en', {
+  day: 'numeric',
+  month: 'short',
+  year: 'numeric',
+  timeZone: 'UTC',
+}).format(new Date(value))
+
+const contentRoute = (type: ContentType, id: number, slug: string | null) =>
+  `/${type}/${id}${slug ? `/${encodeURIComponent(slug)}` : ''}`
+
+const mapPaper = (item: PublicProfilePastPaperDTO): PublishedContentItem => ({
+  id: item.id,
+  type: 'paper',
+  title: item.title || 'Untitled past paper',
+  description: `${formatNumber(item.viewCount)} views · Referee score ${item.refereeScore}`,
+  metric: `${formatNumber(item.downloadCount)} downloads`,
+  metricIcon: 'md:download',
+  date: formatDate(item.creationDate),
+  publishedAt: new Date(item.creationDate).getTime(),
+  to: contentRoute('paper', item.id, item.slug),
+})
+
+const mapExam = (item: PublicProfileExamDTO): PublishedContentItem => ({
+  id: item.id,
+  type: 'exam',
+  title: item.title || 'Untitled online exam',
+  description: `${formatNumber(item.questionCount)} questions${item.durationMinutes ? ` · ${item.durationMinutes} minutes` : ''}`,
+  metric: `${formatNumber(item.participantCount)} attempts`,
+  metricIcon: 'md:person_check',
+  date: formatDate(item.creationDate),
+  publishedAt: new Date(item.creationDate).getTime(),
+  to: contentRoute('exam', item.id, item.slug),
+})
+
+const mapPost = (item: PublicProfilePostDTO): PublishedContentItem => ({
+  id: item.id,
+  type: 'post',
+  title: item.title || 'Untitled post',
+  description: item.summary || `${formatNumber(item.likeCount)} likes`,
+  metric: `${formatNumber(item.viewCount)} views`,
+  metricIcon: 'md:visibility',
+  date: formatDate(item.publishDate),
+  publishedAt: new Date(item.publishDate).getTime(),
+  to: contentRoute('post', item.id, item.slug),
+  premium: item.visibilityType === 'Premium',
+})
+
+const publishedContent = computed<PublishedContentItem[]>(() => [
+  ...props.data.pastPapers.map(mapPaper),
+  ...props.data.exams.map(mapExam),
+  ...props.data.posts.map(mapPost),
+].sort((first, second) => second.publishedAt - first.publishedAt))
 
 const visibleContent = computed(() => {
   if (selectedType.value === 'all')
-    return publishedContent
+    return publishedContent.value
 
-  return publishedContent.filter(item => item.type === selectedType.value)
+  return publishedContent.value.filter(item => item.type === selectedType.value)
 })
 
 const countByType = (type: ContentFilter) => {
   if (type === 'all')
-    return publishedContent.length
+    return props.data.totalRecordsCount
 
-  return publishedContent.filter(item => item.type === type).length
+  const counts: Record<ContentType, number> = {
+    paper: props.data.pastPaperCount,
+    exam: props.data.examCount,
+    post: props.data.postCount,
+  }
+
+  return counts[type]
 }
+
+const availableCategoryCount = computed(() => [
+  props.data.pastPaperCount,
+  props.data.examCount,
+  props.data.postCount,
+].filter(Boolean).length)
 </script>
 
 <style scoped>
-.profile-section {
-  box-shadow: 0 12px 30px rgba(var(--v-theme-grey400), 0.14);
-}
-
-.content-summary {
-  min-width: 76px;
-}
-
-.content-filters {
-  width: fit-content;
-  max-width: 100%;
-}
-
-.filter-count {
-  line-height: 20px;
-}
-
-.content-card {
-  transition: transform 180ms ease, border-color 180ms ease, box-shadow 180ms ease;
-}
-
-.content-card:hover {
-  border-color: rgb(var(--v-theme-primary));
-  box-shadow: 0 10px 24px rgba(var(--v-theme-grey900), 0.08);
-  transform: translateY(-3px);
-}
-
-.content-card__visual {
-  height: 124px;
-}
-
-.content-card__visual--paper {
-  background: linear-gradient(135deg, rgb(var(--v-theme-blue50)), rgb(var(--v-theme-info)));
-}
-
-.content-card__visual--exam {
-  background: linear-gradient(135deg, rgb(var(--v-theme-greenLight25)), rgb(var(--v-theme-success500)));
-}
-
-.content-card__visual--tutorial {
-  background: linear-gradient(135deg, rgb(var(--v-theme-primary50)), rgb(var(--v-theme-primary)));
-}
-
-.content-card__visual--blog {
-  background: linear-gradient(135deg, rgba(var(--v-theme-warning500), 0.16), rgb(var(--v-theme-warning500)));
-}
-
 .content-card__pattern {
   width: 180px;
   height: 180px;
-  right: -45px;
   top: -85px;
+  right: -45px;
   border: 24px solid rgba(255, 255, 255, 0.16);
 }
 
-.content-card__icon {
-  z-index: 1;
-  box-shadow: 0 8px 18px rgba(16, 24, 40, 0.13);
-}
-
-.content-card__type {
-  left: 12px;
-  top: 12px;
-}
-
-.content-card__title {
-  min-height: 48px;
+.line-clamp-2 {
   display: -webkit-box;
+  overflow: hidden;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
-}
-
-.content-card__description {
-  min-height: 40px;
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-}
-
-@media (max-width: 600px) {
-  .content-filters {
-    width: 100%;
-  }
 }
 </style>

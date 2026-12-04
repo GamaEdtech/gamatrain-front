@@ -40,6 +40,53 @@ export interface ProfileDTO {
   userRateLevel: string
 }
 
+export type ProfileContentVisibilityType = 'Public' | 'Premium'
+
+export interface PublicProfilePastPaperDTO {
+  id: number
+  title: string | null
+  slug: string | null
+  thumbnailUri: string | null
+  creationDate: string
+  viewCount: number
+  downloadCount: number
+  refereeScore: number
+}
+
+export interface PublicProfileExamDTO {
+  id: number
+  title: string | null
+  slug: string | null
+  thumbnailUri: string | null
+  creationDate: string
+  viewCount: number
+  participantCount: number
+  questionCount: number
+  durationMinutes: number | null
+}
+
+export interface PublicProfilePostDTO {
+  id: number
+  title: string | null
+  slug: string | null
+  summary: string | null
+  imageUri: string | null
+  publishDate: string
+  visibilityType: ProfileContentVisibilityType
+  viewCount: number
+  likeCount: number
+}
+
+export interface PublicProfileContentDTO {
+  totalRecordsCount: number
+  pastPaperCount: number
+  examCount: number
+  postCount: number
+  pastPapers: PublicProfilePastPaperDTO[]
+  exams: PublicProfileExamDTO[]
+  posts: PublicProfilePostDTO[]
+}
+
 export type TeacherProfileSortType = 'Asc' | 'Desc'
 
 export interface TeacherProfileSortFilter {
