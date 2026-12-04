@@ -55,7 +55,6 @@ export const SEARCH_SERVICE_TITLE_SUFFIXES: Partial<Record<SearchServiceId, stri
   'tutorial': 'Revision notes',
 }
 
-export const LEGACY_SEARCH_TYPES = ['test', 'learnfiles', 'azmoon', 'question', 'dars']
 
 export const GENERAL_SEARCH_CATEGORIES = [
   {

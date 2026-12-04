@@ -288,7 +288,7 @@
                                         small
                                         density="comfortable"
                                         link
-                                        :to="`/search?type=forum&section=${contentData.section}`"
+                                        :to="searchLinks.board"
                                         class="mr-1"
                                       >
                                         {{ contentData.section_title }}
@@ -297,7 +297,7 @@
                                         small
                                         density="comfortable"
                                         link
-                                        :to="`/search?type=forum&section=${contentData.section}&base=${contentData.base}`"
+                                        :to="searchLinks.level"
                                         class="mr-1"
                                       >
                                         {{ contentData.base_title }}
@@ -307,7 +307,7 @@
                                         density="comfortable"
                                         link
                                         class="ma-1"
-                                        :to="`/search?type=forum&section=${contentData.section}&base=${contentData.base}&lesson=${contentData.lesson}`"
+                                        :to="searchLinks.subject"
                                       >
                                         {{ contentData.lesson_title }}
                                       </v-chip>
@@ -1163,7 +1163,7 @@ const breads = ref([
   {
     text: 'Forum',
     disabled: false,
-    href: '/search?type=forum',
+    href: '/search/forum',
   },
 ])
 
@@ -1268,17 +1268,17 @@ function initBreadCrumb() {
       {
         text: contentData.value.section_title,
         disabled: false,
-        href: `/search?type=forum&section=${contentData.value.section}`,
+        href: searchLinks.value.board,
       },
       {
         text: contentData.value.base_title,
         disabled: false,
-        href: `/search?type=forum&section=${contentData.value.section}&base=${contentData.value.base}`,
+        href: searchLinks.value.level,
       },
       {
         text: contentData.value.lesson_title,
         disabled: false,
-        href: `/search?type=forum&section=${contentData.value.section}&base=${contentData.value.base}&lesson=${contentData.value.lesson}`,
+        href: searchLinks.value.subject,
       },
     )
   }
@@ -1367,6 +1367,10 @@ async function reInit() {
     answer_list.value = []
   }
 }
+
+// The board's, level's and subject's lists at their own URLs (/search/{type}/{board}/...), worked out in the server's render.
+const { links: searchLinks, ready: searchLinksReady } = useContentSearchLinks('forum', () => contentData.value)
+await searchLinksReady
 
 await reInit()
 

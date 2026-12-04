@@ -101,7 +101,7 @@ import { HOME_POPULAR_SEARCHES, HOME_SEARCH_TYPES } from '@/constants/home'
 
 const { boardItemProps } = useBoardTitles()
 const { data: boardList, getData: getBoards } = useBoard()
-const { selectedBoard, selectedGrade, searchLink } = useHomeExplorer()
+const { selectedBoard, selectedGrade, searchLink, searchUrl } = useHomeExplorer()
 
 const selectedType = ref(HOME_SEARCH_TYPES[0].value)
 const keyword = ref('')
@@ -110,7 +110,7 @@ const gradeLoader = ref(false)
 const showBoardHint = ref(false)
 
 const searchAction = computed(() => HOME_SEARCH_TYPES.find(type => type.value === selectedType.value)?.action)
-const search = () => navigateTo(searchLink(selectedType.value, keyword.value.trim()))
+const search = async () => navigateTo(await searchUrl(selectedType.value, keyword.value.trim()))
 
 let gradeRequestId = 0
 const fetchGradeList = async () => {

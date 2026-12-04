@@ -193,10 +193,10 @@ const props = withDefaults(defineProps<{
 // Why a linked item is in this board's list (the curriculum model's lists: from GAMA, or another board's same topic).
 const linkLabel = computed(() => CURRICULUM_LINK_LABELS[String(props.information.link_source ?? '')] ?? null)
 
-const route = useRoute()
+const searchQuery = useSearchQuery()
 const { $stripHtmlTags } = useNuxtApp()
 
-const legacyType = computed(() => getLegacySearchType(route.query.type))
+const legacyType = computed(() => getLegacySearchType(searchQuery.value.type))
 
 const publisherName = computed(() => {
   const name = [props.information.first_name, props.information.last_name]

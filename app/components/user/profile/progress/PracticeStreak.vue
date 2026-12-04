@@ -45,7 +45,7 @@
       {{ message }}
     </p>
     <v-btn
-      to="/search?type=quizhub"
+      to="/search/exam"
       variant="text"
       color="info"
       class="text-none px-1 mt-1"

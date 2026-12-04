@@ -286,7 +286,7 @@ const GUIDE_STEPS = [
     icon: 'mdi-clipboard-check-outline',
     title: 'Know what to work on',
     text: 'See which topics need the most help before you start.',
-    link: { title: 'Take an online exam', to: '/search?type=quizhub' },
+    link: { title: 'Take an online exam', to: '/search/exam' },
   },
 ]
 

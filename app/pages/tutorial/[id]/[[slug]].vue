@@ -70,7 +70,7 @@
           <v-chip
             class="bg-grey100"
             :small="mdAndDown"
-            :to="`/search?type=dars&section=${contentData?.section}`"
+            :to="searchLinks.board"
             flat
           >
             <span class="text-grey500 text-caption font-weight-bold">
@@ -81,7 +81,7 @@
             class="bg-grey100"
             flat
             :small="mdAndDown"
-            :to="`/search?type=dars&section=${contentData?.section}&base=${contentData?.base}`"
+            :to="searchLinks.level"
           >
             <span class="text-grey500 text-caption font-weight-bold">
               {{ contentData?.base_title }}
@@ -92,7 +92,7 @@
             class="bg-grey100"
             flat
             :small="mdAndDown"
-            :to="`/search?type=dars&section=${contentData?.section}&base=${contentData?.base}&lesson=${contentData?.lesson}`"
+            :to="searchLinks.subject"
           >
             <span class="text-grey500 text-caption font-weight-bold">
               {{ contentData?.lesson_title }}
@@ -273,29 +273,33 @@ const { data: lessonTree } = await useAsyncData(
     return response.data
   },
 )
+// The board's, level's and subject's lists at their own URLs (/search/{type}/{board}/...), worked out in the server's render.
+const { links: searchLinks, ready: searchLinksReady } = useContentSearchLinks('tutorial', () => contentData.value)
+await searchLinksReady
+
 const initBreadCrumb = () => {
   if (!contentData.value) return
   breads.value = []
   breads.value.push({
     text: 'Tutorial',
     disabled: false,
-    href: '/search?type=dars',
+    href: '/search/tutorial',
   })
   breads.value.push(
     {
       text: contentData.value.section_title,
       disabled: false,
-      href: `/search?type=dars&section=${contentData.value.section}`,
+      href: searchLinks.value.board,
     },
     {
       text: contentData.value.base_title,
       disabled: false,
-      href: `/search?type=dars&section=${contentData.value.section}&base=${contentData.value.base}`,
+      href: searchLinks.value.level,
     },
     {
       text: contentData.value.lesson_title,
       disabled: false,
-      href: `/search?type=dars&section=${contentData.value.section}&base=${contentData.value.base}&lesson=${contentData.value.lesson}`,
+      href: searchLinks.value.subject,
     },
   )
 }

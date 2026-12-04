@@ -283,6 +283,7 @@ export default defineNuxtConfig({
     '/leader-board': sitePage,
     '/governance': sitePage,
     '/search': listPage,
+    '/search/**': listPage,
     '/school': listPage,
     '/school-service': { redirect: { to: '/school', statusCode: 301 } },
     '/post': listPage,

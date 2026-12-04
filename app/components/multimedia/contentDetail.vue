@@ -86,7 +86,7 @@
     <v-chip
       class="bg-grey100"
       :small="mdAndDown"
-      :to="`/search?type=multimedia&section=${contentData?.section}`"
+      :to="searchLinks.board"
       flat
     >
       <span class="text-grey500 text-caption font-weight-bold">
@@ -96,7 +96,7 @@
       class="bg-grey100"
       flat
       :small="mdAndDown"
-      :to="`/search?type=multimedia&section=${contentData?.section}&base=${contentData?.base}`"
+      :to="searchLinks.level"
     >
       <span class="text-grey500 text-caption font-weight-bold">
         {{ contentData?.base_title }}</span>
@@ -105,7 +105,7 @@
       class="bg-grey100"
       flat
       :small="mdAndDown"
-      :to="`/search?type=multimedia&section=${contentData?.section}&base=${contentData?.base}&lesson=${contentData?.lesson}`"
+      :to="searchLinks.subject"
     >
       <span class="text-grey500 text-caption font-weight-bold">
         {{ contentData?.lesson_title }}</span>
@@ -120,6 +120,10 @@ import { useDisplay } from 'vuetify'
 const props = defineProps<{
   contentData: MultimediaDetailDTO
 }>()
+
+// The board's, level's and subject's lists at their own URLs (/search/{type}/{board}/...), worked out in the server's render.
+const { links: searchLinks, ready: searchLinksReady } = useContentSearchLinks('multimedia', () => props.contentData)
+await searchLinksReady
 
 const { fromNowLocal } = useDateTime()
 const { mdAndDown } = useDisplay()

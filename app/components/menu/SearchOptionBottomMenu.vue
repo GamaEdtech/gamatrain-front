@@ -60,6 +60,8 @@
 
 <script setup lang="ts">
 import type { ApiResult, SearchTypesStatsDTO } from '@/types'
+import { SEARCH_PATH_SEGMENTS } from '@/utils/searchPath'
+import { normalizeSearchService } from '@/utils/searchServices'
 
 interface Category {
   type: string
@@ -103,7 +105,7 @@ const categories = ref<Category[]>([
 
 ])
 const categoryLink = (category: Category) => {
-  return category.type === 'school' ? `/school` : `/search?type=${category.type}`
+  return category.type === 'school' ? `/school` : `/search/${SEARCH_PATH_SEGMENTS[normalizeSearchService(category.type)]}`
 }
 
 const close = () => {
