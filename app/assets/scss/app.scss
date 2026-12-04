@@ -48,12 +48,3 @@
     padding-block: 8px;
   }
 }
-
-// On phones and tablets the chosen value in the field wraps too, rather than hiding its end.
-@media (max-width: 959.98px) {
-  .v-select .v-field .v-select__selection-text,
-  .v-autocomplete .v-field .v-autocomplete__selection-text,
-  .v-combobox .v-field .v-combobox__selection-text {
-    white-space: normal;
-  }
-}
