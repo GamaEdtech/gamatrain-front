@@ -102,6 +102,20 @@
   font-weight: 800 !important;
 }
 
+.gama-detail-title,
+.gama-detail-section-title {
+  font-family: Inter, sans-serif;
+  line-height: normal;
+}
+
+.gama-detail-title {
+  font-size: 1.5625rem;
+}
+
+.gama-detail-section-title {
+  font-size: 1.25rem;
+}
+
 .gama-text-h1 {
   font-family: Inter, sans-serif;
   color: rgb(var(--v-theme-grey900));
@@ -725,6 +739,14 @@ body {
 
 @media only screen and (min-width: 960px) {
   // md size
+  .gama-detail-title {
+    font-size: 2.1875rem;
+  }
+
+  .gama-detail-section-title {
+    font-size: 1.5625rem;
+  }
+
   .gama-text-h1 {
     color: rgb(var(--v-theme-grey700));
     font-family: Inter, sans-serif !important;

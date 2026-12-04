@@ -13,34 +13,26 @@
          still reads: title, download card, sample questions, about. -->
     <div class="exam-layout mt-4">
       <div class="exam-head">
-        <v-chip
-          color="generalSearchQuiz"
-          variant="tonal"
-          class="kicker text-caption text-uppercase font-weight-bold"
-        >
-          {{ kicker }}
-        </v-chip>
-        <h1 class="gama-text-h1 text-brandNavy mt-3 mb-3">
+        <h1 class="gama-detail-title font-weight-heavy text-brandNavy mb-3">
           {{ seo.heading }}
         </h1>
 
         <v-row
           dense
-          class="facts mt-5 mb-4"
+          class="facts flex-nowrap mt-5 mb-4"
         >
           <v-col
             v-for="fact in facts"
             :key="fact.label"
-            cols="6"
-            sm
+            class="exam-fact-col"
           >
             <v-card
               rounded="lg"
               border
               elevation="0"
-              class="px-4 py-3 h-100"
+              class="exam-fact px-1 px-sm-4 py-2 py-sm-3 h-100"
             >
-              <p class="gama-text-h5 font-weight-heavy text-brandNavy">
+              <p class="exam-fact-value font-weight-heavy text-brandNavy">
                 {{ fact.value }}
               </p>
               <div
@@ -61,22 +53,6 @@
             </v-card>
           </v-col>
         </v-row>
-
-        <div class="d-flex align-center flex-wrap ga-3">
-          <v-avatar
-            :image="contentData.avatar || '/images/member/avatar.svg'"
-            size="40"
-          />
-          <div class="text-body-1 text-grey600">
-            Made by <b class="text-grey900">{{ authorName }}</b>
-            <p class="text-caption font-weight-medium text-grey500">
-              Updated {{ fromNowLocal(contentData.up_date) }}<template v-if="firstTopic">
-                · {{ firstTopic }}
-              </template>
-            </p>
-          </div>
-          <common-follow-button :user-id="contentData.user_" />
-        </div>
       </div>
 
       <div class="exam-side d-md-flex flex-column ga-4">
@@ -85,9 +61,8 @@
           class="exam-side__action"
           :title="contentData.title"
           :title-url="contentData.title_url"
-          :question-count="Number(contentData.tests_num) || 0"
           :participation="contentData.price?.participation"
-          :exam-user-data="contentData.examUserData"
+          :has-finished="hasFinished"
           @share="openShare = true"
           @report="openCrashReport = true"
         />
@@ -102,11 +77,34 @@
           :subject="seoSubject"
           :total="Number(contentData.tests_num) || 0"
           :can-start="!!contentData.price?.participation"
+          :has-finished="hasFinished"
         />
         <exam-detail-reviews
           :exam-id="contentData.id"
           :initial="reviews"
-        />
+        >
+          <template #before-heading>
+            <div class="d-flex align-center ga-3 ga-sm-5">
+              <v-avatar
+                :image="contentData.avatar || '/images/member/avatar.svg'"
+                size="40"
+                class="flex-shrink-0"
+              />
+              <div class="exam-contributor-info flex-grow-1 text-body-1 text-grey600">
+                Made by <b class="text-grey900">{{ authorName }}</b>
+                <p class="text-caption font-weight-medium text-grey500">
+                  Updated {{ fromNowLocal(contentData.up_date) }}<template v-if="firstTopic">
+                    · {{ firstTopic }}
+                  </template>
+                </p>
+              </div>
+              <common-follow-button
+                :user-id="contentData.user_"
+                class="flex-shrink-0"
+              />
+            </div>
+          </template>
+        </exam-detail-reviews>
         <v-card
           v-if="contentData.paper"
           :to="contentPath('paper', contentData.paper.id, contentData.paper.slug)"
@@ -143,17 +141,6 @@
         source="exam"
         :request="[`test`, `tutorial`]"
       />
-    </div>
-
-    <div class="d-flex justify-space-between align-center flex-wrap ga-2 text-caption font-weight-medium text-grey500 mt-10 mb-8">
-      <span>
-        Spotted a mistake?
-        <a
-          href="#"
-          class="text-decoration-underline text-grey600"
-          @click.prevent="openCrashReport = true"
-        >Report a problem with this quiz</a>
-      </span>
     </div>
 
     <exam-detail-mobile-action-bar
@@ -240,7 +227,7 @@ const initBreadCrumb = () => {
   if (!contentData.value) return
   breads.value = []
   breads.value.push({
-    text: 'QuizHub',
+    text: 'Exam Hub',
     disabled: false,
     href: '/search/exam',
   })
@@ -290,11 +277,6 @@ const hasFinished = computed(() => {
   return typeof userData === 'object' && userData?.status == '1'
 })
 
-const kicker = computed(() => {
-  const type = contentData.value?.azmoon_type_title?.trim()
-  return `${type ? `${type} quiz` : 'Quiz'} · online or printable`
-})
-
 const facts = computed(() => {
   const exam = contentData.value
   if (!exam) return []
@@ -305,7 +287,7 @@ const facts = computed(() => {
     { label: 'questions', value: Number(exam.tests_num) ? exam.tests_num : '' },
     { label: 'time limit', value: Number(exam.azmoon_time) ? `${exam.azmoon_time} min` : '' },
     { label: 'difficulty', value: difficultyLabels[level] ?? '', level: difficultyLabels[level] ? level : 0 },
-    { label: participants === 1 ? 'student took it' : 'students took it', value: participants ? formatExamCount(participants) : '' },
+    { label: participants === 1 ? 'participant' : 'participants', value: participants ? formatExamCount(participants) : '' },
     { label: views === 1 ? 'view' : 'views', value: views ? formatExamCount(views) : '' },
   ].filter(fact => fact.value)
 })
@@ -370,15 +352,32 @@ useHead(() => ({
 .exam-details {
   max-width: 1232px;
 }
+.exam-fact-col {
+  min-width: 0;
+}
+.exam-fact {
+  overflow-wrap: anywhere;
+}
+.exam-fact-value {
+  font-family: Inter, sans-serif;
+  font-size: 1.25rem;
+  line-height: normal;
+}
+@media #{map.get(vuetify.$display-breakpoints, 'xs')} {
+  .exam-fact-value {
+    font-size: 0.875rem;
+  }
+}
 .level-bars span {
   flex: 1;
   height: 5px;
 }
-.kicker {
-  letter-spacing: 0.04em;
-}
 .tag-chip {
   background-color: rgb(var(--v-theme-surface));
+}
+.exam-contributor-info {
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 .exam-layout {
   display: grid;

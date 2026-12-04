@@ -4,6 +4,7 @@
     class="d-flex flex-column ga-4"
     aria-labelledby="reviews-title"
   >
+    <slot name="before-heading" />
     <div class="d-flex flex-column">
       <h2
         id="reviews-title"

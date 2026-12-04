@@ -5,43 +5,41 @@
     border
     elevation="0"
   >
-    <template v-if="participation">
-      <div class="bg-quizFill px-6 py-5">
-        <p class="text-caption font-weight-medium text-white opacity-90">
+    <div
+      v-if="participation"
+      class="quiz-online-header d-flex d-md-block align-center justify-space-between ga-3 px-4 px-sm-6 px-md-0 py-3 py-md-0"
+    >
+      <div class="bg-quizFill px-md-6 py-md-5">
+        <p class="d-none d-md-block text-caption font-weight-medium text-white opacity-90">
           Take it online
         </p>
-        <p class="gama-text-h4 text-white">
-          {{ participation.price ? `${participation.price} Gems` : 'Free' }}
-          <span class="text-caption font-weight-semibold opacity-90">· instant score</span>
+        <p class="quiz-online-price font-weight-heavy text-white">
+          <span>{{ participation.price ? `${participation.price} Gems` : 'Free' }}</span>
+          <span class="d-block d-md-inline text-caption font-weight-semibold opacity-90">
+            <span class="d-none d-md-inline">&nbsp;· instant score</span>
+            <span class="d-md-none">Instant score</span>
+          </span>
         </p>
       </div>
-
-      <div class="px-6 pt-5">
-        <v-btn
-          block
-          color="primary"
-          size="x-large"
-          rounded="lg"
-          flat
-          class="text-body-1 font-weight-heavy text-none"
-          prepend-icon="md:play_arrow"
-          @click="startExam"
-        >
-          {{ hasFinished ? 'Show result' : 'Start quiz' }}
-        </v-btn>
+      <div class="flex-shrink-0 px-md-6 pt-md-5">
+        <exam-detail-start-button
+          :exam-id="id"
+          :has-finished="hasFinished"
+          class="quiz-start-button"
+        />
         <p
           v-if="!hasFinished"
-          class="text-caption font-weight-medium text-grey500 text-center mt-2"
+          class="d-none d-md-block text-caption font-weight-medium text-grey500 text-center mt-2"
         >
           Sign in to save your result
         </p>
       </div>
-    </template>
+    </div>
 
     <section
       id="exam-downloads"
-      class="downloads bg-softGold px-6 pt-5 pb-3"
-      :class="{ 'mt-5': participation }"
+      class="downloads bg-softGold px-3 px-md-6 pt-3 pt-md-5 pb-2 pb-md-3"
+      :class="{ 'mt-md-5': participation }"
       aria-labelledby="exam-downloads-title"
     >
       <div class="d-flex align-baseline justify-space-between ga-2">
@@ -60,20 +58,23 @@
         </span>
       </div>
       <p class="text-caption font-weight-medium text-grey600 mt-1 mb-3">
-        Ready-to-use files with all {{ questionCount }} questions
+        Ready-to-use files with answer key
       </p>
 
-      <exam-export-format-row
-        v-for="format in examExportFormats"
-        :key="format.fileType"
-        class="mb-2"
-        :format="format"
-        :price="getPrice(format.fileType)"
-        :phase="getPhase(format.fileType)"
-        :progress="getProgress(format.fileType)"
-        :retry="getRetry(format.fileType)"
-        @click="handleExportClick(format.fileType)"
-      />
+      <div class="quiz-download-formats ga-2">
+        <exam-export-format-row
+          v-for="format in examExportFormats"
+          :key="format.fileType"
+          compact-on-mobile
+          short-details
+          :format="format"
+          :price="getPrice(format.fileType)"
+          :phase="getPhase(format.fileType)"
+          :progress="getProgress(format.fileType)"
+          :retry="getRetry(format.fileType)"
+          @click="handleExportClick(format.fileType)"
+        />
+      </div>
 
       <div class="d-flex justify-end ga-2 text-caption font-weight-medium text-grey600 py-2">
         <nuxt-link
@@ -145,7 +146,6 @@ import type {
   BillingInterval,
   DownloadResponseDTO,
   ExamExportFileType,
-  ExamUserDataExamDetaiDTO,
   ParticipationExamDetaiDTO,
   UpgradeSuggestionsDTO,
 } from '@/types'
@@ -155,10 +155,9 @@ interface IActionCard {
   id: string
   title: string
   titleUrl: string
-  questionCount: number
   /** Missing when the quiz can't be taken online; the card then only sells the files. */
   participation?: ParticipationExamDetaiDTO
-  examUserData?: ExamUserDataExamDetaiDTO | boolean
+  hasFinished: boolean
 }
 
 const props = defineProps<IActionCard>()
@@ -167,13 +166,6 @@ const emit = defineEmits<{
   share: []
   report: []
 }>()
-
-// Finished attempts still go through the start page, which sends them on to their result.
-const hasFinished = computed(() =>
-  typeof props.examUserData === 'object' && props.examUserData?.status == '1',
-)
-
-const { startExam } = useExamStart(() => props.id)
 
 const showCoinPaymentModal = ref(false)
 const showCoinAnimation = ref(false)
@@ -247,11 +239,39 @@ watch(user, () => {
 })
 </script>
 
-<style scoped>
+<style scoped lang="scss">
+@use 'sass:map';
+@use 'vuetify/settings' as vuetify;
+
 .action-card {
   box-shadow: 0 12px 32px -12px rgba(var(--v-theme-brandNavy), 0.18) !important;
 }
 .downloads {
   border-top: 2px solid rgb(var(--v-theme-primary));
+}
+.quiz-online-price {
+  font-size: 1.875rem;
+  line-height: normal;
+  overflow-wrap: anywhere;
+}
+.quiz-download-formats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+@media #{map.get(vuetify.$display-breakpoints, 'sm-and-down')} {
+  .quiz-online-header {
+    background-color: rgb(var(--v-theme-quizFill));
+  }
+  .quiz-online-price {
+    font-size: 1.25rem;
+  }
+}
+@media #{map.get(vuetify.$display-breakpoints, 'md-and-up')} {
+  .quiz-start-button {
+    width: 100%;
+  }
+  .quiz-download-formats {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 </style>

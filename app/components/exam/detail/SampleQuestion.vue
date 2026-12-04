@@ -72,13 +72,19 @@
       />
     </div>
 
-    <!-- A link crawlers can follow to the question's own page; answering happens right here. -->
-    <nuxt-link
-      :to="contentPath('test', question.code || question.id)"
-      class="d-inline-block text-caption font-weight-medium text-grey500 mt-3"
-    >
-      Open this question on its own page
-    </nuxt-link>
+    <!-- A link crawlers can follow to the question's own page (its text says what it is); answering happens right here. -->
+    <div class="d-flex justify-end">
+      <v-btn
+        :to="contentPath('test', question.code || question.id)"
+        append-icon="md:open_in_new"
+        variant="text"
+        color="brandNavy"
+        size="small"
+        class="text-none"
+      >
+        Open this question
+      </v-btn>
+    </div>
   </div>
 </template>
 

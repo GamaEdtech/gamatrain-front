@@ -4,8 +4,11 @@
   <v-card
     tag="button"
     type="button"
-    class="file-row d-flex align-center ga-3 pa-3 w-100 text-left"
-    :class="{ 'file-row--owned': owned }"
+    class="file-row align-center w-100 text-left"
+    :class="[
+      compactOnMobile ? 'file-row--compact d-md-flex ga-1 ga-md-3 px-1 py-2 pa-md-3' : 'd-flex ga-3 pa-3',
+      { 'file-row--owned': owned },
+    ]"
     rounded="lg"
     elevation="0"
     :aria-label="ariaLabel"
@@ -16,8 +19,12 @@
       aria-hidden="true"
     >{{ badge }}</span>
 
-    <span class="flex-grow-1 d-flex flex-column overflow-hidden">
-      <span class="text-body-1 font-weight-heavy text-brandNavy">{{ label }}</span>
+    <span class="file-row__details flex-grow-1 d-flex flex-column overflow-hidden">
+      <span
+        v-if="!hideLabel"
+        class="font-weight-heavy text-brandNavy"
+        :class="compactOnMobile ? 'text-caption text-md-body-1' : 'text-body-1'"
+      >{{ label }}</span>
 
       <span
         v-if="owned"
@@ -29,7 +36,7 @@
       >Free</span>
       <span
         v-else-if="points"
-        class="d-flex align-center ga-1 text-caption font-weight-heavy text-brandNavy text-no-wrap"
+        class="file-row__price d-flex align-center ga-1 text-caption font-weight-heavy text-brandNavy text-no-wrap"
       >
         <v-icon
           size="14"
@@ -41,7 +48,7 @@
 
       <span
         class="text-caption font-weight-medium"
-        :class="status?.color ?? 'text-grey500'"
+        :class="[status?.color ?? 'text-grey500', { 'file-row__summary': !status }]"
         aria-live="polite"
       >{{ status?.text ?? summary }}</span>
     </span>
@@ -100,6 +107,8 @@ const props = defineProps<{
   progress?: number
   countdown?: { secondsLeft: number, delay: number } | null
   failed?: boolean
+  hideLabel?: boolean
+  compactOnMobile?: boolean
 }>()
 
 const ariaLabel = computed(() => {
@@ -110,7 +119,10 @@ const ariaLabel = computed(() => {
 })
 </script>
 
-<style scoped>
+<style scoped lang="scss">
+@use 'sass:map';
+@use 'vuetify/settings' as vuetify;
+
 .file-row {
   border: 1.5px solid rgb(var(--v-theme-primary50));
   cursor: pointer;
@@ -150,5 +162,43 @@ const ariaLabel = computed(() => {
 }
 .file-row--owned .go-button {
   color: rgb(var(--v-theme-white));
+}
+@media #{map.get(vuetify.$display-breakpoints, 'sm-and-down')} {
+  .file-row--compact {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-areas:
+      "file action"
+      "details details";
+    align-content: start;
+  }
+  .file-row--compact .file-icon {
+    grid-area: file;
+    width: 28px;
+    height: 33px;
+    max-width: 100%;
+    font-size: 0.5rem;
+  }
+  .file-row--compact .file-icon::before {
+    width: 7px;
+    height: 7px;
+  }
+  .file-row--compact .file-row__details {
+    grid-area: details;
+    overflow-wrap: anywhere;
+  }
+  .file-row--compact .file-row__price {
+    white-space: normal !important;
+  }
+  .file-row--compact .file-row__summary {
+    display: none !important;
+  }
+  .file-row--compact .go-button {
+    grid-area: action;
+    justify-self: end;
+    width: 28px;
+    height: 28px;
+    max-width: 100%;
+  }
 }
 </style>
