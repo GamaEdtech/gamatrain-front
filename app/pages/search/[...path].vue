@@ -44,7 +44,7 @@
             :is-all-data-loaded="isAllDataLoaded"
             :is-previous-loading="isPreviousLoading"
             :first-loaded-page-number="firstLoadedPageNumber"
-            :is-profile-mode="route.query.type == 'teacher'"
+            :is-profile-mode="activeService === 'teacher'"
             @load-next-page="loadNextPageData"
             @load-previous-page="loadPreviousPageData"
           />
@@ -77,20 +77,22 @@
 
 <script setup>
 import ServicesFilterContainer from '~/components/search/servicesFilterContainer.vue'
-import { LEGACY_SEARCH_TYPES } from '@/constants'
 import {
   getLegacySearchType,
   normalizeSearchService,
 } from '@/utils/searchServices'
 
+// `/search/{type}/{board}/{level}/{subject}/{year-session}` (utils/searchPath.ts): the middleware resolves the URL to the
+// filters' ids (searchQuery) and redirects any other URL of the same list.
 definePageMeta({
   searchExperience: true,
+  middleware: 'search-url',
 })
 
 const route = useRoute()
-const router = useRouter()
+const searchQuery = useSearchQuery()
 
-const activeService = computed(() => normalizeSearchService(route.query.type))
+const activeService = computed(() => normalizeSearchService(searchQuery.value.type))
 
 const filters = useSearchFilters({
   activeService,
@@ -150,9 +152,9 @@ const createLinkAddConent = () => {
   const router = useRouter()
   if (!auth.isAuthenticated.value)
 
-    router.push({ query: { auth_form: 'login' } })
+    router.push({ query: { ...route.query, auth_form: 'login' } })
   else {
-    const type = getLegacySearchType(route.query.type)
+    const type = getLegacySearchType(searchQuery.value.type)
     let link = ''
     switch (type) {
       case 'test':
@@ -179,17 +181,10 @@ const createLinkAddConent = () => {
   }
 }
 
-onMounted(() => {
-  const normalizedType = normalizeSearchService(route.query.type)
-  if (!route.query.type || LEGACY_SEARCH_TYPES.includes(route.query.type)) {
-    router.replace({
-      query: {
-        ...route.query,
-        type: normalizedType,
-      },
-    })
-  }
-})
+// A list with nothing in it isn't a page to index (a year or session a subject has no papers for).
+useHead(() => (!isInitialDataLoading.value && Number(totalDataFind.value) === 0
+  ? { meta: [{ name: 'robots', content: 'noindex, follow' }] }
+  : {}))
 </script>
 
 <style scoped lang="scss">

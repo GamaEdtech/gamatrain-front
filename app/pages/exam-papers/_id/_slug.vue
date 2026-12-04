@@ -620,7 +620,7 @@ export default {
       {
         text: 'Online exam',
         disabled: false,
-        href: '/search?type=quizhub',
+        href: '/search/exam',
       },
     ],
     detail: {

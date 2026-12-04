@@ -40,19 +40,19 @@ export const CURRICULUM_LIST_PAGES: Record<string, CurriculumSeoPage> = {
 
 /** The chosen board's filter panel (options and counts) for the search, or null to keep the website's own lists. */
 export const useCurriculumPanel = () => {
-  const route = useRoute()
+  const searchQuery = useSearchQuery()
   const key = computed(() => {
-    const { section, base, lesson, type } = route.query
+    const { section, base, lesson, type } = searchQuery.value
     return section ? `curriculum-panel-${section}-${base ?? ''}-${lesson ?? ''}-${type ?? ''}` : ''
   })
   const request = useAsyncData(
     () => key.value || 'curriculum-panel-none',
     () => key.value
       ? curriculumGet<CurriculumPublicFilterDTO[]>('filters', {
-          section: String(route.query.section),
-          base: route.query.base ? String(route.query.base) : undefined,
-          lesson: route.query.lesson ? String(route.query.lesson) : undefined,
-          isPaper: route.query.type !== 'study-materials',
+          section: String(searchQuery.value.section),
+          base: searchQuery.value.base ? String(searchQuery.value.base) : undefined,
+          lesson: searchQuery.value.lesson ? String(searchQuery.value.lesson) : undefined,
+          isPaper: searchQuery.value.type !== 'study-materials',
         })
       : Promise.resolve(null),
     { watch: [key], default: () => null },
@@ -77,18 +77,18 @@ export const useCurriculumBoardList = () => useAsyncData(
  * page has them.
  */
 export const useCurriculumNames = () => {
-  const route = useRoute()
+  const searchQuery = useSearchQuery()
   const { filter, ready: panel } = useCurriculumPanel()
   const boards = useCurriculumBoardList()
   const option = (key: string, id: unknown) => id
     ? filter(key)?.options.find(t => t.value === String(id))?.label?.trim() || undefined
     : undefined
   const names = computed(() => ({
-    board: route.query.section
-      ? boards.data.value?.find(t => String(t.legacyId) === String(route.query.section))?.name?.trim() || undefined
+    board: searchQuery.value.section
+      ? boards.data.value?.find(t => String(t.legacyId) === String(searchQuery.value.section))?.name?.trim() || undefined
       : undefined,
-    level: option('level', route.query.base),
-    subject: option('subject', route.query.lesson),
+    level: option('level', searchQuery.value.base),
+    subject: option('subject', searchQuery.value.lesson),
   }))
   return { names, ready: Promise.all([panel, boards]) }
 }
@@ -198,7 +198,7 @@ const requestBoards = () => boardsRequest ??= curriculumGet<CurriculumPublicItem
   })
 
 // Called synchronously in the Nuxt context (useState), before any await.
-const loadBoards = async (): Promise<CurriculumPublicItemDTO[] | null> => {
+export const loadBoards = async (): Promise<CurriculumPublicItemDTO[] | null> => {
   const page = useState<CurriculumPublicItemDTO[] | null>(BOARDS_KEY, () => null)
   if (import.meta.server) {
     if (!boardsCopy || Date.now() - boardsCopy.at > BOARDS_SERVER_MS) await requestBoards()

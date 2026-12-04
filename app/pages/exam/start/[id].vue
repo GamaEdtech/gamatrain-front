@@ -197,7 +197,7 @@
                 variant="outlined"
                 color="error"
                 class="text-body-1"
-                to="/search?type=quizhub"
+                to="/search/exam"
                 block
               >
                 Discard

@@ -48,7 +48,7 @@ export const getDirectoryStructuredData = (selection: DirectorySelection | null,
     'breadcrumb': {
       '@type': 'BreadcrumbList',
       'itemListElement': list([
-        { name: 'Past Papers', item: link('/search?type=paper') },
+        { name: 'Past Papers', item: link('/search/paper') },
         { name: selection.board.title.trim(), item: link(`/search?type=paper&section=${selection.board.code}`) },
         { name: selection.grade.title.trim(), item: link(`/search?type=paper&base=${selection.grade.id}`) },
         { name: selection.subject.title.trim(), item: url },

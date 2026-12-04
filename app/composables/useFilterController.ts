@@ -15,8 +15,8 @@ export const useFilterController = ({
   hasServicesNavigation,
   onChangeFilter,
 }: FilterControllerOptions) => {
-  const route = useRoute()
-  const router = useRouter()
+  // The search page's filters by id (its URL names them by slug, see useSearchRoute); the route's query on other pages.
+  const { query: currentQuery, replace: replaceQuery } = useFilterQuery()
 
   const hasFilterValue = <T>(value: T): value is Exclude<T, undefined | null | ''> =>
     value !== undefined && value !== null && value !== ''
@@ -34,8 +34,8 @@ export const useFilterController = ({
   })
 
   const filters = ref(filterList.value.map(createFilterState))
-  const countFilterSelect = ref(getActiveFilterCount(route.query))
-  const textSearch = ref(route.query.title ? route.query.title : '')
+  const countFilterSelect = ref(getActiveFilterCount(currentQuery.value))
+  const textSearch = ref(currentQuery.value.title ? currentQuery.value.title : '')
   const filterDataLoads = new WeakMap<FilterState, { key: string, promise: Promise<void> }>()
   const timer = ref<ReturnType<typeof setTimeout> | null>(null)
   let pendingServiceChange = false
@@ -173,7 +173,7 @@ export const useFilterController = ({
 
   const updateQueryFromFilters = async () => {
     const serviceChange = pendingServiceChange
-    const query: SearchQuery = { ...route.query }
+    const query: SearchQuery = { ...currentQuery.value }
     const filterQuery: SearchQuery = {}
     const titles: FilterTitles = {}
 
@@ -200,7 +200,7 @@ export const useFilterController = ({
     // Paint the tapped tab or chip first: the URL change and results reload re-render most of the
     // page, and running them in the same task kept the tap from showing (slow INP on phones).
     await new Promise(resolve => requestAnimationFrame(() => setTimeout(resolve)))
-    router.replace({ query })
+    replaceQuery(query)
     onChangeFilter(query, titles, { serviceChange })
   }
 
@@ -262,7 +262,7 @@ export const useFilterController = ({
     for (const [index, filter] of filters.value.entries()) {
       if (!isCurrentFilterSync(syncVersion)) return
 
-      const queryValue = route.query[filter.queryKey]
+      const queryValue = currentQuery.value[filter.queryKey]
       const filterKey = filter.queryKey == 'section' ? 'code' : 'id'
 
       if (!hasFilterValue(queryValue)) {
@@ -271,9 +271,9 @@ export const useFilterController = ({
           await enableReadyChildren(index, syncVersion)
           if (!isCurrentFilterSync(syncVersion)) return
 
-          const query: SearchQuery = { ...route.query }
+          const query: SearchQuery = { ...currentQuery.value }
           query[filter.queryKey] = filter.defaultValue.id
-          router.replace({ query })
+          replaceQuery(query)
         }
         else {
           filter.selectedItem = null
@@ -353,21 +353,21 @@ export const useFilterController = ({
       timer.value = null
     }
     timer.value = setTimeout(() => {
-      onChangeFilter(route.query)
+      onChangeFilter(currentQuery.value)
     }, 800)
   }
 
   const changeTextSearch = () => {
     if (!hasKeywordSearch.value) return
 
-    const query = { ...route.query }
+    const query = { ...currentQuery.value }
     if (textSearch.value.length == 0) {
       delete query.title
     }
     else {
       query.title = textSearch.value
     }
-    router.replace({ query })
+    replaceQuery(query)
     debouncedSearchText()
   }
 
@@ -391,7 +391,7 @@ export const useFilterController = ({
   )
 
   watch(
-    () => route.query,
+    currentQuery,
     () => syncFiltersFromQuery(),
     { deep: true },
   )

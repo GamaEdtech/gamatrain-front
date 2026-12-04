@@ -271,17 +271,31 @@ const answersInFile = computed(() =>
   ['1', '2'].includes(String(contentData.value?.answer_type)) && !contentData.value?.files?.some(file => file.role === 'answer'),
 )
 
-// Board, grade, subject and year link to the matching paper search; the session and paper type are labels.
+// The paper's lists: its board's, level's, subject's, and its subject's papers of its year and of its session, each at its
+// own URL (/search/paper/cambridge/igcse/0625-physics/2024-may-june), worked out in the server's render.
+const { links: searchLinks, ready: searchLinksReady } = useSearchLinks(() => {
+  const dto = contentData.value
+  if (!dto?.section) return {}
+  const board = { type: 'paper', section: dto.section }
+  const level = dto.base ? { ...board, base: dto.base } : null
+  const subject = level && dto.lesson ? { ...level, lesson: dto.lesson } : null
+  const year = subject && dto.edu_year ? { ...subject, edu_year: dto.edu_year } : null
+  const session = year && dto.edu_month ? { ...year, edu_month: dto.edu_month } : null
+  return { board, level, subject, year, session }
+})
+await searchLinksReady
+
+// Board, grade, subject, year and session link to the matching paper lists; the paper type is a label.
 const chips = computed(() => {
   const dto = contentData.value
   if (!dto) return []
-  const search = `/search?type=paper&section=${dto.section}`
+  const links = searchLinks.value
   return [
-    { text: dto.section_title, to: search, color: 'brandNavy' },
-    { text: dto.base_title, to: `${search}&base=${dto.base}`, color: 'brandNavy' },
-    { text: dto.lesson_title, to: `${search}&base=${dto.base}&lesson=${dto.lesson}`, color: 'brandNavy' },
-    { text: dto.edu_year, to: `${search}&base=${dto.base}&lesson=${dto.lesson}&edu_year=${dto.edu_year}`, color: 'brandNavy' },
-    { text: dto.edu_month_title, to: undefined, color: 'primary' },
+    { text: dto.section_title, to: links.board, color: 'brandNavy' },
+    { text: dto.base_title, to: links.level, color: 'brandNavy' },
+    { text: dto.lesson_title, to: links.subject, color: 'brandNavy' },
+    { text: dto.edu_year, to: links.year, color: 'brandNavy' },
+    { text: dto.edu_month_title, to: links.session, color: 'primary' },
     { text: dto.test_type_title, to: undefined, color: 'generalSearchQuiz' },
   ]
     .map(chip => ({ ...chip, text: String(chip.text ?? '').trim() }))
@@ -443,23 +457,23 @@ const initBreadCrumb = () => {
   breads.value.push({
     text: 'Paper',
     disabled: false,
-    href: '/search?type=paper',
+    href: '/search/paper',
   })
   breads.value.push(
     {
       text: contentData.value.section_title,
       disabled: false,
-      href: `/search?type=paper&section=${contentData.value.section}`,
+      href: searchLinks.value.board ?? '/search/paper',
     },
     {
       text: contentData.value.base_title,
       disabled: false,
-      href: `/search?type=paper&section=${contentData.value.section}&base=${contentData.value.base}`,
+      href: searchLinks.value.level ?? '/search/paper',
     },
     {
       text: contentData.value.lesson_title,
       disabled: false,
-      href: `/search?type=paper&section=${contentData.value.section}&base=${contentData.value.base}&lesson=${contentData.value.lesson}`,
+      href: searchLinks.value.subject ?? '/search/paper',
     },
   )
 }

@@ -13,7 +13,7 @@ import {
 export const useSearchFilters = ({
   activeService,
 }: SearchServiceOptions) => {
-  const route = useRoute()
+  const searchQuery = useSearchQuery()
   // The board's panel from the curriculum model, once the backend's switch says so; today's lists otherwise.
   const { filter: curriculumFilter } = useCurriculumPanel()
   // The board's own name for a filter ("Exam" for a level, "Paper version" for a variant), shown in place of the title.
@@ -144,10 +144,10 @@ export const useSearchFilters = ({
         dependencies: [{ parent: index.service, targetKey: 'type', sourceKey: 'id' }],
         staticList: [],
         dependenciesForGetStaticData: [index.level],
-        getStaticList: (id = route.query.base) => {
+        getStaticList: (id = searchQuery.value.base) => {
           const fromModel = curriculumOptions('series')
           if (fromModel?.length) return fromModel
-          const levelId = id === 'reset' ? route.query.base : (id || route.query.base)
+          const levelId = id === 'reset' ? searchQuery.value.base : (id || searchQuery.value.base)
           const months = levelId ? SEARCH_MONTHS_BY_LEVEL[Number(levelId)] : undefined
           return months || ALL_SEARCH_MONTHS
         },
