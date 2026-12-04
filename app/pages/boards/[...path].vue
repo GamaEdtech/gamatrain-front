@@ -143,6 +143,12 @@ if (!landing.value || ([route.params.path].flat().filter(Boolean)).length > 3) {
   throw createError({ statusCode: 404, statusMessage: 'Page Not Found', fatal: true })
 }
 
+// Found by a slug it had before (or in other letters): the page's one URL is the current slugs'.
+const currentPath = `/boards/${[landing.value.board.slug, landing.value.level?.slug, landing.value.subject?.slug].filter(Boolean).join('/')}`
+if (currentPath !== route.path.replace(/\/$/, '')) {
+  await navigateTo({ path: currentPath, query: route.query, hash: route.hash }, { redirectCode: 301, replace: true })
+}
+
 const heading = computed(() => {
   const value = landing.value!
   if (value.subject) return `${value.board.name} ${value.level?.name} ${value.subject.name}${value.subject.code ? ` (${value.subject.code})` : ''}`

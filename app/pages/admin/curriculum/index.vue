@@ -44,6 +44,7 @@
           :items="boards"
           :fields="CURRICULUM_BOARD_FIELDS"
           :new-item="newBoard"
+          :slug-from="(t: CurriculumBoardDTO) => t.shortName || t.name"
           :save="saveAndOpen"
           :remove="deleteBoard"
           :open="openBoard"
