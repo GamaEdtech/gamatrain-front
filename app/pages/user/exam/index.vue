@@ -31,6 +31,8 @@
               density="compact"
               clearable
               :items="level_list"
+              :item-props="boardItemProps"
+              :filter-keys="boardFilterKeys"
               item-text="title"
               item-value="id"
               label="Curriculum"
@@ -237,6 +239,7 @@
 </template>
 
 <script setup>
+const { boardItemProps, boardFilterKeys } = useBoardTitles()
 // Define layout and page metadata
 definePageMeta({
   layout: 'test-maker-layout',

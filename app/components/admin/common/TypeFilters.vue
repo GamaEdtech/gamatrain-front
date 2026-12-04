@@ -2,6 +2,8 @@
   <v-autocomplete
     :model-value="boardId"
     :items="boards"
+    :item-props="boardItemProps"
+    :filter-keys="boardFilterKeys"
     item-title="title"
     item-value="id"
     label="Board"
@@ -64,6 +66,7 @@
 <script setup lang="ts">
 import type { TypeItemDTO } from '@/types'
 
+const { boardItemProps, boardFilterKeys } = useBoardTitles()
 // Board, grade, subject (and topic) filters from gama-api's type lists; each choice clears the ones below it.
 withDefaults(defineProps<{ withTopic?: boolean }>(), { withTopic: false })
 const emit = defineEmits<{ change: [] }>()

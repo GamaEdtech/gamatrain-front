@@ -25,3 +25,35 @@
   -webkit-text-fill-color: rgb(var(--v-theme-grey900));
   caret-color: rgb(var(--v-theme-grey900));
 }
+
+// Long option names (e.g. "Board of Intermediate and Secondary Education, Barishal") wrap
+// onto more lines in every select/autocomplete/combobox menu instead of being cut with "…",
+// so a phone user can still tell the options apart.
+.v-select__content,
+.v-autocomplete__content,
+.v-combobox__content {
+  .v-list-item-title {
+    white-space: normal;
+    overflow: visible;
+    text-overflow: clip;
+  }
+
+  // A board's full name under its short name (useBoardTitles); outweighs Vuetify's one-line clamp
+  .v-list-item .v-list-item-subtitle {
+    white-space: normal;
+    -webkit-line-clamp: 2;
+  }
+
+  .v-list-item {
+    padding-block: 8px;
+  }
+}
+
+// On phones and tablets the chosen value in the field wraps too, rather than hiding its end.
+@media (max-width: 959.98px) {
+  .v-select .v-field .v-select__selection-text,
+  .v-autocomplete .v-field .v-autocomplete__selection-text,
+  .v-combobox .v-field .v-combobox__selection-text {
+    white-space: normal;
+  }
+}

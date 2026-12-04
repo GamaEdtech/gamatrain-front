@@ -71,10 +71,20 @@
         </template>
         <v-list-item-title class="text-body-1">
           <HighlightedText
-            :text="item.title"
+            :text="item.shortTitle || item.title"
             :search-text="searchText"
           />
         </v-list-item-title>
+        <!-- A long board name shows its short name (BISE Barishal) as the title and the full name under it. -->
+        <v-list-item-subtitle
+          v-if="item.shortTitle"
+          class="modal-select-full-name"
+        >
+          <HighlightedText
+            :text="item.title"
+            :search-text="searchText"
+          />
+        </v-list-item-subtitle>
       </v-list-item>
 
       <div
@@ -137,6 +147,7 @@ import { ref, computed, defineComponent, h } from 'vue'
 interface IItemModalSelect {
   id: string | number
   title: string
+  shortTitle?: string
   icon?: string
   contentIcon?: string
   color?: string
@@ -209,8 +220,9 @@ const emit = defineEmits(['changeSelectedItem', 'loadMore'])
 const searchText = ref('')
 const filteredItems = computed(() => {
   if (!searchText.value) return props.items
+  const search = searchText.value.toLowerCase()
   return props.items.filter(item =>
-    item.title.toLowerCase().includes(searchText.value.toLowerCase()),
+    item.title.toLowerCase().includes(search) || item.shortTitle?.toLowerCase().includes(search),
   )
 })
 const _highlightSearchText = (text: string) => {
@@ -247,5 +259,15 @@ const handleScroll = (event: Event) => {
 .size-icon {
   font-size: 24px;
   margin-right: 12px;
+}
+
+/* A long name wraps instead of being cut, so it can still be told apart on a phone */
+.v-list-item-title {
+  white-space: normal;
+}
+
+.modal-select-full-name {
+  white-space: normal;
+  -webkit-line-clamp: 2;
 }
 </style>
