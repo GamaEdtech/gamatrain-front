@@ -13,7 +13,7 @@ import {
 export const useSearchFilters = ({
   activeService,
 }: SearchServiceOptions) => {
-  const route = useRoute()
+  const searchQuery = useSearchQuery()
   // The board's panel from the curriculum model, once the backend's switch says so; today's lists otherwise.
   const { filter: curriculumFilter } = useCurriculumPanel()
   // The board's own name for a filter ("Exam" for a level, "Paper version" for a variant), shown in place of the title.
@@ -35,11 +35,12 @@ export const useSearchFilters = ({
     ...overrides,
   })
 
-  // v2 boards carry the API icon; the local SVG is picked by title.
+  // A board's logo: its uploaded one (logoUrl, see boardLogoSrc), else the site's SVG picked by title, else the one the
+  // boards list names.
   const withBoardIcons = async (boards: FilterItem[]): Promise<FilterItem[]> => boards.map(board => ({
     ...board,
     apiIcon: board.icon || null,
-    icon: SEARCH_BOARD_ICON_BY_TITLE[board.title] || null,
+    icon: SEARCH_BOARD_ICON_BY_TITLE[board.title] || board.icon || null,
   }))
 
   return computed(() => {
@@ -74,7 +75,7 @@ export const useSearchFilters = ({
         api: '/api/v2/boards',
         listTransform: withBoardIcons,
         showItemIcon: true,
-        iconSrc: item => `/images/boards/${item.icon}.svg`,
+        iconSrc: item => boardLogoSrc(item),
         fallbackIcon: 'md:school_outlined',
         fallbackIconPadding: 4,
         queryKey: 'section',
@@ -143,10 +144,10 @@ export const useSearchFilters = ({
         dependencies: [{ parent: index.service, targetKey: 'type', sourceKey: 'id' }],
         staticList: [],
         dependenciesForGetStaticData: [index.level],
-        getStaticList: (id = route.query.base) => {
+        getStaticList: (id = searchQuery.value.base) => {
           const fromModel = curriculumOptions('series')
           if (fromModel?.length) return fromModel
-          const levelId = id === 'reset' ? route.query.base : (id || route.query.base)
+          const levelId = id === 'reset' ? searchQuery.value.base : (id || searchQuery.value.base)
           const months = levelId ? SEARCH_MONTHS_BY_LEVEL[Number(levelId)] : undefined
           return months || ALL_SEARCH_MONTHS
         },

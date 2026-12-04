@@ -26,6 +26,8 @@
               <v-autocomplete
                 v-model="form.section"
                 :items="level_list"
+                :item-props="boardItemProps"
+                :filter-keys="boardFilterKeys"
                 label="Board"
                 item-title="title"
                 item-value="id"
@@ -825,6 +827,7 @@ import { useState } from '#app'
 import { useAuth } from '~/composables/useAuth'
 import RichEditorContent from '@/components/common/RichEditor.vue'
 
+const { boardItemProps, boardFilterKeys } = useBoardTitles()
 const auth = useAuth()
 
 /**

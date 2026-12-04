@@ -146,6 +146,8 @@ export interface FilterItem {
   code?: FilterId | null
   idClassification?: FilterId | null
   icon?: string | null
+  /** A board's uploaded logo address (see utils/boardLogo). */
+  logoUrl?: string | null
   apiIcon?: string | null
   /** A board's short name (CIE), matched by the picker's search. */
   shortName?: string | null

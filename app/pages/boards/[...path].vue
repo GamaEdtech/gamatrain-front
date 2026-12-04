@@ -125,6 +125,8 @@
 
 <script setup lang="ts">
 import type { CurriculumLandingDTO, CurriculumPublicItemDTO } from '@/types'
+import type { SearchServiceId } from '@/types/search'
+import { buildSearchUrl } from '@/utils/searchPath'
 
 // A board, qualification or syllabus page (/boards/cambridge/igcse/0580-mathematics), from the curriculum model. It exists
 // only once the backend's curriculum switch is on; before that the address is not found.
@@ -139,6 +141,12 @@ const { data: landing } = await useAsyncData(
 
 if (!landing.value || ([route.params.path].flat().filter(Boolean)).length > 3) {
   throw createError({ statusCode: 404, statusMessage: 'Page Not Found', fatal: true })
+}
+
+// Found by a slug it had before (or in other letters): the page's one URL is the current slugs'.
+const currentPath = `/boards/${[landing.value.board.slug, landing.value.level?.slug, landing.value.subject?.slug].filter(Boolean).join('/')}`
+if (currentPath !== route.path.replace(/\/$/, '')) {
+  await navigateTo({ path: currentPath, query: route.query, hash: route.hash }, { redirectCode: 301, replace: true })
 }
 
 const heading = computed(() => {
@@ -156,26 +164,27 @@ const childrenTitle = computed(() => {
 const base = computed(() => `/boards/${landing.value!.board.slug}`)
 const breadcrumbs = computed(() => {
   const value = landing.value!
-  const items = [{ title: 'Boards', to: '/search', disabled: false }, { title: value.board.name ?? '', to: base.value, disabled: !value.level }]
+  const items = [{ title: 'Boards', to: '/search/paper', disabled: false }, { title: value.board.name ?? '', to: base.value, disabled: !value.level }]
   if (value.level) items.push({ title: value.level.name ?? '', to: `${base.value}/${value.level.slug}`, disabled: !value.subject })
   if (value.subject) items.push({ title: value.subject.name ?? '', to: route.path, disabled: true })
   return items
 })
 
-// Today's search takes the lookup ids, which every item carries.
-const searchLink = (type: string) => ({
-  path: '/search',
-  query: {
-    type,
-    section: landing.value?.board.legacyId ?? undefined,
-    base: landing.value?.level?.legacyId ?? undefined,
-    lesson: landing.value?.subject?.legacyId ?? undefined,
-  },
+// The search's list of this board, level or subject (utils/searchPath.ts), by the same slugs.
+const slugsOf = () => ({
+  board: landing.value?.board.slug ?? undefined,
+  level: landing.value?.level?.slug ?? undefined,
+  subject: landing.value?.subject?.slug ?? undefined,
 })
+const searchUrl = (service: SearchServiceId, query: Record<string, string> = {}) => {
+  const location = buildSearchUrl(service, slugsOf(), query)
+  return { path: location.path, query: location.query }
+}
+const searchLink = (service: SearchServiceId) => searchUrl(service)
 
 const childLink = (child: CurriculumPublicItemDTO) => {
   const value = landing.value!
-  if (value.subject) return { path: '/search', query: { type: 'tutorial', section: value.board.legacyId ?? undefined, base: value.level?.legacyId ?? undefined, lesson: value.subject.legacyId ?? undefined, topic: child.legacyId ?? undefined } }
+  if (value.subject) return searchUrl('tutorial', child.legacyId ? { topic: String(child.legacyId) } : {})
   return value.level ? `${base.value}/${value.level.slug}/${child.slug}` : `${base.value}/${child.slug}`
 }
 

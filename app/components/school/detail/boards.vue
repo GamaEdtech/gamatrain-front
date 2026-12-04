@@ -37,11 +37,11 @@
       >
         <!-- Board logos are content images, not interface icons. -->
         <template
-          v-if="board.icon"
+          v-if="boardLogoSrc(board)"
           #prepend
         >
           <img
-            :src="`/images/boards/${board.icon}.svg`"
+            :src="boardLogoSrc(board)"
             alt=""
             width="22"
             height="22"
@@ -103,8 +103,8 @@
             @click="chooseBoard(board)"
           >
             <img
-              v-if="board.icon"
-              :src="`/images/boards/${board.icon}.svg`"
+              v-if="boardLogoSrc(board)"
+              :src="boardLogoSrc(board)"
               alt=""
               width="26"
               height="26"
@@ -139,8 +139,9 @@ const props = defineProps({
   },
 })
 
-// The canonical form of the search page's address (type, then section), so the link points at the indexed page itself.
-const boardSearchLink = board => `/search?type=paper&section=${board.code}`
+// Each board's past paper list at its own URL (/search/paper/cambridge), worked out in the server's render.
+const { links: boardLinks } = useSearchLinks(() => Object.fromEntries(props.schoolBoards.filter(board => board.code).map(board => [String(board.code), { type: 'paper', section: board.code }])))
+const boardSearchLink = board => boardLinks.value[String(board.code)]
 
 const { loadingGetData: isLoadingBoard, data: boards, getData: getBoards } = useBoard()
 const { $toast } = useNuxtApp()

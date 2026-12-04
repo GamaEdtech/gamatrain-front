@@ -8,6 +8,11 @@ interface CambridgeFileType {
   label: string
 }
 
+interface CambridgeMeta {
+  titleSuffix: string
+  description: string
+}
+
 // The three distinct Cambridge session patterns in use, defined once. Grades sharing an
 // exam-window pattern below just reference the same object instead of repeating it.
 const CAMBRIDGE_SESSION_FMJ_ON: CambridgeSessionSet = {
@@ -99,11 +104,14 @@ const getCambridgeAvailableFiles = (
 }
 
 /**
- * Builds the Cambridge-specific meta description from the paper identifiers and exam session.
- * Returns null for other boards or when a required field cannot be parsed.
+ * Builds the Cambridge-specific SEO title suffix ("0580/12/M/J/24") and meta description for a
+ * past-paper page, by parsing subject/paper identifiers out of the paper's display fields and
+ * looking up its exam session from CAMBRIDGE_SESSION_MAP. Returns null whenever the paper isn't
+ * on the Cambridge board, or any required field fails to parse - callers should fall back to
+ * their own generic title/description in that case.
  */
 export function useCambridgeSeo() {
-  const buildCambridgeDescription = (dto: PastPaperDTO): string | null => {
+  const buildCambridgeMeta = (dto: PastPaperDTO): CambridgeMeta | null => {
     const {
       section,
       base,
@@ -139,6 +147,8 @@ export function useCambridgeSeo() {
       : paperNumber.padStart(2, '0')
     const shortYear = normalizedYear.slice(-2)
 
+    const titleSuffix = `${subjectCode}/${paperVariantCode}/${session.code}/${shortYear}`
+
     let description = `Download Cambridge ${gradeTitle} ${subjectName} ${subjectCode}/${paperVariantCode} ${session.display} ${normalizedYear} question paper(QP) with mark scheme (MS) pdf. Access paper ${paperNumber}, ${subjectCode}/${paperVariantCode}/${session.code}/${shortYear} question paper pdf with answers for your upcoming exam series preparation.`
 
     const filenameSessionCode = getCambridgeFilenameSessionCode(session.code)
@@ -152,10 +162,10 @@ export function useCambridgeSeo() {
       }
     }
 
-    return description
+    return { titleSuffix, description }
   }
 
   return {
-    buildCambridgeDescription,
+    buildCambridgeMeta,
   }
 }

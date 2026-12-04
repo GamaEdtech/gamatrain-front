@@ -61,6 +61,39 @@
       class="w-100"
     >
       <v-window-item value="board">
+        <div class="d-flex align-center ga-4 mb-4">
+          <v-avatar
+            size="64"
+            rounded="lg"
+            class="border"
+          >
+            <v-img
+              v-if="board.logo"
+              :src="board.logo"
+              :alt="`${board.name} logo`"
+            />
+            <v-icon
+              v-else
+              icon="md:school"
+              color="grey500"
+            />
+          </v-avatar>
+          <v-file-input
+            v-model="logoFile"
+            label="Upload logo"
+            accept="image/png,image/jpeg,image/webp"
+            hint="JPG, PNG or WebP, up to 2 MB. Made 256 px and WebP on upload, and saved at once."
+            persistent-hint
+            prepend-icon=""
+            prepend-inner-icon="md:upload"
+            variant="outlined"
+            density="compact"
+            :loading="logoUploading"
+            :disabled="!canEdit || logoUploading"
+            class="board-logo-input"
+            @update:model-value="uploadLogo"
+          />
+        </div>
         <admin-curriculum-fields-form
           v-model="board"
           :fields="boardFields"
@@ -463,6 +496,23 @@ const loadPanel = async () => {
   panel.value = (await api.getPanel(boardId, previewQualificationId.value ?? undefined, previewSyllabusId.value ?? undefined)) ?? []
 }
 
+// The logo is saved as soon as it is uploaded; the form's Logo field shows its new address.
+const logoFile = ref<File | File[] | null>(null)
+const logoUploading = ref(false)
+const uploadLogo = async (value: File | File[] | null) => {
+  const file = Array.isArray(value) ? value[0] : value
+  if (!file) return
+  logoUploading.value = true
+  try {
+    const url = await api.uploadBoardLogo(boardId, file)
+    if (typeof url === 'string') board.value.logo = url
+  }
+  finally {
+    logoUploading.value = false
+    logoFile.value = null
+  }
+}
+
 const saveBoardForm = async () => {
   if (await api.saveBoard(board.value) !== null) await load()
 }
@@ -493,3 +543,9 @@ const openSyllabus = (item: CurriculumSyllabusDTO) => navigateTo({ path: `/admin
 
 onMounted(load)
 </script>
+
+<style scoped>
+.board-logo-input {
+  max-width: 420px;
+}
+</style>

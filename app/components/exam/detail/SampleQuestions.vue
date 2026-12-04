@@ -7,7 +7,7 @@
       id="exam-samples-title"
       class="gama-detail-section-title font-weight-heavy text-brandNavy"
     >
-      Sample questions from this Quiz
+      Sample questions from {{ subject }}
     </h2>
     <p class="text-body-1 text-grey500 mt-1 mb-2">
       The first {{ questions.length }} of {{ total || questions.length }} questions. Pick an answer to check it right here.
@@ -57,6 +57,8 @@ import type { ExamSampleQuestionDTO } from '@/types'
 defineProps<{
   examId: string
   questions: ExamSampleQuestionDTO[]
+  /** What the questions come from, e.g. "Accounting 0452/11 Oct Nov 2024": the heading names it. */
+  subject: string
   total: number
   canStart: boolean
   hasFinished: boolean

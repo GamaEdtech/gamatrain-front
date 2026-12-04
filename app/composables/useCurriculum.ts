@@ -40,19 +40,19 @@ export const CURRICULUM_LIST_PAGES: Record<string, CurriculumSeoPage> = {
 
 /** The chosen board's filter panel (options and counts) for the search, or null to keep the website's own lists. */
 export const useCurriculumPanel = () => {
-  const route = useRoute()
+  const searchQuery = useSearchQuery()
   const key = computed(() => {
-    const { section, base, lesson, type } = route.query
+    const { section, base, lesson, type } = searchQuery.value
     return section ? `curriculum-panel-${section}-${base ?? ''}-${lesson ?? ''}-${type ?? ''}` : ''
   })
   const request = useAsyncData(
     () => key.value || 'curriculum-panel-none',
     () => key.value
       ? curriculumGet<CurriculumPublicFilterDTO[]>('filters', {
-          section: String(route.query.section),
-          base: route.query.base ? String(route.query.base) : undefined,
-          lesson: route.query.lesson ? String(route.query.lesson) : undefined,
-          isPaper: route.query.type !== 'study-materials',
+          section: String(searchQuery.value.section),
+          base: searchQuery.value.base ? String(searchQuery.value.base) : undefined,
+          lesson: searchQuery.value.lesson ? String(searchQuery.value.lesson) : undefined,
+          isPaper: searchQuery.value.type !== 'study-materials',
         })
       : Promise.resolve(null),
     { watch: [key], default: () => null },
@@ -77,18 +77,18 @@ export const useCurriculumBoardList = () => useAsyncData(
  * page has them.
  */
 export const useCurriculumNames = () => {
-  const route = useRoute()
+  const searchQuery = useSearchQuery()
   const { filter, ready: panel } = useCurriculumPanel()
   const boards = useCurriculumBoardList()
   const option = (key: string, id: unknown) => id
     ? filter(key)?.options.find(t => t.value === String(id))?.label?.trim() || undefined
     : undefined
   const names = computed(() => ({
-    board: route.query.section
-      ? boards.data.value?.find(t => String(t.legacyId) === String(route.query.section))?.name?.trim() || undefined
+    board: searchQuery.value.section
+      ? boards.data.value?.find(t => String(t.legacyId) === String(searchQuery.value.section))?.name?.trim() || undefined
       : undefined,
-    level: option('level', route.query.base),
-    subject: option('subject', route.query.lesson),
+    level: option('level', searchQuery.value.base),
+    subject: option('subject', searchQuery.value.lesson),
   }))
   return { names, ready: Promise.all([panel, boards]) }
 }
@@ -151,15 +151,89 @@ const shortTitleOf = (t: CurriculumPublicItemDTO) => (t.name?.length ?? 0) > LON
 // A board's icon name when its logo is one of the site's board images (/images/boards/{icon}.svg), as the boards list gives it.
 const iconOf = (logo?: string | null) => logo?.match(/^\/images\/boards\/(.+)\.svg$/)?.[1] ?? ''
 
+// The boards list is the same for everyone, changes rarely (a board added, renamed or given a logo) and nearly every page
+// needs it (pickers, search filters, logos, short names): it is read once and shared, never once per component.
+// - On the server: one answer shared by every render for a minute, and handed to the browser with the page (useState).
+// - In the browser: the page's copy, else the one kept from an earlier visit (localStorage), else one request. A copy older
+//   than five minutes is still used at once and refreshed in the background, so a new board shows on the next page.
+// - Callers asking at the same time share one request.
+// An admin's change to a board clears it (clearBoardsCache), so the admin sees it at once.
+const BOARDS_KEY = 'curriculum-boards'
+const BOARDS_STORAGE_KEY = 'curriculum-boards-v1'
+const BOARDS_SERVER_MS = 60 * 1000
+const BOARDS_FRESH_MS = 5 * 60 * 1000
+const BOARDS_KEEP_MS = 7 * 24 * 60 * 60 * 1000
+
+type BoardsCopy = { at: number, data: CurriculumPublicItemDTO[] }
+let boardsCopy: BoardsCopy | null = null
+let boardsRequest: Promise<CurriculumPublicItemDTO[] | null> | null = null
+
+const readStoredBoards = (): BoardsCopy | null => {
+  try {
+    const stored = JSON.parse(localStorage.getItem(BOARDS_STORAGE_KEY) ?? 'null') as BoardsCopy | null
+    return stored && Array.isArray(stored.data) && Date.now() - stored.at < BOARDS_KEEP_MS ? stored : null
+  }
+  catch {
+    return null
+  }
+}
+
+const requestBoards = () => boardsRequest ??= curriculumGet<CurriculumPublicItemDTO[]>('boards')
+  .then((data) => {
+    if (data) {
+      boardsCopy = { at: Date.now(), data }
+      if (import.meta.client) {
+        try {
+          localStorage.setItem(BOARDS_STORAGE_KEY, JSON.stringify(boardsCopy))
+        }
+        catch {
+          // Storage full or blocked: the copy in memory still serves this visit.
+        }
+      }
+    }
+    return data
+  })
+  .finally(() => {
+    boardsRequest = null
+  })
+
+// Called synchronously in the Nuxt context (useState), before any await.
+export const loadBoards = async (): Promise<CurriculumPublicItemDTO[] | null> => {
+  const page = useState<CurriculumPublicItemDTO[] | null>(BOARDS_KEY, () => null)
+  if (import.meta.server) {
+    if (!boardsCopy || Date.now() - boardsCopy.at > BOARDS_SERVER_MS) await requestBoards()
+    page.value = boardsCopy?.data ?? null
+    return page.value
+  }
+
+  boardsCopy ??= page.value ? { at: Date.now(), data: page.value } : readStoredBoards()
+  if (!boardsCopy) return requestBoards()
+  if (Date.now() - boardsCopy.at > BOARDS_FRESH_MS) void requestBoards()
+  return boardsCopy.data
+}
+
+/** Forgets the boards list, so the next reader asks the backend (after an admin changes a board). */
+export const clearBoardsCache = () => {
+  boardsCopy = null
+  if (import.meta.client) {
+    try {
+      localStorage.removeItem(BOARDS_STORAGE_KEY)
+    }
+    catch {
+      // Nothing kept.
+    }
+  }
+}
+
 /**
  * The boards list (`/api/v2/boards`) from the curriculum model when its switch is on, else null. A board's id is its
  * lookup id, the same as its code, so every list, filter and school form picks boards by the id the rest of the site uses.
  */
 const curriculumBoards = async () => {
-  const boards = await curriculumGet<CurriculumPublicItemDTO[]>('boards')
+  const boards = await loadBoards()
   return boards
     ?.filter(t => t.legacyId)
-    .map(t => ({ id: t.legacyId as number, code: t.legacyId as number, title: t.name ?? '', shortName: t.shortName || null, shortTitle: shortTitleOf(t), icon: iconOf(t.logo) })) ?? null
+    .map(t => ({ id: t.legacyId as number, code: t.legacyId as number, title: t.name ?? '', shortName: t.shortName || null, shortTitle: shortTitleOf(t), icon: iconOf(t.logo), logoUrl: uploadedLogoUrl(t.logo) })) ?? null
 }
 
 /** Whether `curriculumSearchTypes` may answer this request (the boards list or `search/types`), known without awaiting. */
@@ -185,14 +259,3 @@ export const curriculumSearchTypes = async (request: string, params?: Record<str
   const items = await curriculumTypeList(type as 'base' | 'lesson' | 'topic', String(query[parentKey]))
   return items ? { succeeded: true, status: 200, data: items } : null
 }
-
-/** The curriculum's switches (reads and writes), for the admin: once it is edited here, the old lists' editor is hidden. */
-export const useCurriculumStatus = () => useAsyncData('curriculum-status', async () => {
-  try {
-    const response = await useApiService.get<ApiResult<{ readNative: boolean, writeNative: boolean }>>(`${BASE}/status`, undefined, { public: true, credentials: 'omit' })
-    return response?.data ?? { readNative: false, writeNative: false }
-  }
-  catch {
-    return { readNative: false, writeNative: false }
-  }
-}, { default: () => ({ readNative: false, writeNative: false }) })

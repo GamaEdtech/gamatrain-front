@@ -79,8 +79,9 @@ const quizzes = computed(() =>
 )
 const loading = computed(() => status.value === 'pending' || status.value === 'idle')
 
+// The topical quizzes' names end with "| Biology online practice" (any subject): the card already says it is a quiz.
 const formatRelatedQuizTitle = (title: string) =>
-  title.replace(/(?:[|:–—-]\s*)?\bbiology\s+online\s+practice[.!]?\s*$/i, '').trim() || 'Quiz'
+  title.replace(/\s*[|:–—-]\s*[\p{L}&,. ]+?\s+online\s+practice[.!]?\s*$/iu, '').trim() || title.trim() || 'Quiz'
 </script>
 
 <style scoped>

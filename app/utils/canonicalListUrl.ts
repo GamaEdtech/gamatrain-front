@@ -1,5 +1,5 @@
 import type { LocationQuery, LocationQueryRaw } from 'vue-router'
-import { getSearchFilterKeys, normalizeSearchService } from '@/utils/searchServices'
+import { buildSearchParams, normalizeSearchService } from '@/utils/searchServices'
 
 type ListQuery = LocationQuery | LocationQueryRaw
 
@@ -28,9 +28,12 @@ export const canonicalListUrl = (host: string, path: string, query: ListQuery, k
 // The filters each search service actually sends to the API (see buildSearchParams), so a filter the
 // current service ignores can't make a second URL for the same results. The keyword (`title`) is left out:
 // free-text searches would make an endless set of near-duplicate pages.
+const SEARCH_IGNORED_PARAMS = new Set(['page', 'perpage', 'noTypesStats', 'is_paper', 'type', 'title'])
+
 export const canonicalSearchUrl = (host: string, query: ListQuery): string => {
   const type = normalizeSearchService(query.type)
-  const filterKeys = getSearchFilterKeys(query)
+  const filterKeys = Object.keys(buildSearchParams({ ...query, type }, 1, 1))
+    .filter(key => !SEARCH_IGNORED_PARAMS.has(key))
   // The legacy aliases (`test`, `azmoon`, `dars`, ...) all fold into the current service name.
   return canonicalListUrl(host, '/search', { ...query, type }, ['type', ...filterKeys])
 }

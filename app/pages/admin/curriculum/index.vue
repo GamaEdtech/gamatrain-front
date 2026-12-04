@@ -22,9 +22,6 @@
       <v-tab value="seo">
         Default SEO
       </v-tab>
-      <v-tab value="copy">
-        Copy &amp; check
-      </v-tab>
     </v-tabs>
 
     <v-window
@@ -32,17 +29,27 @@
       class="w-100"
     >
       <v-window-item value="boards">
+        <div
+          v-if="canEdit"
+          class="d-flex justify-end mb-1"
+        >
+          <admin-curriculum-board-order
+            :boards="boards"
+            @changed="load"
+          />
+        </div>
         <admin-curriculum-items-table
           title="Boards"
           noun="board"
           :items="boards"
           :fields="CURRICULUM_BOARD_FIELDS"
           :new-item="newBoard"
+          :slug-from="(t: CurriculumBoardDTO) => t.shortName || t.name"
           :save="saveAndOpen"
           :remove="deleteBoard"
           :open="openBoard"
           :readonly="!canEdit"
-          empty-text="No board yet: add one, or wait for the copy of today's boards."
+          empty-text="No board yet: add one."
           @changed="load"
         />
       </v-window-item>
@@ -74,9 +81,6 @@
       </v-window-item>
       <v-window-item value="seo">
         <admin-curriculum-seo-templates v-if="tab === 'seo'" />
-      </v-window-item>
-      <v-window-item value="copy">
-        <admin-curriculum-copy-check v-if="tab === 'copy'" />
       </v-window-item>
     </v-window>
   </div>

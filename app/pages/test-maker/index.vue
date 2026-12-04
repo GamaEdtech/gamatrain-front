@@ -58,6 +58,8 @@
                   v-model="filter.level"
                   clearable
                   :items="level_list"
+                  :item-props="boardItemProps"
+                  :filter-keys="boardFilterKeys"
                   item-title="title"
                   item-value="id"
                   label="Curriculum"
@@ -142,6 +144,8 @@
               density="compact"
               clearable
               :items="level_list"
+              :item-props="boardItemProps"
+              :filter-keys="boardFilterKeys"
               item-title="title"
               item-value="id"
               label="Board"
@@ -305,6 +309,7 @@
 <script setup>
 import _FormTopicSelector from '~/components/form/topic-selector.vue'
 
+const { boardItemProps, boardFilterKeys } = useBoardTitles()
 // Define layout and page metadata
 definePageMeta({
   layout: 'test-maker-layout',

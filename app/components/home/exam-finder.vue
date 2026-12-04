@@ -31,6 +31,7 @@
         <v-select
           v-model="selectedBoard"
           :items="boardList"
+          :item-props="boardItemProps"
           :base-color="showBoardHint ? 'success500' : undefined"
           item-title="title"
           item-value="id"
@@ -98,8 +99,9 @@
 <script setup>
 import { HOME_POPULAR_SEARCHES, HOME_SEARCH_TYPES } from '@/constants/home'
 
+const { boardItemProps } = useBoardTitles()
 const { data: boardList, getData: getBoards } = useBoard()
-const { selectedBoard, selectedGrade, searchLink } = useHomeExplorer()
+const { selectedBoard, selectedGrade, searchLink, searchUrl } = useHomeExplorer()
 
 const selectedType = ref(HOME_SEARCH_TYPES[0].value)
 const keyword = ref('')
@@ -108,7 +110,7 @@ const gradeLoader = ref(false)
 const showBoardHint = ref(false)
 
 const searchAction = computed(() => HOME_SEARCH_TYPES.find(type => type.value === selectedType.value)?.action)
-const search = () => navigateTo(searchLink(selectedType.value, keyword.value.trim()))
+const search = async () => navigateTo(await searchUrl(selectedType.value, keyword.value.trim()))
 
 let gradeRequestId = 0
 const fetchGradeList = async () => {
@@ -238,7 +240,9 @@ onMounted(async () => {
 
 .exam-finder__fields {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  // The board's name (BISE Barishal) is longer than a grade's, so its field gets the wider share
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  align-items: start;
   gap: 0.625rem;
 }
 
@@ -249,7 +253,7 @@ onMounted(async () => {
 
 @media #{map.get(vuetify.$display-breakpoints, 'lg-and-up')} {
   .exam-finder__fields {
-    grid-template-columns: 9.375rem 8.75rem 1fr auto;
+    grid-template-columns: 11.25rem 8.75rem 1fr auto;
   }
 
   .exam-finder__keyword,

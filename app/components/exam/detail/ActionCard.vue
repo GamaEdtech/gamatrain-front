@@ -16,7 +16,7 @@
         <p class="quiz-online-price font-weight-heavy text-white">
           <span>{{ participation.price ? `${participation.price} Gems` : 'Free' }}</span>
           <span class="d-block d-md-inline text-caption font-weight-semibold opacity-90">
-            <span class="d-none d-md-inline">· instant score</span>
+            <span class="d-none d-md-inline">&nbsp;· instant score</span>
             <span class="d-md-none">Instant score</span>
           </span>
         </p>

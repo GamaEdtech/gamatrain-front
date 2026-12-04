@@ -109,7 +109,7 @@
                       class="mr-1"
                     >
                       <nuxt-link
-                        :to="`/search?type=quizhub&section=${contentData.section}`"
+                        :to="searchHref({ type: 'quizhub', section: contentData.section })"
                       >
                         {{ contentData.section_title }}
                       </nuxt-link>
@@ -119,7 +119,7 @@
                       class="mr-1"
                     >
                       <nuxt-link
-                        :to="`/search?type=quizhub&section=${contentData.section}&base=${contentData.base}`"
+                        :to="searchHref({ type: 'quizhub', section: contentData.section, base: contentData.base })"
                       >
                         {{ contentData.base_title }}
                       </nuxt-link>
@@ -129,7 +129,7 @@
                       class="ma-1"
                     >
                       <nuxt-link
-                        :to="`/search?type=quizhub&section=${contentData.section}&base=${contentData.base}&lesson=${contentData.lesson}`"
+                        :to="searchHref({ type: 'quizhub', section: contentData.section, base: contentData.base, lesson: contentData.lesson })"
                       >
                         {{ contentData.lesson_title }}
                       </nuxt-link>
@@ -596,6 +596,7 @@ export default {
 
     return {
       fromNowLocal,
+      searchHref: useSearchHref(),
     }
   },
   async asyncData({ params, $axios }) {
@@ -620,7 +621,7 @@ export default {
       {
         text: 'Online exam',
         disabled: false,
-        href: '/search?type=quizhub',
+        href: '/search/exam',
       },
     ],
     detail: {
@@ -837,17 +838,17 @@ export default {
         {
           text: this.contentData.section_title,
           disabled: false,
-          href: `/search?type=quizhub&section=${this.contentData.section}`,
+          href: this.searchHref({ type: 'quizhub', section: this.contentData.section }),
         },
         {
           text: this.contentData.base_title,
           disabled: false,
-          href: `/search?type=quizhub&section=${this.contentData.section}&base=${this.contentData.base}`,
+          href: this.searchHref({ type: 'quizhub', section: this.contentData.section, base: this.contentData.base }),
         },
         {
           text: this.contentData.lesson_title,
           disabled: false,
-          href: `/search?type=quizhub&section=${this.contentData.section}&base=${this.contentData.base}&lesson=${this.contentData.lesson}`,
+          href: this.searchHref({ type: 'quizhub', section: this.contentData.section, base: this.contentData.base, lesson: this.contentData.lesson }),
         },
       )
     },

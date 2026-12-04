@@ -74,6 +74,7 @@
         <exam-detail-sample-questions
           :exam-id="contentData.id"
           :questions="contentData.sampleQuestions"
+          :subject="seoSubject"
           :total="Number(contentData.tests_num) || 0"
           :can-start="!!contentData.price?.participation"
           :has-finished="hasFinished"
@@ -218,29 +219,33 @@ if (!contentData.value) {
 
 const { url: canonicalUrl } = await useCanonicalContentPath('exam', contentData.value.id, contentData.value.title_url)
 
+// The board's, level's and subject's lists at their own URLs (/search/{type}/{board}/...), worked out in the server's render.
+const { links: searchLinks, ready: searchLinksReady } = useContentSearchLinks('quizhub', () => contentData.value)
+await searchLinksReady
+
 const initBreadCrumb = () => {
   if (!contentData.value) return
   breads.value = []
   breads.value.push({
     text: 'Exam Hub',
     disabled: false,
-    href: '/search?type=quizhub',
+    href: '/search/exam',
   })
   breads.value.push(
     {
       text: contentData.value.section_title,
       disabled: false,
-      href: `/search?type=quizhub&section=${contentData.value.section}`,
+      href: searchLinks.value.board,
     },
     {
       text: contentData.value.base_title,
       disabled: false,
-      href: `/search?type=quizhub&section=${contentData.value.section}&base=${contentData.value.base}`,
+      href: searchLinks.value.level,
     },
     {
       text: contentData.value.lesson_title,
       disabled: false,
-      href: `/search?type=quizhub&section=${contentData.value.section}&base=${contentData.value.base}&lesson=${contentData.value.lesson}`,
+      href: searchLinks.value.subject,
     },
   )
 }
@@ -292,6 +297,8 @@ const { buildSchema } = useSeoSchema()
 // Title, H1 and description worded the way people search (see utils/examSeo.ts).
 const seo = computed(() => buildExamSeoText(contentData.value!))
 const examDescription = computed(() => seo.value.description)
+// What the sample questions come from: the paper's clean title when there is one.
+const seoSubject = computed(() => contentData.value?.paper?.title?.trim() || cleanExamTitle(contentData.value?.title ?? ''))
 
 // Quiz is schema.org's LearningResource for an assessment; breadcrumbs are what Google shows in results.
 const schema = computed(() => {

@@ -375,7 +375,6 @@ const items = computed(() => [
     value: 'typeManagment',
     subMenuList: [
       { title: 'Location', link: '/admin/Locations', icon: 'md:location_on_outlined' },
-      { title: 'Paper types', link: '/admin/types', icon: 'md:category_outlined' },
       { title: 'Curriculum (boards)', link: '/admin/curriculum', icon: 'md:account_tree_outlined' },
     ],
   },
@@ -497,16 +496,10 @@ const items = computed(() => [
   },
 ])
 
-// Once the curriculum is edited in Admin › Curriculum, the old lists' editor (Paper types) is not shown.
-const { data: curriculumStatus } = useCurriculumStatus()
-const shownItems = computed(() => (curriculumStatus.value?.writeNative
-  ? items.value.map(item => (item.subMenuList ? { ...item, subMenuList: item.subMenuList.filter(sub => sub.link !== '/admin/types') } : item))
-  : items.value))
-
 // A non-admin sees only the pages they were granted; a group with none of them left is hidden, title included.
 const visibleItems = computed(() => {
-  if (isAdmin.value) return shownItems.value
-  return shownItems.value
+  if (isAdmin.value) return items.value
+  return items.value
     .map(item => (item.subMenuList
       ? { ...item, subMenuList: item.subMenuList.filter(sub => canOpenPage(sub.link)) }
       : item))

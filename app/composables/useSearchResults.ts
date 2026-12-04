@@ -7,23 +7,22 @@ import {
   buildSearchParams,
   getLegacySearchType,
   normalizeSearchService,
-  orderSearchQuery,
 } from '@/utils/searchServices'
 
 export const useSearchResults = async ({
   activeService,
   beforeReplaceResults,
 }: SearchResultsOptions) => {
-  const route = useRoute()
-  const router = useRouter()
+  const searchQuery = useSearchQuery()
+  const { replace: replaceQuery } = useFilterQuery()
   const { getResults } = useSearchApi()
   const { fetchServiceCounts } = useSearchServiceCounts()
   const { getProfiles } = useProfileListApi()
 
   const querySearch = ref<SearchQuery & { page: number }>({
-    ...route.query,
-    type: normalizeSearchService(route.query.type),
-    page: Number(route.query.page) || 1,
+    ...searchQuery.value,
+    type: normalizeSearchService(searchQuery.value.type),
+    page: Number(searchQuery.value.page) || 1,
   })
   const isInitialDataLoading = ref(false)
   const isPaginationDataLoading = ref(false)
@@ -34,8 +33,8 @@ export const useSearchResults = async ({
   const serviceResultCounts = ref<SearchServiceCounts>({})
   const perPage = 10
   const perPageProfiles = 5
-  const firstLoadedPageNumber = ref(Number(route.query.page) || 1)
-  const latestLoadedPageNumber = ref(Number(route.query.page) || 1)
+  const firstLoadedPageNumber = ref(Number(searchQuery.value.page) || 1)
+  const latestLoadedPageNumber = ref(Number(searchQuery.value.page) || 1)
   const lastRequestedService = ref(activeService.value)
   let serviceCountRequestId = 0
 
@@ -87,10 +86,10 @@ export const useSearchResults = async ({
   const loadNextPageData = async () => {
     latestLoadedPageNumber.value += 1
     querySearch.value.page = latestLoadedPageNumber.value
-    const query: SearchQuery = { ...route.query }
+    const query: SearchQuery = { ...searchQuery.value }
 
     query.page = querySearch.value.page
-    router.replace({ query: orderSearchQuery(query) })
+    replaceQuery(query)
     isPaginationDataLoading.value = true
     const responseList = await getDataList()
     data.value = [...data.value, ...responseList]
@@ -99,10 +98,10 @@ export const useSearchResults = async ({
   const loadPreviousPageData = async () => {
     firstLoadedPageNumber.value -= 1
     querySearch.value.page = firstLoadedPageNumber.value
-    const query: SearchQuery = { ...route.query }
+    const query: SearchQuery = { ...searchQuery.value }
 
     query.page = querySearch.value.page
-    router.replace({ query: orderSearchQuery(query) })
+    replaceQuery(query)
     isPreviousLoading.value = true
     const responseList = await getDataList()
     data.value = [...responseList, ...data.value]
@@ -139,18 +138,18 @@ export const useSearchResults = async ({
     () => {
       // Same page size as infinite scroll: with a smaller one here, the next page skipped results
       // (5 rendered, then page 2 of 10 started at the 11th).
-      const pageNumber = Number(route.query.page) || 1
-      if (getLegacySearchType(route.query.type) == 'teacher') {
+      const pageNumber = Number(searchQuery.value.page) || 1
+      if (getLegacySearchType(searchQuery.value.type) == 'teacher') {
         const query = {
           'PagingDto.PageFilter.Size': perPageProfiles,
           'PagingDto.PageFilter.Skip': (pageNumber - 1) * perPageProfiles,
           'PagingDto.PageFilter.ReturnTotalRecordsCount': true,
-          'FullName': String(route.query.title ?? ''),
+          'FullName': String(searchQuery.value.title ?? ''),
         }
         return getProfiles(query)
       }
 
-      const params = buildSearchParams(route.query, pageNumber, perPage)
+      const params = buildSearchParams(searchQuery.value, pageNumber, perPage)
       return getResults(params)
     },
   )
@@ -170,20 +169,20 @@ export const useSearchResults = async ({
     isInitialDataLoading.value = true
     firstLoadedPageNumber.value = 1
     latestLoadedPageNumber.value = 1
-    querySearch.value = { ...route.query, type: service, page: 1 }
+    querySearch.value = { ...searchQuery.value, type: service, page: 1 }
     await beforeReplaceResults?.()
     data.value = await getDataList()
   })
 
   onMounted(() => {
-    refreshServiceResultCounts(route.query)
+    refreshServiceResultCounts(searchQuery.value)
   })
 
   await initialDataRequest
 
   if (initialData.value?.data) {
     data.value = initialData.value.data.list ?? []
-    const isTeacher = getLegacySearchType(route.query.type) == 'teacher'
+    const isTeacher = getLegacySearchType(searchQuery.value.type) == 'teacher'
     if (data.value.length < (isTeacher ? perPageProfiles : perPage)) {
       isAllDataLoaded.value = true
     }

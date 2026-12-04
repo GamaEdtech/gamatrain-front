@@ -72,16 +72,18 @@
       />
     </div>
 
-    <!-- A link crawlers can follow to the question's own page; answering happens right here. -->
+    <!-- A link crawlers can follow to the question's own page (its text says what it is); answering happens right here. -->
     <div class="d-flex justify-end">
       <v-btn
         :to="contentPath('test', question.code || question.id)"
-        icon="md:open_in_new"
+        append-icon="md:open_in_new"
         variant="text"
         color="brandNavy"
         size="small"
-        aria-label="Open this question on its own page"
-      />
+        class="text-none"
+      >
+        Open this question
+      </v-btn>
     </div>
   </div>
 </template>

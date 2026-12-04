@@ -38,22 +38,24 @@
 
 <script setup lang="ts">
 import type { ExamDetaiDTO } from '@/types'
-import { quizhubSearchPath } from '@/utils/quizhubSearchPath'
 
 const props = defineProps<{
   exam: ExamDetaiDTO
 }>()
 
-const topicList = computed(() => {
+// Each topic opens the subject's QuizHub list narrowed to it (/search/exam/cambridge/igcse/0625-physics?topic=...).
+const { links } = useSearchLinks<string>(() => {
   const { section, base, lesson } = props.exam
-  return (props.exam.topics ?? [])
-    .map(topic => ({
-      id: topic.id,
-      title: topic.title?.trim(),
-      to: quizhubSearchPath({ section, base, lesson, topic: topic.id }),
-    }))
-    .filter(topic => topic.title)
+  return Object.fromEntries((props.exam.topics ?? []).map(topic => [String(topic.id), { type: 'quizhub', section, base, lesson, topic: topic.id }]))
 })
+
+const topicList = computed(() => (props.exam.topics ?? [])
+  .map(topic => ({
+    id: topic.id,
+    title: topic.title?.trim(),
+    to: links.value[String(topic.id)],
+  }))
+  .filter(topic => topic.title))
 </script>
 
 <style scoped>
