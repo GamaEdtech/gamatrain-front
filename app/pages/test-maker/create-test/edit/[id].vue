@@ -28,6 +28,8 @@
               <v-autocomplete
                 v-model="form.section"
                 :items="level_list"
+                :item-props="boardItemProps"
+                :filter-keys="boardFilterKeys"
                 label="Board"
                 item-title="title"
                 item-value="id"
@@ -830,6 +832,7 @@ import { Form as VeeForm, useForm, Field } from 'vee-validate'
 import _TopicSelector from '~/components/form/topic-selector.vue'
 import RichEditorContent from '@/components/common/RichEditor.vue'
 
+const { boardItemProps, boardFilterKeys } = useBoardTitles()
 // Define layout and page metadata
 definePageMeta({
   layout: 'test-maker-layout',

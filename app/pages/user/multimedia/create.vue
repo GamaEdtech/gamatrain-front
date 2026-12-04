@@ -17,6 +17,7 @@
               return {
                 id: board.code,
                 title: board.title,
+                shortTitle: board.shortTitle ?? undefined,
               }
             })"
             :data-loading="loadingBoards"

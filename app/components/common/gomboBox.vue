@@ -72,6 +72,8 @@ interface IItemGomboBox {
   [key: string]: string | number | undefined
   id: string | number
   title: string
+  /** Shown instead of `title` where one line is too short for it (a long board name). */
+  shortTitle?: string
   icon?: string
   contentIcon?: string
   color?: string
@@ -164,7 +166,8 @@ const syncSelectedItem = (value?: string | number) => {
 
   const foundObj = findSelectedItem(value)
   selectedItem.value = foundObj || null
-  inputText.value = foundObj ? getItemText(foundObj, props.itemTitle) : ''
+  // A long board name shows its short name (BISE Barishal) so the field fits it on one line
+  inputText.value = foundObj ? String(foundObj.shortTitle || getItemText(foundObj, props.itemTitle)) : ''
 }
 
 watch(

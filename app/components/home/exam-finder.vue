@@ -31,6 +31,7 @@
         <v-select
           v-model="selectedBoard"
           :items="boardList"
+          :item-props="boardItemProps"
           :base-color="showBoardHint ? 'success500' : undefined"
           item-title="title"
           item-value="id"
@@ -98,6 +99,7 @@
 <script setup>
 import { HOME_POPULAR_SEARCHES, HOME_SEARCH_TYPES } from '@/constants/home'
 
+const { boardItemProps } = useBoardTitles()
 const { data: boardList, getData: getBoards } = useBoard()
 const { selectedBoard, selectedGrade, searchLink } = useHomeExplorer()
 
@@ -238,7 +240,8 @@ onMounted(async () => {
 
 .exam-finder__fields {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  // The board's name (BISE Barishal) is longer than a grade's, so its field gets the wider share
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
   gap: 0.625rem;
 }
 
@@ -249,7 +252,7 @@ onMounted(async () => {
 
 @media #{map.get(vuetify.$display-breakpoints, 'lg-and-up')} {
   .exam-finder__fields {
-    grid-template-columns: 9.375rem 8.75rem 1fr auto;
+    grid-template-columns: 11.25rem 8.75rem 1fr auto;
   }
 
   .exam-finder__keyword,

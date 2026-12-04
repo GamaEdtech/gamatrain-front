@@ -260,6 +260,7 @@
               :items="boards.map((board) => ({
                 id: board.code,
                 title: board.title,
+                shortTitle: board.shortTitle ?? undefined,
               }))"
               :data-loading="loadingBoards || userDataLoading"
               density="comfortable"
