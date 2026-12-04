@@ -69,17 +69,18 @@ export const useCurriculumAdmin = () => {
     busy,
     getBoards: () => get<CurriculumBoardDTO[]>('boards'),
     getBoard: (id: number) => get<CurriculumBoardDetailDTO>(`boards/${id}`),
-    saveBoard: (board: CurriculumBoardDTO) => save('boards', board),
-    deleteBoard: (id: number) => remove('boards', id),
+    // A change to a board shows in the site's boards list at once for this admin (the list is kept, see useCurriculum).
+    saveBoard: (board: CurriculumBoardDTO) => save('boards', board).finally(clearBoardsCache),
+    deleteBoard: (id: number) => remove('boards', id).finally(clearBoardsCache),
     // A JPG, PNG or WebP of at most 2 MB; the backend resizes it, stores it as WebP and sets it as the board's logo.
     // Answers the logo's address.
     uploadBoardLogo: (boardId: number, file: File) => {
       const form = new FormData()
       form.append('file', file)
-      return call(() => useApiService.post<ApiResult<string>>(`${BASE}/boards/${boardId}/logo`, form), 'Logo uploaded.')
+      return call(() => useApiService.post<ApiResult<string>>(`${BASE}/boards/${boardId}/logo`, form), 'Logo uploaded.').finally(clearBoardsCache)
     },
     // Every board's id once, first to last.
-    reorderBoards: (ids: number[]) => put('boards/order', ids, 'Order saved.'),
+    reorderBoards: (ids: number[]) => put('boards/order', ids, 'Order saved.').finally(clearBoardsCache),
     saveFilters: (boardId: number, filters: CurriculumBoardFilterDTO[]) => put(`boards/${boardId}/filters`, filters),
     saveLinks: (boardId: number, tabs: CurriculumBoardTabDTO[], linkOrder: number[]) => put(`boards/${boardId}/links`, { tabs, linkOrder }),
     saveSeriesTypes: (boardId: number, items: CurriculumSeriesTypeDTO[]) => put(`boards/${boardId}/series-types`, items),
