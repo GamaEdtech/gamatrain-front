@@ -242,6 +242,7 @@ onMounted(async () => {
   display: grid;
   // The board's name (BISE Barishal) is longer than a grade's, so its field gets the wider share
   grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  align-items: start;
   gap: 0.625rem;
 }
 
