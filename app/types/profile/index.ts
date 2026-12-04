@@ -103,6 +103,11 @@ export interface TeacherProfileDTO {
   handle: string
 }
 
+export interface PublicProfileRelatedTeachersDTO {
+  totalRecordsCount: number
+  teachers: TeacherProfileDTO[]
+}
+
 export interface GetTeacherProfilesParams {
   page: number
   pageSize: number

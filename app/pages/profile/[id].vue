@@ -35,7 +35,11 @@
     />
     <!-- <profile-education class="box-shadow-div" /> -->
 
-    <profile-recent-teachers class="mt-4 mb-8" />
+    <profile-related-teachers
+      v-if="relatedTeachersData?.teachers.length"
+      :teachers="relatedTeachersData.teachers"
+      class="box-shadow-div rounded-lg mb-8"
+    />
 
     <lazy-common-modal-base
       v-model:show-dialog="showBioModal"
@@ -133,6 +137,7 @@ const router = useRouter()
 const requestURL = useRequestURL()
 const { getItemById } = useProfile()
 const { getData: getProfileContent } = useProfileContent()
+const { getData: getRelatedTeachers } = useRelatedTeachers()
 const { user, setUser } = useUser()
 
 const { data: contentData } = await useAsyncData(
@@ -182,6 +187,14 @@ const { data: publishedContentData } = await useAsyncData(
   `profile-content-${canonicalHandle}`,
   async () => {
     const response = await getProfileContent(canonicalHandle)
+    return response.succeeded ? response.data : null
+  },
+)
+
+const { data: relatedTeachersData } = await useAsyncData(
+  `profile-related-teachers-${canonicalHandle}`,
+  async () => {
+    const response = await getRelatedTeachers(canonicalHandle)
     return response.succeeded ? response.data : null
   },
 )
