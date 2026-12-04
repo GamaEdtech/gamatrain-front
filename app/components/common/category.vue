@@ -86,7 +86,7 @@ export default {
       //   color:"#8e24aa",
       //   text: "Tutor",
       //   icon: "icon-teacher",
-      //   link: "/search?type=tutor",
+      //   link: "/search/teacher",
       //   status: "disabled",
       // },
     ],

@@ -17,6 +17,9 @@ import { normalizeSearchService } from '@/utils/searchServices'
  * such URL redirects (301) to its new one, see middleware/search-url.ts.
  */
 
+/** The list `/search` opens on when the URL names nothing: `/search` redirects to `/search/exam`. */
+export const DEFAULT_SEARCH_PAGE_SERVICE: SearchServiceId = 'quizhub'
+
 /** The URL segment of each search service (QuizHub's lists are exams). */
 export const SEARCH_PATH_SEGMENTS: Record<SearchServiceId, string> = {
   'paper': 'paper',
@@ -117,7 +120,7 @@ export interface ParsedSearchUrl {
 
 /**
  * Reads a search URL: its path (`/search/{type}/{board}/{level}/{subject}/{year[-session]}`) and query, old names and new.
- * A path without a type, or an old URL's `type=`, reads as that type (the papers by default).
+ * An old URL's `type=` reads as that type; without one, the papers, or the exams when the URL names nothing at all.
  */
 export const parseSearchUrl = (path: string, query: Query): ParsedSearchUrl => {
   const segments = path.split('/').filter(Boolean).slice(1).map(t => decodeURIComponent(t).toLowerCase())
@@ -156,6 +159,11 @@ export const parseSearchUrl = (path: string, query: Query): ParsedSearchUrl => {
   if (level) parsed.slugs.level = level
   if (subject) parsed.slugs.subject = subject
   parsed.unknown.push(...rest)
+
+  // The bare search page, with no type, curriculum or filter at all, opens on the exams (Exam Hub, since 2026-12-04). An
+  // old link with filters but no type keeps reading as papers, which it always meant.
+  const typed = Boolean(pathService) || Object.prototype.hasOwnProperty.call(query, 'type')
+  if (!typed && !segments.length && !Object.keys(parsed.ids).length && !Object.keys(parsed.query).length) parsed.service = DEFAULT_SEARCH_PAGE_SERVICE
 
   // A session by its URL name.
   if (parsed.query.edu_month) {

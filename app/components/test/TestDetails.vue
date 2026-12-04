@@ -5,16 +5,13 @@
       class="w-100 d-flex align-center ga-2 flex-wrap"
     >
       <v-chip
-        v-for="chip in chips"
+        v-for="(chip, index) in chips"
         :key="chip.title as string"
         variant="flat"
         :class="chipClass"
         color="grey100"
         :size="smAndUp ? 'large' : 'small'"
-        :to="{
-          path: '/search',
-          query: chip.params,
-        }"
+        :to="chipLinks[String(index)]"
       >
         <span :class="chipTextClass">
           {{ chip.title }}
@@ -240,6 +237,9 @@ const chips = computed<TestDetailChip[]>(() => {
   },
   ].filter(chip => chip.title)
 })
+
+// Each chip opens its past paper list at the list's own URL (/search/paper/cambridge/igcse/...), worked out in the server's render.
+const { links: chipLinks } = useSearchLinks<string>(() => Object.fromEntries(chips.value.map((chip, index) => [String(index), chip.params])))
 
 const completeSuccessCoinAnimation = () => {
   isStartSuccessAnimation.value = false

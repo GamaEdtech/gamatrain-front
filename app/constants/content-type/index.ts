@@ -59,7 +59,7 @@ export const CONTENT_TYPE_META = {
     singularTitle: 'Teacher',
     icon: 'icon-teacher',
     color: '#7f56d9',
-    searchLink: '/search?type=tutor',
+    searchLink: '/search/teacher',
   },
   school: {
     key: 'school',

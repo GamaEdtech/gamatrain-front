@@ -63,7 +63,7 @@
       >
         <v-btn
           class="search-btn"
-          :to="`/search?type=paper&section=${form.level}&base=${form.grade}&lesson=${form.lesson}&sortby=best`"
+          :to="searchHref({ type: 'paper', section: form.level, base: form.grade, lesson: form.lesson, sortby: 'best' })"
           depressed
         >
           Search
@@ -75,6 +75,9 @@
 
 <script>
 export default {
+  setup() {
+    return { searchHref: useSearchHref() }
+  },
   data() {
     return {
       form: {

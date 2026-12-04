@@ -13,6 +13,15 @@ export const useDirectoryResources = (context: Ref<DirectoryPaperContext>) => {
     ? fetchResources(context.value.subjectId)
     : Promise.resolve(null))
 
+  // Each collection's study materials list at its own URL (/search/study-materials/cambridge/igcse/...?resource=...).
+  const { links } = useSearchLinks<string>(() => Object.fromEntries((data.value?.data?.list ?? []).map(group => [String(group.type_id), {
+    type: 'study-materials',
+    section: context.value.boardId || undefined,
+    base: context.value.gradeId || undefined,
+    lesson: context.value.subjectId || undefined,
+    test_type: group.type_id,
+  }])))
+
   const collections = computed(() => (data.value?.data?.list ?? [])
     .filter(group => group.items?.length)
     .map((group) => {
@@ -22,16 +31,7 @@ export const useDirectoryResources = (context: Ref<DirectoryPaperContext>) => {
         label: presentation?.label || group.title,
         icon: presentation?.icon || 'md:description_outlined',
         count: group.items.length,
-        to: {
-          path: '/search',
-          query: {
-            type: 'study-materials',
-            section: context.value.boardId || undefined,
-            base: context.value.gradeId || undefined,
-            lesson: context.value.subjectId || undefined,
-            test_type: group.type_id,
-          },
-        },
+        to: links.value[String(group.type_id)],
       }
     }))
 

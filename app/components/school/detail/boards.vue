@@ -139,8 +139,9 @@ const props = defineProps({
   },
 })
 
-// The canonical form of the search page's address (type, then section), so the link points at the indexed page itself.
-const boardSearchLink = board => `/search?type=paper&section=${board.code}`
+// Each board's past paper list at its own URL (/search/paper/cambridge), worked out in the server's render.
+const { links: boardLinks } = useSearchLinks(() => Object.fromEntries(props.schoolBoards.filter(board => board.code).map(board => [String(board.code), { type: 'paper', section: board.code }])))
+const boardSearchLink = board => boardLinks.value[String(board.code)]
 
 const { loadingGetData: isLoadingBoard, data: boards, getData: getBoards } = useBoard()
 const { $toast } = useNuxtApp()

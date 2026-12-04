@@ -151,9 +151,38 @@ export const searchUrlOf = async (query: LocationQueryRaw, nuxtApp: NuxtApp = us
   }
   const curriculum = await resolveCurriculum(nuxtApp, {}, { board: pick('section'), level: pick('base'), subject: pick('lesson') })
   if (!curriculum) return legacySearchUrl(query)
-  const location = buildSearchUrl(service, curriculum.slugs, query)
+  return urlOf(buildSearchUrl(service, curriculum.slugs, query))
+}
+
+const urlOf = (location: { path: string, query: Record<string, string> }) => {
   const search = new URLSearchParams(location.query).toString()
   return search ? `${location.path}?${search}` : location.path
+}
+
+// Resolved URLs by their filters, shared by every link built in the browser (useSearchHref): each is looked up once.
+const hrefs = shallowReactive(new Map<string, string>())
+const hrefKey = (query: LocationQueryRaw) => JSON.stringify(Object.entries(query)
+  .filter(([, value]) => value !== undefined && value !== null && value !== '')
+  .map(([key, value]) => [key, String(value)])
+  .sort(([a], [b]) => String(a).localeCompare(String(b))))
+
+/**
+ * The URL of a search by its filters' ids, for a link built from what the visitor picks (the home page's board and level,
+ * a form). Without a board, level or subject it is known at once; with them, the old-style URL (which redirects) until the
+ * slugs are looked up in the browser, then the link updates. For links in a server-rendered page use `useSearchLinks`.
+ */
+export const useSearchHref = () => {
+  const nuxtApp = useNuxtApp()
+  return (query: LocationQueryRaw): string => {
+    if (!query.section && !query.base && !query.lesson) return urlOf(buildSearchUrl(normalizeSearchService(query.type as string | undefined), {}, query))
+    const key = hrefKey(query)
+    const known = hrefs.get(key)
+    if (known) return known
+    if (import.meta.client) {
+      void searchUrlOf(query, nuxtApp).then(url => hrefs.set(key, url))
+    }
+    return legacySearchUrl(query)
+  }
 }
 
 /**
