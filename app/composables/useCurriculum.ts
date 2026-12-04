@@ -151,12 +151,86 @@ const shortTitleOf = (t: CurriculumPublicItemDTO) => (t.name?.length ?? 0) > LON
 // A board's icon name when its logo is one of the site's board images (/images/boards/{icon}.svg), as the boards list gives it.
 const iconOf = (logo?: string | null) => logo?.match(/^\/images\/boards\/(.+)\.svg$/)?.[1] ?? ''
 
+// The boards list is the same for everyone, changes rarely (a board added, renamed or given a logo) and nearly every page
+// needs it (pickers, search filters, logos, short names): it is read once and shared, never once per component.
+// - On the server: one answer shared by every render for a minute, and handed to the browser with the page (useState).
+// - In the browser: the page's copy, else the one kept from an earlier visit (localStorage), else one request. A copy older
+//   than five minutes is still used at once and refreshed in the background, so a new board shows on the next page.
+// - Callers asking at the same time share one request.
+// An admin's change to a board clears it (clearBoardsCache), so the admin sees it at once.
+const BOARDS_KEY = 'curriculum-boards'
+const BOARDS_STORAGE_KEY = 'curriculum-boards-v1'
+const BOARDS_SERVER_MS = 60 * 1000
+const BOARDS_FRESH_MS = 5 * 60 * 1000
+const BOARDS_KEEP_MS = 7 * 24 * 60 * 60 * 1000
+
+type BoardsCopy = { at: number, data: CurriculumPublicItemDTO[] }
+let boardsCopy: BoardsCopy | null = null
+let boardsRequest: Promise<CurriculumPublicItemDTO[] | null> | null = null
+
+const readStoredBoards = (): BoardsCopy | null => {
+  try {
+    const stored = JSON.parse(localStorage.getItem(BOARDS_STORAGE_KEY) ?? 'null') as BoardsCopy | null
+    return stored && Array.isArray(stored.data) && Date.now() - stored.at < BOARDS_KEEP_MS ? stored : null
+  }
+  catch {
+    return null
+  }
+}
+
+const requestBoards = () => boardsRequest ??= curriculumGet<CurriculumPublicItemDTO[]>('boards')
+  .then((data) => {
+    if (data) {
+      boardsCopy = { at: Date.now(), data }
+      if (import.meta.client) {
+        try {
+          localStorage.setItem(BOARDS_STORAGE_KEY, JSON.stringify(boardsCopy))
+        }
+        catch {
+          // Storage full or blocked: the copy in memory still serves this visit.
+        }
+      }
+    }
+    return data
+  })
+  .finally(() => {
+    boardsRequest = null
+  })
+
+// Called synchronously in the Nuxt context (useState), before any await.
+const loadBoards = async (): Promise<CurriculumPublicItemDTO[] | null> => {
+  const page = useState<CurriculumPublicItemDTO[] | null>(BOARDS_KEY, () => null)
+  if (import.meta.server) {
+    if (!boardsCopy || Date.now() - boardsCopy.at > BOARDS_SERVER_MS) await requestBoards()
+    page.value = boardsCopy?.data ?? null
+    return page.value
+  }
+
+  boardsCopy ??= page.value ? { at: Date.now(), data: page.value } : readStoredBoards()
+  if (!boardsCopy) return requestBoards()
+  if (Date.now() - boardsCopy.at > BOARDS_FRESH_MS) void requestBoards()
+  return boardsCopy.data
+}
+
+/** Forgets the boards list, so the next reader asks the backend (after an admin changes a board). */
+export const clearBoardsCache = () => {
+  boardsCopy = null
+  if (import.meta.client) {
+    try {
+      localStorage.removeItem(BOARDS_STORAGE_KEY)
+    }
+    catch {
+      // Nothing kept.
+    }
+  }
+}
+
 /**
  * The boards list (`/api/v2/boards`) from the curriculum model when its switch is on, else null. A board's id is its
  * lookup id, the same as its code, so every list, filter and school form picks boards by the id the rest of the site uses.
  */
 const curriculumBoards = async () => {
-  const boards = await curriculumGet<CurriculumPublicItemDTO[]>('boards')
+  const boards = await loadBoards()
   return boards
     ?.filter(t => t.legacyId)
     .map(t => ({ id: t.legacyId as number, code: t.legacyId as number, title: t.name ?? '', shortName: t.shortName || null, shortTitle: shortTitleOf(t), icon: iconOf(t.logo), logoUrl: uploadedLogoUrl(t.logo) })) ?? null
