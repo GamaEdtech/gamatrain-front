@@ -7,7 +7,7 @@ const SLUG_HINT = 'In the address: lower case, digits and dashes (cambridge, igc
 
 export const CURRICULUM_BOARD_FIELDS: CurriculumField[] = [
   { key: 'name', title: 'Name', required: true },
-  { key: 'slug', title: 'Slug', required: true, hint: SLUG_HINT },
+  { key: 'slug', title: 'Slug', required: true, hint: 'In the address, made from the short name (bise-barishal, waec). Changing it later moves the board\'s pages; old addresses redirect.' },
   { key: 'shortName', title: 'Short name', hint: 'In the filter panel\'s logo box (CIE, IB).' },
   { key: 'countryCode', title: 'Country', hint: 'Two letters (TZ, PK); empty for an international board.' },
   { key: 'logo', title: 'Logo', inTable: false },

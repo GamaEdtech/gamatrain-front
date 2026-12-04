@@ -53,8 +53,9 @@ const childrenOf = (nuxtApp: NuxtApp, type: 'base' | 'lesson', parent: string | 
 
 const byLegacyId = (items: CurriculumPublicItemDTO[] | null | undefined, id: string | undefined) =>
   id ? items?.find(t => t.legacyId && String(t.legacyId) === id) : undefined
+// By the current slug, else by one it had before (the URL then redirects to the current one). A current slug wins.
 const bySlug = (items: CurriculumPublicItemDTO[] | null | undefined, slug: string | undefined) =>
-  slug ? items?.find(t => t.slug?.toLowerCase() === slug) : undefined
+  slug ? items?.find(t => t.slug?.toLowerCase() === slug) ?? items?.find(t => t.previousSlugs?.some(old => old.toLowerCase() === slug)) : undefined
 
 /**
  * The board, level and subject of a search, by both their lookup ids and slugs; each from the slug when the URL has one,

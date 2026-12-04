@@ -232,6 +232,8 @@ export interface CurriculumPublicItemDTO {
   id: number
   legacyId?: number | null
   slug?: string | null
+  /** The slugs a board, level or subject had before, newest first: a URL with one redirects to `slug`. */
+  previousSlugs?: string[] | null
   name?: string | null
   shortName?: string | null
   code?: string | null
