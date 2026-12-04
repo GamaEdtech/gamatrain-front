@@ -84,7 +84,11 @@ import {
 
 // `/search/{type}/{board}/{level}/{subject}/{year-session}` (utils/searchPath.ts): the middleware resolves the URL to the
 // filters' ids (searchQuery) and redirects any other URL of the same list.
+// One page for every search URL: a tab or filter changes the path (/search/paper -> /search/exam), and by default a new
+// path mounts a new page, which reused the old list's results under the new tab's links (/exam/{paper id}). The page
+// reloads its own list when its filters change (useSearchResults), as it did when they were the query.
 definePageMeta({
+  key: 'search',
   searchExperience: true,
   middleware: 'search-url',
 })
