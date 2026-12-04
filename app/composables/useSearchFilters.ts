@@ -35,11 +35,12 @@ export const useSearchFilters = ({
     ...overrides,
   })
 
-  // v2 boards carry the API icon; the local SVG is picked by title.
+  // A board's logo: its uploaded one (logoUrl, see boardLogoSrc), else the site's SVG picked by title, else the one the
+  // boards list names.
   const withBoardIcons = async (boards: FilterItem[]): Promise<FilterItem[]> => boards.map(board => ({
     ...board,
     apiIcon: board.icon || null,
-    icon: SEARCH_BOARD_ICON_BY_TITLE[board.title] || null,
+    icon: SEARCH_BOARD_ICON_BY_TITLE[board.title] || board.icon || null,
   }))
 
   return computed(() => {
@@ -74,7 +75,7 @@ export const useSearchFilters = ({
         api: '/api/v2/boards',
         listTransform: withBoardIcons,
         showItemIcon: true,
-        iconSrc: item => `/images/boards/${item.icon}.svg`,
+        iconSrc: item => boardLogoSrc(item),
         fallbackIcon: 'md:school_outlined',
         fallbackIconPadding: 4,
         queryKey: 'section',

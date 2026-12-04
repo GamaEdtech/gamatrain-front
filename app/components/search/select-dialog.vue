@@ -112,7 +112,7 @@
               class="select-item-icon mr-2"
             >
               <v-img
-                v-if="item.icon"
+                v-if="getIconSrc(item)"
                 :src="getIconSrc(item)"
                 :alt="item.title"
                 contain

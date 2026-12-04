@@ -71,6 +71,13 @@ export const useCurriculumAdmin = () => {
     getBoard: (id: number) => get<CurriculumBoardDetailDTO>(`boards/${id}`),
     saveBoard: (board: CurriculumBoardDTO) => save('boards', board),
     deleteBoard: (id: number) => remove('boards', id),
+    // A JPG, PNG or WebP of at most 2 MB; the backend resizes it, stores it as WebP and sets it as the board's logo.
+    // Answers the logo's address.
+    uploadBoardLogo: (boardId: number, file: File) => {
+      const form = new FormData()
+      form.append('file', file)
+      return call(() => useApiService.post<ApiResult<string>>(`${BASE}/boards/${boardId}/logo`, form), 'Logo uploaded.')
+    },
     // Every board's id once, first to last.
     reorderBoards: (ids: number[]) => put('boards/order', ids, 'Order saved.'),
     saveFilters: (boardId: number, filters: CurriculumBoardFilterDTO[]) => put(`boards/${boardId}/filters`, filters),

@@ -37,11 +37,11 @@
       >
         <!-- Board logos are content images, not interface icons. -->
         <template
-          v-if="board.icon"
+          v-if="boardLogoSrc(board)"
           #prepend
         >
           <img
-            :src="`/images/boards/${board.icon}.svg`"
+            :src="boardLogoSrc(board)"
             alt=""
             width="22"
             height="22"
@@ -103,8 +103,8 @@
             @click="chooseBoard(board)"
           >
             <img
-              v-if="board.icon"
-              :src="`/images/boards/${board.icon}.svg`"
+              v-if="boardLogoSrc(board)"
+              :src="boardLogoSrc(board)"
               alt=""
               width="26"
               height="26"

@@ -83,8 +83,8 @@
               @click="chooseBoard(board)"
             >
               <img
-                v-if="board.icon"
-                :src="`/images/boards/${board.icon}.svg`"
+                v-if="boardLogoSrc(board)"
+                :src="boardLogoSrc(board)"
                 :alt="board.title"
                 width="26"
                 height="26"

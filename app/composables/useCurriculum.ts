@@ -159,7 +159,7 @@ const curriculumBoards = async () => {
   const boards = await curriculumGet<CurriculumPublicItemDTO[]>('boards')
   return boards
     ?.filter(t => t.legacyId)
-    .map(t => ({ id: t.legacyId as number, code: t.legacyId as number, title: t.name ?? '', shortName: t.shortName || null, shortTitle: shortTitleOf(t), icon: iconOf(t.logo) })) ?? null
+    .map(t => ({ id: t.legacyId as number, code: t.legacyId as number, title: t.name ?? '', shortName: t.shortName || null, shortTitle: shortTitleOf(t), icon: iconOf(t.logo), logoUrl: uploadedLogoUrl(t.logo) })) ?? null
 }
 
 /** Whether `curriculumSearchTypes` may answer this request (the boards list or `search/types`), known without awaiting. */

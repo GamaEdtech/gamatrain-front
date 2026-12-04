@@ -58,10 +58,10 @@
       >
         <template #prepend>
           <v-avatar
-            v-if="item.icon"
+            v-if="boardLogoSrc(item)"
             size="34"
           >
-            <v-img :src="`/images/boards/${item.icon}.svg`" />
+            <v-img :src="boardLogoSrc(item)" />
           </v-avatar>
           <span
             v-else-if="item.contentIcon"
@@ -149,6 +149,7 @@ interface IItemModalSelect {
   title: string
   shortTitle?: string
   icon?: string
+  logoUrl?: string
   contentIcon?: string
   color?: string
 }
