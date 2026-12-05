@@ -322,6 +322,12 @@ const items = computed(() => [
     ],
   },
   {
+    title: 'Bookmarks',
+    icon: 'md:bookmark',
+    link: '/user/bookmarks',
+    value: 'bookmarks',
+  },
+  {
     title: 'Financial',
     icon: 'md:account_balance',
     value: 'financial',
