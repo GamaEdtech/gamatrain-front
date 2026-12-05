@@ -32,8 +32,10 @@ export const getDirectoryCanonicalUrl = (selection: DirectorySelection | null, s
 // CollectionPage with a Board / Grade / Subject breadcrumb (each level links to its
 // past-paper search) and the papers currently shown.
 // `lists` are the board's and grade's past paper lists at their own URLs (useSearchLinks), when known.
-export const getDirectoryStructuredData = (selection: DirectorySelection | null, papers: DirectoryStructuredDataPaper[], siteUrl: string,
-  lists: { board?: string, grade?: string } = {}) => {
+// A function declaration, not an arrow: Nuxt's auto-import scanner read the arrow's `{ board?: string, grade?: string }`
+// parameter as exports named `board` and `grade`, and a page using a `grade` variable (the profile) then failed to load.
+export function getDirectoryStructuredData(selection: DirectorySelection | null, papers: DirectoryStructuredDataPaper[], siteUrl: string,
+  lists: { board?: string, grade?: string } = {}) {
   const url = getDirectoryCanonicalUrl(selection, siteUrl)
   if (!selection || !url) return null
   const { title, description } = getDirectoryIntroduction(selection)
