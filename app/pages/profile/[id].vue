@@ -28,8 +28,18 @@
       @delete="deleteExperience"
       @edit="editExperience"
     />
-    <!-- <profile-register-content class="box-shadow-div" /> -->
+    <profile-published-content
+      v-if="publishedContentData"
+      :data="publishedContentData"
+      class="box-shadow-div rounded-lg"
+    />
     <!-- <profile-education class="box-shadow-div" /> -->
+
+    <profile-related-teachers
+      v-if="relatedTeachersData?.teachers.length"
+      :teachers="relatedTeachersData.teachers"
+      class="box-shadow-div rounded-lg mb-8"
+    />
 
     <lazy-common-modal-base
       v-model:show-dialog="showBioModal"
@@ -126,6 +136,8 @@ const route = useRoute()
 const router = useRouter()
 const requestURL = useRequestURL()
 const { getItemById } = useProfile()
+const { getData: getProfileContent } = useProfileContent()
+const { getData: getRelatedTeachers } = useRelatedTeachers()
 const { user, setUser } = useUser()
 
 const { data: contentData } = await useAsyncData(
@@ -170,6 +182,22 @@ if (
 ) {
   await navigateTo({ path: `/profile/${canonicalHandle}`, hash: route.hash }, { redirectCode: 301, replace: true })
 }
+
+const { data: publishedContentData } = await useAsyncData(
+  `profile-content-${canonicalHandle}`,
+  async () => {
+    const response = await getProfileContent(canonicalHandle)
+    return response.succeeded ? response.data : null
+  },
+)
+
+const { data: relatedTeachersData } = await useAsyncData(
+  `profile-related-teachers-${canonicalHandle}`,
+  async () => {
+    const response = await getRelatedTeachers(canonicalHandle)
+    return response.succeeded ? response.data : null
+  },
+)
 
 const isEditable = computed(() => {
   return user.value?.handle === route.params.id
