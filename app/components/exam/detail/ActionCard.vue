@@ -61,20 +61,17 @@
         Ready-to-use files with answer key
       </p>
 
-      <div class="quiz-download-formats ga-2">
-        <exam-export-format-row
-          v-for="format in examExportFormats"
-          :key="format.fileType"
-          compact-on-mobile
-          short-details
-          :format="format"
-          :price="getPrice(format.fileType)"
-          :phase="getPhase(format.fileType)"
-          :progress="getProgress(format.fileType)"
-          :retry="getRetry(format.fileType)"
-          @click="handleExportClick(format.fileType)"
-        />
-      </div>
+      <exam-export-format-row
+        v-for="format in examExportFormats"
+        :key="format.fileType"
+        class="mb-2"
+        :format="format"
+        :price="getPrice(format.fileType)"
+        :phase="getPhase(format.fileType)"
+        :progress="getProgress(format.fileType)"
+        :retry="getRetry(format.fileType)"
+        @click="handleExportClick(format.fileType)"
+      />
 
       <div class="d-flex justify-end ga-2 text-caption font-weight-medium text-grey600 py-2">
         <nuxt-link
@@ -254,10 +251,6 @@ watch(user, () => {
   line-height: normal;
   overflow-wrap: anywhere;
 }
-.quiz-download-formats {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-}
 @media #{map.get(vuetify.$display-breakpoints, 'sm-and-down')} {
   .quiz-online-header {
     background-color: rgb(var(--v-theme-quizFill));
@@ -269,9 +262,6 @@ watch(user, () => {
 @media #{map.get(vuetify.$display-breakpoints, 'md-and-up')} {
   .quiz-start-button {
     width: 100%;
-  }
-  .quiz-download-formats {
-    grid-template-columns: minmax(0, 1fr);
   }
 }
 </style>

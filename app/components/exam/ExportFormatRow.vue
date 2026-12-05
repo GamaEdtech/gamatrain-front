@@ -7,15 +7,13 @@
     :label="format.label"
     :points="price?.points"
     :owned="price?.purchased"
-    :summary="shortDetails ? format.shortSummary : format.summary"
+    :summary="format.summary"
     :status="status"
     :busy="isBusy"
     :indeterminate="phase === 'cooking'"
     :progress="progress"
     :countdown="phase === 'waiting' && retry ? retry : null"
     :failed="phase === 'failed'"
-    :hide-label="shortDetails"
-    :compact-on-mobile="compactOnMobile"
   />
 </template>
 
@@ -31,8 +29,6 @@ const props = defineProps<{
   phase?: ExamExportPhase
   progress: number
   retry?: ExamExportRetry
-  shortDetails?: boolean
-  compactOnMobile?: boolean
 }>()
 
 const maxRetries = EXAM_EXPORT_AUTO_RETRY_DELAYS.length
