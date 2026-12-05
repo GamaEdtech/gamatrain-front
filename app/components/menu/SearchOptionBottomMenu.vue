@@ -59,7 +59,6 @@
 </template>
 
 <script setup lang="ts">
-import type { ApiResult, SearchTypesStatsDTO } from '@/types'
 import { SEARCH_PATH_SEGMENTS } from '@/utils/searchPath'
 import { normalizeSearchService } from '@/utils/searchServices'
 
@@ -120,27 +119,18 @@ const clickOnModal = (event: Event) => {
   event.stopPropagation()
 }
 
+// The counts from the backend's search (gama-api's is gone), shared and cached like the search's own.
+const { getTypesStats } = useSearchApi()
 const fetchCategoryCounts = async () => {
   try {
-    const params = new URLSearchParams()
-    params.append('type', 'test')
-    params.append('page', '1')
-    const requestUrl = `/api/v1/search?${params.toString()}`
-    const response = await useApiService.get<ApiResult<SearchTypesStatsDTO>>(requestUrl, undefined, { public: true })
-    if (
-      response
-      && response.status === 1
-      && response.data
-      && response.data.types_stats
-    ) {
-      categories.value.find((cat, _i) => cat.key == 'papers')!.stat
-        = parseInt(response.data.types_stats.papers) || 0
-
-      categories.value.find((cat, _i) => cat.key == 'exams')!.stat
-        = parseInt(response.data.types_stats.exams) || 0
-
-      categories.value.find((cat, _i) => cat.key == 'tutorial')!.stat
-        = parseInt(response.data.types_stats.tutorials) || 0
+    const response = await getTypesStats({ type: 'test', page: 1 })
+    const stats = response?.succeeded && response.data
+      ? ('types_stats' in response.data ? response.data.types_stats : response.data)
+      : null
+    if (stats) {
+      categories.value.find(cat => cat.key == 'papers')!.stat = parseInt(String(stats.papers)) || 0
+      categories.value.find(cat => cat.key == 'exams')!.stat = parseInt(String(stats.exams)) || 0
+      categories.value.find(cat => cat.key == 'tutorial')!.stat = parseInt(String(stats.tutorials)) || 0
     }
   }
   catch (error) {

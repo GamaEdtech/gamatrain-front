@@ -55,12 +55,11 @@ export const SEARCH_SERVICE_TITLE_SUFFIXES: Partial<Record<SearchServiceId, stri
   'tutorial': 'Revision notes',
 }
 
-
 export const GENERAL_SEARCH_CATEGORIES = [
   {
     title: 'Past Papers',
     value: 'Past Papers',
-    api: '/api/v1/search',
+    api: '/api/v2/search',
     apiParams: { type: 'test' },
     type: 'paper',
     typePaper: 'paper',
@@ -73,7 +72,7 @@ export const GENERAL_SEARCH_CATEGORIES = [
   {
     title: 'Study Materials',
     value: 'Study Materials',
-    api: '/api/v1/search',
+    api: '/api/v2/search',
     apiParams: { type: 'test', is_paper: 0, noTypesStats: 1 },
     type: 'paper',
     typePaper: 'paper',
@@ -87,7 +86,7 @@ export const GENERAL_SEARCH_CATEGORIES = [
   {
     title: 'Exam Hub',
     value: 'Exam Hub',
-    api: '/api/v1/search',
+    api: '/api/v2/search',
     apiParams: { type: 'azmoon' },
     type: 'paper',
     typePaper: 'exam',
@@ -101,7 +100,7 @@ export const GENERAL_SEARCH_CATEGORIES = [
   {
     title: 'Tutorial',
     value: 'Tutorial',
-    api: '/api/v1/search',
+    api: '/api/v2/search',
     apiParams: { type: 'dars' },
     type: 'paper',
     typePaper: 'tutorial',
