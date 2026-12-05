@@ -6,8 +6,3 @@ export const PAPER_CLASSIFICATION_IDS = {
   STUDY_GUIDE: 6896,
   TOPICAL_QUESTIONS: 7180,
 } as const
-
-export const MULTIMEDIA_CONTENT_TYPE_IDS = {
-  VIDEO: 6022,
-  PRESENTATION: 6024,
-} as const

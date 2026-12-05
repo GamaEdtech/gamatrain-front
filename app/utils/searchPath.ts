@@ -26,8 +26,6 @@ export const SEARCH_PATH_SEGMENTS: Record<SearchServiceId, string> = {
   'study-materials': 'study-materials',
   'quizhub': 'exam',
   'tutorial': 'tutorial',
-  'multimedia': 'multimedia',
-  'forum': 'forum',
   'teacher': 'teacher',
 }
 

@@ -9,15 +9,11 @@ import type {
 
 const SEARCH_SERVICE_BY_TYPE = {
   'test': 'paper',
-  'learnfiles': 'multimedia',
   'azmoon': 'quizhub',
-  'question': 'forum',
   'dars': 'tutorial',
   'paper': 'paper',
   'study-materials': 'study-materials',
-  'multimedia': 'multimedia',
   'quizhub': 'quizhub',
-  'forum': 'forum',
   'tutorial': 'tutorial',
   'teacher': 'teacher',
 } satisfies Record<SearchTypeAlias, SearchServiceId>
@@ -25,14 +21,10 @@ const SEARCH_SERVICE_BY_TYPE = {
 const LEGACY_TYPE_BY_SEARCH_SERVICE = {
   'paper': 'test',
   'study-materials': 'test',
-  'multimedia': 'learnfiles',
   'quizhub': 'azmoon',
-  'forum': 'question',
   'tutorial': 'dars',
   'test': 'test',
-  'learnfiles': 'learnfiles',
   'azmoon': 'azmoon',
-  'question': 'question',
   'dars': 'dars',
   'teacher': 'teacher',
 } satisfies Record<SearchTypeAlias, LegacySearchType>
@@ -83,9 +75,6 @@ export const buildSearchParams = (query: SearchQuery, page: number, perpage: num
   }
   else if (frontendType === 'tutorial') {
     params.topic = query.topic
-  }
-  else if (frontendType === 'multimedia') {
-    params.content_type = query.content_type
   }
   else {
     params.topic = query.topic

@@ -1,4 +1,4 @@
-import type { PaperFileDTO, PaperFileRole, TypeFileExtentionMultimedia } from '@/types'
+import type { PaperFileDTO, PaperFileRole } from '@/types'
 import { paperFileLabel } from '~/utils/paperFiles'
 
 /** What one shared download row (`common/download/FileRow`) shows for a file. */
@@ -48,28 +48,3 @@ export const buildPaperFileRows = (files: PaperFileDTO[] | undefined, isPaper: b
       file.role === 'word' ? 'Editable' : '',
     ),
   }))
-
-// The exam export rows' colors, so a PowerPoint looks the same everywhere.
-const MULTIMEDIA_KINDS: Record<TypeFileExtentionMultimedia, { badge: string, color: string, label: string }> = {
-  pdf: { badge: 'PDF', color: 'lightError', label: 'PDF' },
-  docx: { badge: 'DOCX', color: 'blue500', label: 'Word' },
-  pptx: { badge: 'PPTX', color: 'warning500', label: 'PowerPoint' },
-  mp4: { badge: 'MP4', color: 'generalSearchQuiz', label: 'Video' },
-}
-
-/** A multimedia item's one file as a download row. */
-export const buildMultimediaFileRow = (
-  ext: TypeFileExtentionMultimedia,
-  size?: string | number,
-  pages?: number,
-  price?: number,
-): DownloadFileRowData => {
-  const kind = MULTIMEDIA_KINDS[ext] ?? { badge: 'FILE', color: 'grey600', label: 'File' }
-  return {
-    key: ext,
-    type: ext,
-    ...kind,
-    points: price ?? 0,
-    summary: summaryOf(kind.label, size, pages ? `${pages} pages` : ''),
-  }
-}

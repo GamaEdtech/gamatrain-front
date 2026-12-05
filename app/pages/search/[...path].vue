@@ -164,14 +164,8 @@ const createLinkAddConent = () => {
       case 'test':
         link = '/user/paper/create'
         break
-      case 'learnfiles':
-        link = '/user/multimedia/create'
-        break
       case 'azmoon':
         link = '/test-maker/create'
-        break
-      case 'question':
-        link = '/user/question/create'
         break
       case 'dars':
         link = '/user/paper/create'

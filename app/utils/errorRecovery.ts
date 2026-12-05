@@ -9,8 +9,6 @@ const LISTING_BY_SECTION: Record<string, ErrorRecoveryLink> = {
   paper: { label: 'Browse past papers', to: '/search/paper' },
   test: { label: 'Browse past papers', to: '/search/paper' },
   exam: { label: 'Browse exams', to: '/search/exam' },
-  multimedia: { label: 'Browse multimedia', to: '/search/multimedia' },
-  qa: { label: 'Browse Q&A', to: '/search/forum' },
   tutorial: { label: 'Browse tutorials', to: '/search/tutorial' },
   post: { label: 'Read latest posts', to: '/post' },
   school: { label: 'Find schools', to: '/school' },

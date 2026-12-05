@@ -269,11 +269,9 @@ export default defineNuxtConfig({
     '/game/castle': { ssr: false },
     '/school/**': contentPage,
     '/paper/**': contentPage,
-    '/qa/**': contentPage,
     '/test/**': contentPage,
     '/exam/**': contentPage,
     '/tutorial/**': contentPage,
-    '/multimedia/**': contentPage,
     '/post/**': contentPage,
     '/': sitePage,
     '/about-us': sitePage,
@@ -288,6 +286,13 @@ export default defineNuxtConfig({
     '/school-service': { redirect: { to: '/school', statusCode: 301 } },
     // The test maker's first page was gama-api's albums, removed in 2026-12: it opens the teacher's exams.
     '/test-maker': { redirect: { to: '/user/exam', statusCode: 301 } },
+    // Multimedia and Q&A were removed (2026-12): their old links go to the search.
+    '/multimedia/**': { redirect: { to: '/search', statusCode: 301 } },
+    '/qa/**': { redirect: { to: '/search', statusCode: 301 } },
+    '/search/multimedia/**': { redirect: { to: '/search', statusCode: 301 } },
+    '/search/forum/**': { redirect: { to: '/search', statusCode: 301 } },
+    '/user/multimedia/**': { redirect: { to: '/user', statusCode: 301 } },
+    '/user/question/**': { redirect: { to: '/user', statusCode: 301 } },
     '/post': listPage,
     '/teacher': listPage,
     // A form and exam sessions under the content paths.

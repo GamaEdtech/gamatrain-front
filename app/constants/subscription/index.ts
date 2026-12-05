@@ -46,7 +46,8 @@ export const SWITCH_NOT_ALLOWED_WHILE_CANCELLATION_PENDING_ERROR = 'SwitchNotAll
 // FeatureCodes constants; a code missing here still renders, just with a generic icon and no link.
 export const SUBSCRIPTION_USAGE_FEATURES: Record<string, { icon: string, contentLabel: string, path?: (id: number) => string }> = {
   PastpaperDownload: { icon: 'md:description', contentLabel: 'Paper', path: id => `/paper/${id}` },
-  MultimediaDownload: { icon: 'md:movie', contentLabel: 'Multimedia', path: id => `/multimedia/${id}` },
+  // Multimedia pages were removed (2026-12): old usage rows keep their label, without a link.
+  MultimediaDownload: { icon: 'md:movie', contentLabel: 'Multimedia' },
   TestDownload: { icon: 'md:quiz', contentLabel: 'Test', path: id => `/test/${id}` },
   TestSubmission: { icon: 'md:quiz', contentLabel: 'Test', path: id => `/test/${id}` },
   ExamDownload: { icon: 'md:assignment', contentLabel: 'Exam', path: id => `/exam/${id}` },
