@@ -109,10 +109,12 @@ export const ADMIN_PERMISSIONS = {
  * Admin pages a non-admin can open, with every permission the page needs. The most specific path comes first;
  * `landing` pages are where a non-admin who opens /admin is sent. Any admin page not listed here is Admin-only.
  */
-export const ADMIN_PAGE_ACCESS: { path: string, permissions: string[], landing?: boolean }[] = [
+export const ADMIN_PAGE_ACCESS: { path: string, permissions: string[] | null, landing?: boolean }[] = [
   { path: '/admin/posts/comments', permissions: [ADMIN_PERMISSIONS.postComments.list], landing: true },
   { path: '/admin/posts/edit', permissions: [ADMIN_PERMISSIONS.posts.detail, ADMIN_PERMISSIONS.posts.update] },
   { path: '/admin/posts', permissions: [ADMIN_PERMISSIONS.posts.list], landing: true },
+  // The download report is Admin-only, including inside the delegated past papers section.
+  { path: '/admin/past-papers/download-reports', permissions: null },
   { path: '/admin/past-papers', permissions: [ADMIN_PERMISSIONS.pastPapers.list], landing: true },
   { path: '/admin/types', permissions: [ADMIN_PERMISSIONS.types.list], landing: true },
   { path: '/admin/curriculum', permissions: [ADMIN_PERMISSIONS.curriculum.list], landing: true },

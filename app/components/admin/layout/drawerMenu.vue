@@ -385,6 +385,7 @@ const items = computed(() => [
     value: 'pastPapers',
     subMenuList: [
       { title: 'Review', link: '/admin/past-papers', icon: 'md:fact_check_outlined', badgeKey: 'PastPapers' },
+      { title: 'Sales and Download Reports', link: '/admin/past-papers/download-reports', icon: 'md:download' },
       // Prices are each document type's base price and multiplier, on the curriculum's Document Types tab.
       { title: 'Prices', link: '/admin/curriculum?tab=documents', icon: 'md:sell_outlined' },
     ],
