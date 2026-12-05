@@ -445,7 +445,7 @@ onMounted(async () => {
     boardId.value = toId(question.boardId)
     gradeId.value = toId(question.gradeId)
     subjectId.value = toId(question.subjectId)
-    const topics = (question.coreTopicIds ?? '').split(',').map(item => item.trim()).filter(Boolean)
+    const topics = (question.coreTopicIds ?? '').split('+').map(item => item.trim()).filter(Boolean)
     topicId.value = topics.length === 1 ? topics[0]! : null
     Object.assign(form, {
       type: question.typeCode ?? 1,
