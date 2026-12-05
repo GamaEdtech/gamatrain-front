@@ -241,7 +241,7 @@ export const isCurriculumTypesRequest = (request: string) =>
   request.split('?')[0] === '/api/v2/boards' || request.startsWith('/api/v2/search/types')
 
 /**
- * `search/types` for a board's levels, a level's subjects or a subject's topics, answered from the curriculum model when
+ * `search/types` for the boards, a board's levels, a level's subjects or a subject's topics, answered from the curriculum model when
  * its switch is on (same ids, same shape), else null; the boards list too. Every list on the site loads through it, so they
  * all switch at once.
  */
@@ -254,6 +254,11 @@ export const curriculumSearchTypes = async (request: string, params?: Record<str
   if (!request.startsWith('/api/v2/search/types')) return null
   const query = { ...Object.fromEntries(new URLSearchParams(request.split('?')[1] ?? '')), ...params } as Record<string, unknown>
   const type = String(query.type ?? '')
+  // The boards list asked the old way (type=section): the website's boards, by the same ids, as a string id like the rest.
+  if (type === 'section') {
+    const boards = await curriculumBoards()
+    return boards ? { succeeded: true, status: 200, data: boards.map(t => ({ ...t, id: String(t.id) })) } : null
+  }
   const parentKey = TYPE_PARENTS[type]
   if (!parentKey || !query[parentKey]) return null
   const items = await curriculumTypeList(type as 'base' | 'lesson' | 'topic', String(query[parentKey]))
