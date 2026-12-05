@@ -188,6 +188,18 @@ const chipClass = 'text-caption px-3'
 const chipTextClass = 'text-grey500 text-caption text-sm-body-1 font-weight-regular'
 const { getChoiceStatus: getResultChoiceStatus } = useExamResultChoiceStatus()
 
+// Defined before `chips`: useSearchLinks below reads it during setup, and a const arrow used before its line
+// throws (every /test page answered 500).
+const getQuestionField = (data: TestDetailsContent, field: string) => {
+  const value = field in data ? data[field as keyof TestDetailsContent] : ''
+  return typeof value === 'string' ? value : ''
+}
+
+const getQuestionQueryValue = (data: TestDetailsContent, field: string) => {
+  const value = getQuestionField(data, field)
+  return value || ''
+}
+
 const chips = computed<TestDetailChip[]>(() => {
   const data = props.contentData
   const section = getQuestionQueryValue(data, 'section')
@@ -364,16 +376,6 @@ const loadNextTest = async () => {
 
 const getUserAnswer = () => {
   return 'user_answer' in props.contentData ? props.contentData.user_answer : selectedAnswer.value
-}
-
-const getQuestionField = (data: TestDetailsContent, field: string) => {
-  const value = field in data ? data[field as keyof TestDetailsContent] : ''
-  return typeof value === 'string' ? value : ''
-}
-
-const getQuestionQueryValue = (data: TestDetailsContent, field: string) => {
-  const value = getQuestionField(data, field)
-  return value || ''
 }
 </script>
 
