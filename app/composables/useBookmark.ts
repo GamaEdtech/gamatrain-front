@@ -1,6 +1,6 @@
 import type { ApiResult, AppError } from '@/types'
 
-export type BookmarkContentType = 'papers' | 'exams' | 'multimedia'
+export type BookmarkContentType = 'papers' | 'exams'
 
 export const useBookmark = () => {
   const { $toast } = useNuxtApp()

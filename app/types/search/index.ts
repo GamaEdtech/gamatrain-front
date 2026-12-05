@@ -30,8 +30,8 @@ export interface HomeStatsDTO {
 
 export type SearchServiceCounts = Partial<Record<SearchCountService, number>>
 
-export type SearchServiceId = 'paper' | 'study-materials' | 'quizhub' | 'tutorial' | 'teacher' | 'multimedia' | 'forum'
-export type LegacySearchType = 'test' | 'azmoon' | 'dars' | 'teacher' | 'learnfiles' | 'question'
+export type SearchServiceId = 'paper' | 'study-materials' | 'quizhub' | 'tutorial' | 'teacher'
+export type LegacySearchType = 'test' | 'azmoon' | 'dars' | 'teacher'
 export type SearchTypeAlias = SearchServiceId | LegacySearchType
 export type SearchQuery = LocationQueryRaw
 export type SearchQueryValue = SearchQuery[string]

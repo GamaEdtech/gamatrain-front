@@ -88,19 +88,9 @@ export const useSearchMetadata = ({
     }
 
     const titleTemplates = {
-      learnfiles: {
-        dynamic: `${joinTextTitles} multimedia`,
-        fallback:
-          'Multimedia Interactive Educational Content; PowerPoint, Video, Class Voice, GamaTrain',
-      },
       test: {
         dynamic: `${joinTextTitles} ${serviceTitleSuffix}`,
         fallback: 'Educational Resources | K12 Education Papers and Materials',
-      },
-      question: {
-        dynamic: `${joinTextTitles} Forum`,
-        fallback:
-          'Seek Clarification, Expand Your Understanding: GamaTrain\'s Q&A Forum',
       },
       azmoon: {
         dynamic: `${joinTextTitles} ${serviceTitleSuffix}`,
@@ -129,11 +119,7 @@ export const useSearchMetadata = ({
       : 'Useful for study, practice, and exam preparation.'
 
     const pageDescriptions = {
-      learnfiles:
-        'Elevate your learning experience with GamaTrain\'s captivating multimedia content, including PowerPoint presentations, informative videos, and diverse educational materials.',
       test: 'Enhance your learning with GamaTrain\'s extensive collection of online documents and texts, carefully curated to enrich your academic journey.',
-      question:
-        'Engage in active learning and gain deeper insights through GamaTrain\'s interactive Q&A platform, where you can pose questions and seek support from fellow learners and experts.',
       azmoon:
         'Hone your skills and assess your knowledge with GamaTrain\'s online exams, designed to enhance your exam preparation and boost your confidence.',
       dars: 'Complement your studies with GamaTrain\'s comprehensive online tutorials, providing step-by-step guidance and practice opportunities to refine your understanding.',
@@ -141,14 +127,8 @@ export const useSearchMetadata = ({
     }
 
     const descriptionTemplates = {
-      learnfiles: {
-        dynamic: `Download list of ${joinTextTitles}  multimedia. ${descAppendText}`,
-      },
       test: {
         dynamic: `Download list of ${joinTextTitles} ${appendText}. ${descAppendText}`,
-      },
-      question: {
-        dynamic: `Download list of ${joinTextTitles} Forum. ${descAppendText}`,
       },
       azmoon: {
         dynamic: `Download list of ${joinTextTitles} Online test. ${descAppendText}`,
