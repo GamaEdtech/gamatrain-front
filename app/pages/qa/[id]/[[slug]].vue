@@ -1107,7 +1107,7 @@ import breadcrumb from '~/components/widgets/breadcrumb.vue'
 import 'vue3-emoji-picker/css'
 import { useNuxtApp } from '#app'
 import { ref, reactive, watch, nextTick, onMounted } from 'vue'
-// import CrashReport from "~/components/common/crash-report.vue";
+
 const EmojiPicker = defineAsyncComponent(() =>
   import('vue3-emoji-picker').then(EmojiPicker => EmojiPicker),
 )
