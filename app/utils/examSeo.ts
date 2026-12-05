@@ -9,7 +9,7 @@ import { contentPath } from '@/utils/contentPath'
 export interface ExamSeoText {
   /** For `<title>`; the site name is added by the app's title template. */
   title: string
-  /** Visible H1, with the SEO suffix omitted for free online exams. */
+  /** Visible H1; the same words as the title. */
   heading: string
   description: string
 }
@@ -56,7 +56,7 @@ export const buildExamSeoText = (exam: ExamPageDetailDTO): ExamSeoText => {
     : 'Questions with Answers'
   const subjectAndKind = `${subject}${kind}`
   const title = `${subjectAndKind} – ${format}`
-  const heading = free ? subjectAndKind : title
+  const heading = title
 
   const facts = [questions ? `${questions} questions` : '', minutes ? `${minutes} min` : ''].filter(Boolean).join(', ')
   const description = [
