@@ -29,7 +29,7 @@ export const CONTENT_TYPE_META = {
     icon: 'icon-exam',
     color: '#7c4dff',
     searchLink: '/search/exam',
-    manageLink: '/test-maker',
+    manageLink: '/user/exam',
     createLink: '/test-maker/create',
   },
   forum: {

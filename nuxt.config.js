@@ -286,12 +286,13 @@ export default defineNuxtConfig({
     '/search/**': listPage,
     '/school': listPage,
     '/school-service': { redirect: { to: '/school', statusCode: 301 } },
+    // The test maker's first page was gama-api's albums, removed in 2026-12: it opens the teacher's exams.
+    '/test-maker': { redirect: { to: '/user/exam', statusCode: 301 } },
     '/post': listPage,
     '/teacher': listPage,
     // A form and exam sessions under the content paths.
     '/school/add/**': notEdgeCached,
     '/exam/start/**': notEdgeCached,
-    '/exam/participants/**': notEdgeCached,
   },
   // Development server configuration
   devServer: {

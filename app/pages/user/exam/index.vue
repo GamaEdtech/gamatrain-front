@@ -96,13 +96,10 @@
                             :to="`/exam/${item.id}`"
                             class="gtext-t5 font-weight-bold"
                           >{{ item.title }}</nuxt-link>
-                          <nuxt-link
-                            :to="`/exam/participants/${item.id}`"
-                            class="mt-2 d-block gtext-t5"
-                          >
+                          <span class="mt-2 d-block gtext-t5">
                             <span class="icong-student" />
                             Participants: {{ item.participants.total }}
-                          </nuxt-link>
+                          </span>
                         </td>
                         <td class="text-right py-3">
                           <p>
