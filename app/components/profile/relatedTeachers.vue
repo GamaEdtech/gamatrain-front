@@ -49,7 +49,7 @@
       </template>
 
       <v-slide-group-item
-        v-for="teacher in [...teachers, ...teachers, ...teachers, ...teachers, ...teachers, ...teachers, ...teachers, ...teachers]"
+        v-for="teacher in teachers"
         :key="teacher.handle"
       >
         <v-sheet

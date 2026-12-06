@@ -6,7 +6,7 @@
           Published content
         </h2>
         <p class="text-body-1 text-grey500">
-          Learning resources created and shared by this teacher.
+          Latest learning resources created and shared.
         </p>
       </div>
 
@@ -40,16 +40,22 @@
       </div>
     </div>
 
-    <div class="d-flex w-100 ga-1 bg-grey100 pa-1 rounded-lg overflow-x-auto mb-5">
+    <v-btn-toggle
+      v-model="selectedType"
+      mandatory
+      color="grey900"
+      base-color="transparent"
+      variant="flat"
+      rounded="lg"
+      class="filter-toggle d-flex align-center w-100 ga-1 bg-grey100 overflow-x-auto mb-5 text-grey700"
+    >
       <v-btn
         v-for="filter in filters"
         :key="filter.value"
-        :color="selectedType === filter.value ? 'grey900' : 'transparent'"
-        :variant="selectedType === filter.value ? 'flat' : 'text'"
+        :value="filter.value"
         rounded="lg"
         height="38"
         class="flex-shrink-0 px-3"
-        @click="selectedType = filter.value"
       >
         <v-icon
           v-if="filter.icon"
@@ -63,21 +69,17 @@
           :class="filter.iconClass"
           aria-hidden="true"
         />
-        <span
-          class="text-caption font-weight-medium"
-          :class="selectedType === filter.value ? 'text-grey100' : 'text-grey700'"
-        >{{ filter.label }}</span>
+        <span class="text-caption font-weight-medium">{{ filter.label }}</span>
         <v-chip
-          :color="selectedType === filter.value ? 'primary' : 'grey100'"
-          :class="selectedType === filter.value ? 'text-grey900' : 'text-grey500'"
+          color="grey100"
           variant="flat"
           size="x-small"
-          class="ml-2 font-weight-medium"
+          class="filter-count text-grey500 ml-2 font-weight-medium"
         >
           {{ formatNumber(countByType(filter.value)) }}
         </v-chip>
       </v-btn>
-    </div>
+    </v-btn-toggle>
 
     <v-slide-group
       v-if="visibleContent.length"
@@ -197,6 +199,29 @@
         No published content in this category yet.
       </p>
     </div>
+
+    <div
+      v-if="hasMoreContent"
+      class="d-flex justify-center mt-5"
+    >
+      <v-btn
+        disabled
+        variant="outlined"
+        color="grey700"
+        rounded="pill"
+        class="text-subtitle-1"
+      >
+        See all {{ selectedTypeLabel }}
+        <v-chip
+          color="primary"
+          variant="flat"
+          size="x-small"
+          class="text-grey900 font-weight-bold ml-2"
+        >
+          Coming soon
+        </v-chip>
+      </v-btn>
+    </div>
   </section>
 </template>
 
@@ -231,6 +256,7 @@ const props = defineProps<{
 
 const selectedType = ref<ContentFilter>('all')
 const { formatNumber } = useFormatNumber()
+const { formatLocal } = useDateTime()
 
 const paperCategory = GENERAL_SEARCH_CATEGORIES.find(category => category.value === 'Past Papers')!
 const examCategory = GENERAL_SEARCH_CATEGORIES.find(category => category.value === 'Exam Hub')!
@@ -243,9 +269,10 @@ const filters: Array<{ label: string, value: ContentFilter, icon?: string, iconC
   { label: 'Posts', value: 'post', iconClass: postCategory.iconName },
 ]
 
-const typeDetails: Record<ContentType, { label: string, iconName: string, colorClass: string, activeColorClass: string, textColorClass: string }> = {
+const typeDetails: Record<ContentType, { label: string, pluralLabel: string, iconName: string, colorClass: string, activeColorClass: string, textColorClass: string }> = {
   paper: {
     label: 'Past paper',
+    pluralLabel: 'past papers',
     iconName: paperCategory.iconName,
     colorClass: paperCategory.colorClass,
     activeColorClass: paperCategory.activeColorClass,
@@ -253,6 +280,7 @@ const typeDetails: Record<ContentType, { label: string, iconName: string, colorC
   },
   exam: {
     label: 'Online exam',
+    pluralLabel: 'exams',
     iconName: examCategory.iconName + ' ml-2',
     colorClass: examCategory.colorClass,
     activeColorClass: examCategory.activeColorClass,
@@ -260,19 +288,13 @@ const typeDetails: Record<ContentType, { label: string, iconName: string, colorC
   },
   post: {
     label: 'Post',
+    pluralLabel: 'posts',
     iconName: postCategory.iconName + ' ml-2',
     colorClass: postCategory.colorClass,
     activeColorClass: postCategory.activeColorClass,
     textColorClass: postCategory.colorClass.replace('bg-', 'text-'),
   },
 }
-
-const formatDate = (value: string) => new Intl.DateTimeFormat('en', {
-  day: 'numeric',
-  month: 'short',
-  year: 'numeric',
-  timeZone: 'UTC',
-}).format(new Date(value))
 
 const contentRoute = (type: ContentType, id: number, slug: string | null) =>
   `/${type}/${id}${slug ? `/${encodeURIComponent(slug)}` : ''}`
@@ -281,10 +303,10 @@ const mapPaper = (item: PublicProfilePastPaperDTO): PublishedContentItem => ({
   id: item.id,
   type: 'paper',
   title: item.title || 'Untitled past paper',
-  description: `${formatNumber(item.viewCount)} views · Referee score ${item.refereeScore}`,
+  description: `${formatNumber(item.viewCount)} views`,
   metric: `${formatNumber(item.downloadCount)} downloads`,
   metricIcon: 'md:download',
-  date: formatDate(item.creationDate),
+  date: formatLocal(item.creationDate, 'MMM D, YYYY'),
   publishedAt: new Date(item.creationDate).getTime(),
   to: contentRoute('paper', item.id, item.slug),
 })
@@ -296,7 +318,7 @@ const mapExam = (item: PublicProfileExamDTO): PublishedContentItem => ({
   description: `${formatNumber(item.questionCount)} questions${item.durationMinutes ? ` · ${item.durationMinutes} minutes` : ''}`,
   metric: `${formatNumber(item.participantCount)} attempts`,
   metricIcon: 'md:person_check',
-  date: formatDate(item.creationDate),
+  date: formatLocal(item.creationDate, 'MMM D, YYYY'),
   publishedAt: new Date(item.creationDate).getTime(),
   to: contentRoute('exam', item.id, item.slug),
 })
@@ -308,7 +330,7 @@ const mapPost = (item: PublicProfilePostDTO): PublishedContentItem => ({
   description: item.summary || `${formatNumber(item.likeCount)} likes`,
   metric: `${formatNumber(item.viewCount)} views`,
   metricIcon: 'md:visibility',
-  date: formatDate(item.publishDate),
+  date: formatLocal(item.publishDate, 'MMM D, YYYY'),
   publishedAt: new Date(item.publishDate).getTime(),
   to: contentRoute('post', item.id, item.slug),
   premium: item.visibilityType === 'Premium',
@@ -345,15 +367,49 @@ const availableCategoryCount = computed(() => [
   props.data.examCount,
   props.data.postCount,
 ].filter(Boolean).length)
+
+const hasMoreContent = computed(() => selectedType.value !== 'all'
+  && countByType(selectedType.value) > visibleContent.value.length)
+
+const selectedTypeLabel = computed(() => selectedType.value === 'all'
+  ? ''
+  : typeDetails[selectedType.value].pluralLabel)
 </script>
 
 <style scoped>
+.filter-toggle {
+  scrollbar-width: thin;
+  scrollbar-color: rgb(var(--v-theme-grey300)) transparent;
+}
+
+.filter-toggle::-webkit-scrollbar {
+  height: 4px;
+}
+
+.filter-toggle::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.filter-toggle::-webkit-scrollbar-thumb {
+  background: rgb(var(--v-theme-grey300));
+  border-radius: 999px;
+}
+
 .content-card__pattern {
   width: 180px;
   height: 180px;
   top: -85px;
   right: -45px;
-  border: 24px solid rgba(255, 255, 255, 0.16);
+  border: 24px solid rgba(var(--v-theme-grey700),0.2);
+}
+
+.filter-toggle :deep(.v-btn--active .filter-count) {
+  color: rgb(var(--v-theme-grey900)) !important;
+  background-color: rgb(var(--v-theme-primary)) !important;
+}
+
+.filter-toggle :deep(.v-btn--active .v-icon) {
+  color: rgb(var(--v-theme-grey100)) !important;
 }
 
 .line-clamp-2 {
