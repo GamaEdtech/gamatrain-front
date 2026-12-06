@@ -13,7 +13,6 @@ export const useProfileContent = () => {
       const response = await useApiService.get<ApiResult<PublicProfileContentDTO>>(
         `/api/v2/identities/profiles/${encodeURIComponent(handle)}/content`,
         { limit },
-        { public: true, credentials: 'omit' },
       )
 
       if (!response.succeeded) {

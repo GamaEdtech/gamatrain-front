@@ -13,7 +13,6 @@ export const useRelatedTeachers = () => {
       const response = await useApiService.get<ApiResult<PublicProfileRelatedTeachersDTO>>(
         `/api/v2/identities/profiles/${encodeURIComponent(handle)}/related-teachers`,
         { limit },
-        { public: true, credentials: 'omit' },
       )
 
       if (!response.succeeded) {
