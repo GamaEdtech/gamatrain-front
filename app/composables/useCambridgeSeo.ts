@@ -8,11 +8,6 @@ interface CambridgeFileType {
   label: string
 }
 
-interface CambridgeMeta {
-  titleSuffix: string
-  description: string
-}
-
 // The three distinct Cambridge session patterns in use, defined once. Grades sharing an
 // exam-window pattern below just reference the same object instead of repeating it.
 const CAMBRIDGE_SESSION_FMJ_ON: CambridgeSessionSet = {
@@ -103,15 +98,15 @@ const getCambridgeAvailableFiles = (
   return availableFiles.length > 0 ? availableFiles : null
 }
 
+export const removeCambridgePaperCodeSuffix = (title: string) =>
+  title.replace(/\s+(?:[-–—]\s+)?\d{4}\/\d{2}\/[A-Z]\/[A-Z]\/\d{2}\s*$/i, '')
+
 /**
- * Builds the Cambridge-specific SEO title suffix ("0580/12/M/J/24") and meta description for a
- * past-paper page, by parsing subject/paper identifiers out of the paper's display fields and
- * looking up its exam session from CAMBRIDGE_SESSION_MAP. Returns null whenever the paper isn't
- * on the Cambridge board, or any required field fails to parse - callers should fall back to
- * their own generic title/description in that case.
+ * Builds the Cambridge past-paper description from the subject, paper and exam session.
+ * The caller uses the generic description when those fields are unavailable.
  */
 export function useCambridgeSeo() {
-  const buildCambridgeMeta = (dto: PastPaperDTO): CambridgeMeta | null => {
+  const buildCambridgeDescription = (dto: PastPaperDTO): string | null => {
     const {
       section,
       base,
@@ -147,9 +142,9 @@ export function useCambridgeSeo() {
       : paperNumber.padStart(2, '0')
     const shortYear = normalizedYear.slice(-2)
 
-    const titleSuffix = `${subjectCode}/${paperVariantCode}/${session.code}/${shortYear}`
+    const paperCode = `${subjectCode}/${paperVariantCode}/${session.code}/${shortYear}`
 
-    let description = `Download Cambridge ${gradeTitle} ${subjectName} ${subjectCode}/${paperVariantCode} ${session.display} ${normalizedYear} question paper(QP) with mark scheme (MS) pdf. Access paper ${paperNumber}, ${subjectCode}/${paperVariantCode}/${session.code}/${shortYear} question paper pdf with answers for your upcoming exam series preparation.`
+    let description = `Download Cambridge ${gradeTitle} ${subjectName} ${subjectCode}/${paperVariantCode} ${session.display} ${normalizedYear} question paper(QP) with mark scheme (MS) pdf. Access paper ${paperNumber}, ${paperCode} question paper pdf with answers for your upcoming exam series preparation.`
 
     const filenameSessionCode = getCambridgeFilenameSessionCode(session.code)
 
@@ -158,14 +153,14 @@ export function useCambridgeSeo() {
       const availableFiles = getCambridgeAvailableFiles(files, filenamePrefix, paperVariantCode)
 
       if (availableFiles) {
-        description = `Download ${subjectCode}/${paperVariantCode}/${session.code}/${shortYear} Cambridge ${gradeTitle} ${subjectName.trim()} ${subjectCode}/${paperVariantCode} Paper ${paperNumber} ${session.display} ${normalizedYear} past paper. In this page you can find ${availableFiles.join(', ')} pdfs available for your upcoming exam series preparation.`
+        description = `Download ${paperCode} Cambridge ${gradeTitle} ${subjectName.trim()} ${subjectCode}/${paperVariantCode} Paper ${paperNumber} ${session.display} ${normalizedYear} past paper. In this page you can find ${availableFiles.join(', ')} pdfs available for your upcoming exam series preparation.`
       }
     }
 
-    return { titleSuffix, description }
+    return description
   }
 
   return {
-    buildCambridgeMeta,
+    buildCambridgeDescription,
   }
 }

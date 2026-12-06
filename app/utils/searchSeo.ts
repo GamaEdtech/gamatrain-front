@@ -7,11 +7,14 @@ export const getSearchStructuredData = (
   results: SearchResultItem[],
   stripHtmlTags: (value: string, length: number) => string,
 ) => {
+  const listId = `${page.url}#results`
   const resourceType = getLegacySearchType(service)
-  const itemListElement = results.flatMap((result, index) => {
+  const items = results.flatMap((result, index) => {
+    const position = index + 1
     const listItem = {
       '@type': 'ListItem',
-      'position': index + 1,
+      '@id': `${listId}-${position}`,
+      position,
     }
 
     if (service === 'teacher') {
@@ -42,17 +45,26 @@ export const getSearchStructuredData = (
     }]
   })
 
-  if (!itemListElement.length) return null
+  if (!items.length) return null
 
   return {
     '@context': 'https://schema.org',
-    '@type': 'CollectionPage',
-    'url': page.url,
-    'name': page.title,
-    'description': page.description,
-    'mainEntity': {
-      '@type': 'ItemList',
-      itemListElement,
-    },
+    '@graph': [
+      {
+        '@type': 'CollectionPage',
+        '@id': `${page.url}#webpage`,
+        'url': page.url,
+        'name': page.title,
+        'description': page.description,
+        'mainEntity': { '@id': listId },
+      },
+      {
+        '@type': 'ItemList',
+        '@id': listId,
+        'name': page.title,
+        'itemListElement': items.map(item => ({ '@id': item['@id'] })),
+      },
+      ...items,
+    ],
   }
 }
