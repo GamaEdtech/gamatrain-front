@@ -96,6 +96,17 @@
           active-color="warning"
           aria-label="Your rating"
         />
+        <!-- The last comment sent wasn't posted (junk or abusive); the rating was. The text stays so it can be rewritten. -->
+        <v-alert
+          v-if="commentHint"
+          type="info"
+          variant="tonal"
+          density="compact"
+          closable
+          @click:close="commentHint = ''"
+        >
+          {{ commentHint }}
+        </v-alert>
         <v-textarea
           v-model="comment"
           label="What did you think? (optional)"
@@ -212,6 +223,7 @@ const page = ref(1)
 const loadingMore = ref(false)
 const rating = ref(0)
 const comment = ref('')
+const commentHint = ref('')
 
 // A review can be changed for 30 minutes after posting, then it stands (and can't be deleted). `now` ticks so the form
 // closes on its own when the window ends.
@@ -262,11 +274,16 @@ const loadMore = async () => {
 }
 
 const save = async () => {
-  if (await saveReview(props.examId, rating.value, comment.value)) {
-    $toast.success('Thanks for your review!')
-    await refresh()
-    emit('changed')
-  }
+  const sent = comment.value
+  const saved = await saveReview(props.examId, rating.value, sent)
+  if (!saved) return
+  commentHint.value = saved.commentRemovedReason ? (saved.commentHint || 'Your rating was saved, but your comment wasn\'t posted.') : ''
+  if (commentHint.value) $toast.info('Your rating was saved.')
+  else $toast.success('Thanks for your review!')
+  await refresh()
+  // Keep what they typed in the box so they can turn it into a real comment within the edit window.
+  if (commentHint.value) comment.value = sent
+  emit('changed')
 }
 
 // The review reminder email links to #reviews: once the page has settled (content above it may still be loading), bring

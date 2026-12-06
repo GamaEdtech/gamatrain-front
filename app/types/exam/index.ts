@@ -366,6 +366,10 @@ export interface ExamReviewDTO {
   date: string
   /** Only on the caller's own review: until when it can be changed (30 minutes after posting). */
   editableUntil?: string | null
+  /** Only in a save's answer: the comment sent wasn't posted (the rating was), `notReal` (junk) or `notAllowed` (abusive). */
+  commentRemovedReason?: 'notReal' | 'notAllowed' | null
+  /** Only with `commentRemovedReason`: a sentence to show its author. */
+  commentHint?: string | null
 }
 
 export interface ExamReviewsDTO {
