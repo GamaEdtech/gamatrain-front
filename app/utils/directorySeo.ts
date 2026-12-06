@@ -52,7 +52,7 @@ export function getDirectoryStructuredData(selection: DirectorySelection | null,
     'breadcrumb': {
       '@type': 'BreadcrumbList',
       'itemListElement': list([
-        { name: 'Past Papers', item: link('/search/paper') },
+        { name: 'Past Papers', item: link('/search/past-papers') },
         { name: selection.board.title.trim(), item: link(lists.board ?? `/search?type=paper&section=${selection.board.code}`) },
         { name: selection.grade.title.trim(), item: link(lists.grade ?? `/search?type=paper&section=${selection.board.code}&base=${selection.grade.id}`) },
         { name: selection.subject.title.trim(), item: url },
@@ -74,6 +74,3 @@ export function getDirectoryStructuredData(selection: DirectorySelection | null,
     }),
   }
 }
-
-// Keep API-supplied titles safe inside an HTML script element.
-export const serializeDirectoryStructuredData = (schema: object) => JSON.stringify(schema).replace(/</g, '\\u003c')

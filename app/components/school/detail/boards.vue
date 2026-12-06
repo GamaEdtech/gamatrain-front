@@ -139,7 +139,7 @@ const props = defineProps({
   },
 })
 
-// Each board's past paper list at its own URL (/search/paper/cambridge), worked out in the server's render.
+// Each board's past paper list at its own URL (/search/past-papers/cambridge), worked out in the server's render.
 const { links: boardLinks } = useSearchLinks(() => Object.fromEntries(props.schoolBoards.filter(board => board.code).map(board => [String(board.code), { type: 'paper', section: board.code }])))
 const boardSearchLink = board => boardLinks.value[String(board.code)]
 

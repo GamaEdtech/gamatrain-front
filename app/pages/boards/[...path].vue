@@ -164,7 +164,7 @@ const childrenTitle = computed(() => {
 const base = computed(() => `/boards/${landing.value!.board.slug}`)
 const breadcrumbs = computed(() => {
   const value = landing.value!
-  const items = [{ title: 'Boards', to: '/search/paper', disabled: false }, { title: value.board.name ?? '', to: base.value, disabled: !value.level }]
+  const items = [{ title: 'Boards', to: '/search/past-papers', disabled: false }, { title: value.board.name ?? '', to: base.value, disabled: !value.level }]
   if (value.level) items.push({ title: value.level.name ?? '', to: `${base.value}/${value.level.slug}`, disabled: !value.subject })
   if (value.subject) items.push({ title: value.subject.name ?? '', to: route.path, disabled: true })
   return items

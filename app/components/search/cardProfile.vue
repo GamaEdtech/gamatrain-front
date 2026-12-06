@@ -3,7 +3,7 @@
     class="w-100 card-search rounded-lg px-2 py-4 d-flex flex-wrap ga-3 align-center justify-start position-relative"
   >
     <Nuxt-link
-      :to="createLinkCard(information)"
+      :to="getSearchProfileLink(information.handle)"
       :prefetch="false"
     >
       <div class="w-100 h-100 ">
@@ -104,15 +104,13 @@
 </template>
 
 <script setup>
+import { getSearchProfileLink } from '@/utils/searchServices'
+
 defineProps({
   information: {
     type: Object,
   },
 })
-
-const createLinkCard = (information) => {
-  return `/profile/${information.handle}`
-}
 
 const getOnlineStatusText = useOnlineStatusText
 </script>

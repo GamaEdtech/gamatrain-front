@@ -229,7 +229,7 @@ const footerLinks = [
     subMenu: [
       {
         title: 'Paper',
-        link: '/search/paper',
+        link: '/search/past-papers',
       },
       {
         title: 'School Finder',
