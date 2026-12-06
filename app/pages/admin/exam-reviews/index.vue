@@ -22,7 +22,6 @@
         label="Comment"
         density="compact"
         hide-details
-        clearable
         rounded="pill"
         variant="outlined"
         class="filter-field"
@@ -178,7 +177,7 @@ interface ReviewRow {
 }
 
 const STATUSES = [{ title: 'Shown', value: 'Confirmed' }, { title: 'Hidden', value: 'Rejected' }, { title: 'All', value: null }]
-const COMMENT_FILTERS = [{ title: 'With comment', value: true }, { title: 'Rating only', value: false }]
+const COMMENT_FILTERS = [{ title: 'With comment', value: true }, { title: 'Rating only', value: false }, { title: 'All', value: null }]
 const statusName = (value: ReviewRow['status']) => (typeof value === 'string' ? value : value?.name ?? '')
 
 const { handleApiResponseError, handleApiCatchError } = useApiErrorHandler()
