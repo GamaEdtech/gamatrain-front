@@ -12,6 +12,9 @@ const edgeCache = seconds => ({
   headers: { 'Cloudflare-CDN-Cache-Control': `public, max-age=${seconds}, stale-while-revalidate=604800` },
 })
 const contentPage = edgeCache(86400)
+// School pages change rarely and the sitemaps list ~600K of them, so crawlers render them more than anything else;
+// a week at the edge lets repeat crawls hit the cache instead of a server render.
+const schoolPage = edgeCache(604800)
 const sitePage = edgeCache(14400)
 const listPage = edgeCache(7200)
 const notEdgeCached = { headers: { 'Cloudflare-CDN-Cache-Control': 'no-store' } }
@@ -267,7 +270,7 @@ export default defineNuxtConfig({
     '/payments/**': { ssr: false },
     // The 3D game reads `window` during setup, so it can only render in the browser.
     '/game/castle': { ssr: false },
-    '/school/**': contentPage,
+    '/school/**': schoolPage,
     '/paper/**': contentPage,
     '/test/**': contentPage,
     '/exam/**': contentPage,
