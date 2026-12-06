@@ -25,6 +25,8 @@ export interface DownloadFileTypeTotalsDTO {
   gemsPaid: number
 }
 
+export type DownloadReportPaymentSource = 'Points' | 'SubscriptionQuota' | 'Free' | 'Owned' | 'Unknown'
+
 export interface DownloadReportRowDTO {
   id: number
   paperId: number
@@ -36,6 +38,7 @@ export interface DownloadReportRowDTO {
   fileTypeName: string
   fileName: string
   paid: boolean
+  paymentSource?: DownloadReportPaymentSource
   gemsPaid: number
   downloadedAt: string
 }

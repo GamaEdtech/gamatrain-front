@@ -39,6 +39,15 @@
       >
         {{ formatDownloadReportRange(draftRange) }}
       </p>
+      <v-alert
+        v-if="rangeTooLong"
+        class="mx-4 mt-2"
+        type="error"
+        variant="tonal"
+        density="compact"
+      >
+        Choose a range of {{ maxDownloadReportDays }} days or fewer.
+      </v-alert>
       <v-card-actions>
         <v-spacer />
         <v-btn
@@ -50,7 +59,7 @@
         <v-btn
           color="primary"
           variant="flat"
-          :disabled="!draftRange"
+          :disabled="!draftRange || rangeTooLong"
           @click="apply"
         >
           Apply
@@ -63,7 +72,7 @@
 <script setup lang="ts">
 import { useDate } from 'vuetify'
 import type { DownloadReportRange } from '@/types/downloadReport'
-import { formatDownloadReportRange } from '@/utils/downloadReportDates'
+import { exceedsDownloadReportRange, formatDownloadReportRange, maxDownloadReportDays } from '@/utils/downloadReportDates'
 
 defineProps<{ max: string }>()
 const range = defineModel<DownloadReportRange>({ required: true })
@@ -91,8 +100,10 @@ const draftRange = computed<DownloadReportRange | null>(() => {
   }
 })
 
+const rangeTooLong = computed(() => draftRange.value !== null && exceedsDownloadReportRange(draftRange.value))
+
 const apply = () => {
-  if (!draftRange.value) return
+  if (!draftRange.value || rangeTooLong.value) return
   range.value = draftRange.value
   open.value = false
 }

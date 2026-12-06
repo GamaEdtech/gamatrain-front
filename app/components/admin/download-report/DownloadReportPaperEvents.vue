@@ -30,7 +30,7 @@
 
 <script setup lang="ts">
 import type { DataTableHeader } from '@/types'
-import type { DownloadReportPageSize, DownloadReportRowDTO, DownloadReportSelection } from '@/types/downloadReport'
+import type { DownloadReportPageSize, DownloadReportPaymentSource, DownloadReportRowDTO, DownloadReportSelection } from '@/types/downloadReport'
 import { useDownloadReport } from '@/composables/api/download-report/useDownloadReport.api'
 
 const props = defineProps<{ paperId: number, filters: DownloadReportSelection }>()
@@ -52,6 +52,14 @@ const { data: events, status, refresh } = useAsyncData(eventsKey,
 const number = new Intl.NumberFormat()
 const dateTime = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short', timeZone: 'UTC' })
 
+const paymentLabels: Record<DownloadReportPaymentSource, string> = {
+  Points: 'Gems',
+  SubscriptionQuota: 'Subscription allowance',
+  Free: 'Free',
+  Owned: 'Previously purchased',
+  Unknown: 'Unknown',
+}
+
 const headers: DataTableHeader<DownloadReportRowDTO>[] = [
   {
     title: 'Paper',
@@ -65,10 +73,10 @@ const headers: DataTableHeader<DownloadReportRowDTO>[] = [
   { title: 'File type', key: 'fileTypeName', sortable: false, align: 'start' },
   {
     title: 'Payment',
-    key: 'paid',
+    key: 'paymentSource',
     type: 'chip',
     sortable: false,
-    getText: item => item.paid ? 'Paid' : 'Free',
+    getText: item => item.paymentSource ? paymentLabels[item.paymentSource] : (item.paid ? 'Paid' : 'Unknown'),
     getChipColor: item => item.paid ? 'success' : 'grey700',
   },
   { title: 'Gems paid', key: 'gemsPaid', sortable: false, align: 'end', getText: item => number.format(item.gemsPaid) },
