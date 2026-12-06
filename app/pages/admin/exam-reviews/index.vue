@@ -99,13 +99,64 @@
         </v-card-actions>
       </v-card>
     </v-dialog>
+
+    <!-- Changing a comment (e.g. removing junk) needs the caller's authenticator code; the rating and status stay. -->
+    <v-dialog
+      v-model="showEdit"
+      max-width="520"
+    >
+      <v-card
+        rounded="xl"
+        class="pa-4"
+      >
+        <v-card-title class="text-h6">
+          Edit comment
+        </v-card-title>
+        <v-card-text>
+          <p class="text-body-2 text-grey600 mb-3">
+            {{ editing?.examTitle || `#${editing?.examId}` }} · {{ '★'.repeat(editing?.rating ?? 0) }}
+          </p>
+          <v-textarea
+            v-model="editText"
+            label="Comment"
+            variant="outlined"
+            rows="3"
+            auto-grow
+            counter="1000"
+            maxlength="1000"
+            hint="Leave empty to remove the comment (its points are taken back)."
+            persistent-hint
+          />
+          <admin-common-two-factor-code-field v-model="editCode" />
+        </v-card-text>
+        <v-card-actions>
+          <v-spacer />
+          <v-btn
+            variant="text"
+            @click="showEdit = false"
+          >
+            Cancel
+          </v-btn>
+          <v-btn
+            color="primary"
+            variant="flat"
+            :loading="saving"
+            :disabled="!/^\d{6}$/.test(editCode)"
+            @click="saveEdit"
+          >
+            {{ editText.trim() ? 'Save' : 'Remove comment' }}
+          </v-btn>
+        </v-card-actions>
+      </v-card>
+    </v-dialog>
   </div>
 </template>
 
 <script setup lang="ts">
 import type { ApiResult, DataTableHeader } from '@/types'
 
-// Exam reviews are public at once; staff hide a bad one here (and can show it again).
+// Exam reviews are public at once; staff hide a bad one here (and can show it again), or edit its comment with their
+// authenticator code.
 definePageMeta({
   layout: 'admin',
   middleware: ['auth', 'admin'],
@@ -161,9 +212,10 @@ const headers: DataTableHeader<ReviewRow>[] = [
     title: 'Action',
     key: 'Action',
     sortable: false,
-    width: '6vw',
+    width: '7vw',
     type: 'actions',
     actions: [
+      { icon: 'md:edit', tooltip: 'Edit comment', onClick: item => openEdit(item) },
       { icon: 'md:visibility_off', tooltip: 'Hide', show: item => statusName(item.status) !== 'Rejected', onClick: item => openHide(item) },
       { icon: 'md:visibility', tooltip: 'Show again', show: item => statusName(item.status) === 'Rejected', onClick: item => moderate(item.id, true) },
     ],
@@ -241,6 +293,43 @@ const openHide = (item: ReviewRow) => {
 
 const confirmHide = async () => {
   if (hiding.value && await moderate(hiding.value.id, false, note.value)) showHide.value = false
+}
+
+const showEdit = ref(false)
+const editing = ref<ReviewRow | null>(null)
+const editText = ref('')
+const editCode = ref('')
+const openEdit = (item: ReviewRow) => {
+  editing.value = item
+  editText.value = item.comment ?? ''
+  editCode.value = ''
+  showEdit.value = true
+}
+
+const saveEdit = async () => {
+  if (!editing.value) return
+  saving.value = true
+  try {
+    const response = await useApiService.put<ApiResult<boolean>>(`/api/v2/admin/exams/reviews/${editing.value.id}/comment`, {
+      comment: editText.value,
+      twoFactorCode: editCode.value,
+    })
+    if (response.succeeded) {
+      $toast.success(editText.value.trim() ? 'Comment saved.' : 'Comment removed.')
+      showEdit.value = false
+      await fetch()
+    }
+    else {
+      editCode.value = ''
+      handleApiResponseError(response)
+    }
+  }
+  catch (err: unknown) {
+    handleApiCatchError(err)
+  }
+  finally {
+    saving.value = false
+  }
 }
 
 onMounted(fetch)
