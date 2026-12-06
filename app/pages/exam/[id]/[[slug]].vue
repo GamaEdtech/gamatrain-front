@@ -19,20 +19,21 @@
 
         <v-row
           dense
-          class="facts flex-nowrap mt-5 mb-4"
+          class="facts mt-5 mb-4"
         >
           <v-col
-            v-for="fact in facts"
+            v-for="(fact, index) in facts"
             :key="fact.label"
-            class="exam-fact-col"
+            :cols="factColsXs(index)"
+            sm
           >
             <v-card
               rounded="lg"
               border
               elevation="0"
-              class="exam-fact px-1 px-sm-4 py-2 py-sm-3 h-100"
+              class="px-3 px-lg-4 py-2 py-sm-3 h-100"
             >
-              <p class="exam-fact-value font-weight-heavy text-brandNavy">
+              <p class="exam-fact-value text-subtitle-1 text-lg-h6 font-weight-heavy text-no-wrap text-brandNavy">
                 {{ fact.value }}
               </p>
               <div
@@ -287,10 +288,18 @@ const facts = computed(() => {
     { label: 'questions', value: Number(exam.tests_num) ? exam.tests_num : '' },
     { label: 'time limit', value: Number(exam.azmoon_time) ? `${exam.azmoon_time} min` : '' },
     { label: 'difficulty', value: difficultyLabels[level] ?? '', level: difficultyLabels[level] ? level : 0 },
-    { label: participants === 1 ? 'participant' : 'participants', value: participants ? formatExamCount(participants) : '' },
+    { label: participants === 1 ? 'student took it' : 'students took it', value: participants ? formatExamCount(participants) : '' },
     { label: views === 1 ? 'view' : 'views', value: views ? formatExamCount(views) : '' },
   ].filter(fact => fact.value)
 })
+
+// Phones: whole rows only (5 boxes = 3 + 2, 4 = 2 + 2), so no box gets narrower than a word; from sm up, one row.
+function factColsXs(index: number) {
+  const count = facts.value.length
+  const perRow = count === 4 ? 2 : Math.min(count, 3)
+  const lastRow = count % perRow || perRow
+  return 12 / (index >= count - lastRow ? lastRow : perRow)
+}
 
 const { buildSchema } = useSeoSchema()
 
@@ -352,21 +361,9 @@ useHead(() => ({
 .exam-details {
   max-width: 1232px;
 }
-.exam-fact-col {
-  min-width: 0;
-}
-.exam-fact {
-  overflow-wrap: anywhere;
-}
+/* Vuetify's text-* classes set Roboto; the page's numbers are Inter. */
 .exam-fact-value {
-  font-family: Inter, sans-serif;
-  font-size: 1.25rem;
-  line-height: normal;
-}
-@media #{map.get(vuetify.$display-breakpoints, 'xs')} {
-  .exam-fact-value {
-    font-size: 0.875rem;
-  }
+  font-family: Inter, sans-serif !important;
 }
 .level-bars span {
   flex: 1;
