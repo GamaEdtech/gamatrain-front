@@ -10,7 +10,7 @@
         </p>
       </div>
 
-      <div class="d-flex ga-2 flex-shrink-0">
+      <div class="d-flex flex-shrink-0">
         <v-sheet
           width="80"
           color="grey100"
@@ -24,38 +24,24 @@
             Resources
           </div>
         </v-sheet>
-        <v-sheet
-          width="80"
-          color="grey100"
-          rounded="lg"
-          class="border-sm border-opacity-100 border-grey200 px-3 py-2 text-center"
-        >
-          <div class="text-h6 font-weight-bold text-grey900">
-            {{ availableCategoryCount }}
-          </div>
-          <div class="text-caption text-grey500">
-            Categories
-          </div>
-        </v-sheet>
       </div>
     </div>
 
-    <v-btn-toggle
+    <v-chip-group
       v-model="selectedType"
       mandatory
+      column
       color="grey900"
       base-color="transparent"
       variant="flat"
-      rounded="lg"
-      class="filter-toggle d-flex align-center w-100 ga-1 bg-grey100 overflow-x-auto mb-5 text-grey700"
+      class="filter-chip-group w-100 bg-grey100 rounded-lg pa-1 mb-5 text-grey700"
     >
-      <v-btn
-        v-for="filter in filters"
+      <v-chip
+        v-for="filter in visibleFilters"
         :key="filter.value"
         :value="filter.value"
         rounded="lg"
-        height="38"
-        class="flex-shrink-0 px-3"
+        class="px-3"
       >
         <v-icon
           v-if="filter.icon"
@@ -70,16 +56,13 @@
           aria-hidden="true"
         />
         <span class="text-caption font-weight-medium">{{ filter.label }}</span>
-        <v-chip
-          color="grey100"
-          variant="flat"
-          size="x-small"
-          class="filter-count text-grey500 ml-2 font-weight-medium"
+        <span
+          class="filter-count bg-grey50 text-grey500 rounded-pill text-caption font-weight-medium ml-2 px-2"
         >
           {{ formatNumber(countByType(filter.value)) }}
-        </v-chip>
-      </v-btn>
-    </v-btn-toggle>
+        </span>
+      </v-chip>
+    </v-chip-group>
 
     <v-slide-group
       v-if="visibleContent.length"
@@ -119,7 +102,7 @@
         >
           <v-card
             :to="item.to"
-            height="320"
+            height="300"
             hover
             rounded="lg"
             class="d-flex flex-column border-sm border-opacity-100 border-grey200 overflow-hidden"
@@ -127,26 +110,39 @@
             <v-sheet
               height="124"
               class="d-flex align-center justify-center position-relative overflow-hidden flex-shrink-0"
-              :class="typeDetails[item.type].activeColorClass"
+              :class="item.imageUri
+                ? 'border-b-sm border-opacity-100 border-grey200'
+                : typeDetails[item.type].activeColorClass"
             >
-              <div class="content-card__pattern position-absolute rounded-circle" />
-              <v-avatar
-                rounded="lg"
-                size="54"
-                class="position-relative elevation-4"
-                :class="typeDetails[item.type].colorClass"
-              >
-                <span
-                  class="text-h4 text-white"
-                  :class="typeDetails[item.type].iconName"
-                  aria-hidden="true"
-                />
-              </v-avatar>
+              <v-img
+                v-if="item.imageUri"
+                :src="item.imageUri"
+                :alt="item.title"
+                cover
+                width="100%"
+                height="124"
+                class="bg-white"
+              />
+              <template v-else>
+                <div class="content-card__pattern position-absolute rounded-circle" />
+                <v-avatar
+                  rounded="lg"
+                  size="54"
+                  class="position-relative elevation-4"
+                  :class="typeDetails[item.type].colorClass"
+                >
+                  <span
+                    class="text-h4 text-white"
+                    :class="typeDetails[item.type].iconName"
+                    aria-hidden="true"
+                  />
+                </v-avatar>
+              </template>
               <v-chip
                 color="surface"
                 variant="flat"
                 size="small"
-                class="position-absolute top-0 left-0 ma-3"
+                class="position-absolute top-0 left-0 ma-3 border-sm border-opacity-100 border-grey200 bg-grey100"
               >
                 <v-icon
                   v-if="item.premium"
@@ -177,7 +173,7 @@
                   />
                   {{ item.metric }}
                 </span>
-                <span class="text-caption text-grey400">{{ item.date }}</span>
+                <span class="text-caption text-grey600">{{ item.date }}</span>
               </div>
             </div>
           </v-card>
@@ -233,6 +229,7 @@ import type {
   PublicProfilePostDTO,
 } from '@/types'
 import { GENERAL_SEARCH_CATEGORIES } from '@/constants/search'
+import { contentPath } from '@/utils/contentPath'
 
 type ContentType = 'paper' | 'exam' | 'post'
 type ContentFilter = 'all' | ContentType
@@ -247,6 +244,7 @@ interface PublishedContentItem {
   date: string
   publishedAt: number
   to: string
+  imageUri: string | null
   premium?: boolean
 }
 
@@ -296,9 +294,6 @@ const typeDetails: Record<ContentType, { label: string, pluralLabel: string, ico
   },
 }
 
-const contentRoute = (type: ContentType, id: number, slug: string | null) =>
-  `/${type}/${id}${slug ? `/${encodeURIComponent(slug)}` : ''}`
-
 const mapPaper = (item: PublicProfilePastPaperDTO): PublishedContentItem => ({
   id: item.id,
   type: 'paper',
@@ -308,7 +303,8 @@ const mapPaper = (item: PublicProfilePastPaperDTO): PublishedContentItem => ({
   metricIcon: 'md:download',
   date: formatLocal(item.creationDate, 'MMM D, YYYY'),
   publishedAt: new Date(item.creationDate).getTime(),
-  to: contentRoute('paper', item.id, item.slug),
+  to: contentPath('paper', item.id, item.slug),
+  imageUri: item.thumbnailUri,
 })
 
 const mapExam = (item: PublicProfileExamDTO): PublishedContentItem => ({
@@ -320,7 +316,8 @@ const mapExam = (item: PublicProfileExamDTO): PublishedContentItem => ({
   metricIcon: 'md:person_check',
   date: formatLocal(item.creationDate, 'MMM D, YYYY'),
   publishedAt: new Date(item.creationDate).getTime(),
-  to: contentRoute('exam', item.id, item.slug),
+  to: contentPath('exam', item.id, item.slug),
+  imageUri: item.thumbnailUri,
 })
 
 const mapPost = (item: PublicProfilePostDTO): PublishedContentItem => ({
@@ -332,7 +329,8 @@ const mapPost = (item: PublicProfilePostDTO): PublishedContentItem => ({
   metricIcon: 'md:visibility',
   date: formatLocal(item.publishDate, 'MMM D, YYYY'),
   publishedAt: new Date(item.publishDate).getTime(),
-  to: contentRoute('post', item.id, item.slug),
+  to: contentPath('post', item.id, item.slug),
+  imageUri: item.imageUri,
   premium: item.visibilityType === 'Premium',
 })
 
@@ -362,11 +360,9 @@ const countByType = (type: ContentFilter) => {
   return counts[type]
 }
 
-const availableCategoryCount = computed(() => [
-  props.data.pastPaperCount,
-  props.data.examCount,
-  props.data.postCount,
-].filter(Boolean).length)
+const visibleFilters = computed(() => filters.filter(filter =>
+  filter.value === 'all' || countByType(filter.value) > 0,
+))
 
 const hasMoreContent = computed(() => selectedType.value !== 'all'
   && countByType(selectedType.value) > visibleContent.value.length)
@@ -377,24 +373,6 @@ const selectedTypeLabel = computed(() => selectedType.value === 'all'
 </script>
 
 <style scoped>
-.filter-toggle {
-  scrollbar-width: thin;
-  scrollbar-color: rgb(var(--v-theme-grey300)) transparent;
-}
-
-.filter-toggle::-webkit-scrollbar {
-  height: 4px;
-}
-
-.filter-toggle::-webkit-scrollbar-track {
-  background: transparent;
-}
-
-.filter-toggle::-webkit-scrollbar-thumb {
-  background: rgb(var(--v-theme-grey300));
-  border-radius: 999px;
-}
-
 .content-card__pattern {
   width: 180px;
   height: 180px;
@@ -403,13 +381,9 @@ const selectedTypeLabel = computed(() => selectedType.value === 'all'
   border: 24px solid rgba(var(--v-theme-grey700),0.2);
 }
 
-.filter-toggle :deep(.v-btn--active .filter-count) {
+.filter-chip-group :deep(.v-chip--selected .filter-count) {
   color: rgb(var(--v-theme-grey900)) !important;
   background-color: rgb(var(--v-theme-primary)) !important;
-}
-
-.filter-toggle :deep(.v-btn--active .v-icon) {
-  color: rgb(var(--v-theme-grey100)) !important;
 }
 
 .line-clamp-2 {
