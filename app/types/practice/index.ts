@@ -58,6 +58,16 @@ export interface PracticeQuestionDTO {
   isBoss: boolean
   isReview: boolean
   syllabusTitle: string | null
+  /** The question told as a mission; null plays it as answer blocks (or a boss card). */
+  scenario: PracticeScenarioDTO | null
+}
+
+/** A mission: the robot carries one of four items (the options) to a target. Codes match practiceMission.ts. */
+export interface PracticeScenarioDTO {
+  mission: string
+  target: string
+  item: string
+  success: string | null
 }
 
 export interface PracticeRoundDTO { roundId: number, questions: PracticeQuestionDTO[] }

@@ -123,6 +123,32 @@
         </button>
       </transition-group>
 
+      <!-- A mission: the four options are items on the ground (drawn on the canvas); a tag over each names its option. -->
+      <div
+        v-if="missionOn && ['question', 'answering', 'explain'].includes(phase)"
+        class="pstage__items"
+      >
+        <button
+          v-for="(option, index) in question!.options"
+          :key="`${question!.id}-i${option.number}`"
+          type="button"
+          class="pitem"
+          :class="[`pitem--${blockState[index] ?? 'idle'}`, { 'pitem--taken': carried === index, 'pitem--dim': dimmed(index) }]"
+          :style="itemStyle(index)"
+          :disabled="phase !== 'question'"
+          :aria-label="`Answer ${LETTERS[index]}`"
+          @click="answer(index)"
+        >
+          <span class="pitem__tag">
+            <b>{{ LETTERS[index] }}</b>
+            <span
+              v-if="!compact"
+              v-html="option.text"
+            />
+          </span>
+        </button>
+      </div>
+
       <!-- Feedback over the scene -->
       <transition name="pstage-word">
         <div
@@ -168,7 +194,9 @@
             {{ round.questions[0]?.syllabusTitle ?? 'Practice' }}
           </div>
           <div class="pstage__intro-sub">
-            {{ round.questions.length }} questions · {{ bossCount ? `${bossCount} boss${bossCount > 1 ? 'es' : ''}` : 'no bosses' }}
+            {{ round.questions.length }} questions<template v-if="missionCount">
+              · {{ missionCount }} mission{{ missionCount > 1 ? 's' : '' }}
+            </template> · {{ bossCount ? `${bossCount} boss${bossCount > 1 ? 'es' : ''}` : 'no bosses' }}
           </div>
         </div>
       </transition>
@@ -201,7 +229,25 @@
             ref="questionCard"
             class="pcard pcard--top"
           >
+            <div
+              v-if="missionOn"
+              class="pmission"
+            >
+              <div class="pmission__kicker">
+                <v-icon size="15">
+                  md:rocket_launch
+                </v-icon>
+                Mission
+              </div>
+              <div class="pmission__text">
+                {{ question.scenario!.mission }}
+              </div>
+              <div class="pmission__hint">
+                {{ missionHint(question.scenario!.item) }}
+              </div>
+            </div>
             <practice-question-text
+              :class="{ pmission__question: missionOn }"
               :question="question"
               :index="questionIndex"
               :total="round.questions.length"
@@ -261,8 +307,26 @@
         @zoom="zoomSrc = $event"
       />
       <template v-else>
+        <div
+          v-if="missionOn"
+          class="pmission"
+        >
+          <div class="pmission__kicker">
+            <v-icon size="15">
+              md:rocket_launch
+            </v-icon>
+            Mission
+          </div>
+          <div class="pmission__text">
+            {{ question.scenario!.mission }}
+          </div>
+          <div class="pmission__hint">
+            {{ missionHint(question.scenario!.item) }}
+          </div>
+        </div>
         <practice-question-text
           :key="question.id"
+          :class="{ pmission__question: missionOn }"
           :question="question"
           :index="questionIndex"
           :total="round.questions.length"
@@ -303,6 +367,8 @@
 
 <script setup lang="ts">
 import type { PracticeAnswerResultDTO, PracticeRoundDTO, PracticeTodayDTO } from '@/types'
+import type { TargetState } from '~/utils/practiceMission'
+import { drawItem, drawTarget, MISSION_ITEM_COLORS, MISSION_ITEM_X, MISSION_TARGET_X, missionHint, targetCenterY } from '~/utils/practiceMission'
 import { useDisplay } from 'vuetify'
 
 // One round of the practice game. A robot travels through a themed world: on each question it jumps into an answer
@@ -413,9 +479,13 @@ const word = ref<{ id: number, text: string, sub?: string, kind: 'right' | 'wron
 const comboBanner = ref(0)
 const celebration = ref<{ icon: string, color: string, title: string, text: string } | null>(null)
 const bossCount = computed(() => props.round.questions.filter(q => q.isBoss).length)
+// A question with a scenario plays as a mission; a boss never does (the server sends none for one either).
+const missionOn = computed(() => !!question.value?.scenario && !question.value.isBoss)
+const missionCount = computed(() => props.round.questions.filter(q => q.scenario && !q.isBoss).length)
+const carried = ref(-1)
 const blockOptions = computed(() => {
   const q = question.value
-  return q && !q.isBoss && ['question', 'answering', 'explain'].includes(phase.value) ? q.options : []
+  return q && !q.isBoss && !missionOn.value && ['question', 'answering', 'explain'].includes(phase.value) ? q.options : []
 })
 const isLast = computed(() => questionIndex.value === props.round.questions.length - 1)
 const goalPercent = computed(() => Math.min(100, Math.round((today.value.seconds / Math.max(1, today.value.goalSeconds)) * 100)))
@@ -447,6 +517,7 @@ const scene = {
   boss: null as Boss | null,
   beam: null as Beam | null,
   combo: 0,
+  target: { state: 'waiting' as TargetState, since: 0 },
   spin: 0, // a victory flip, in turns
   wobble: 0, // a dizzy shake after a wrong answer
 }
@@ -478,6 +549,18 @@ function blockStyle(index: number) {
     'width': `${(BLOCK_W / W) * 100}%`,
     'height': `${(BLOCK_H / H) * 100}%`,
     '--d': `${index * 80}ms`,
+  }
+}
+
+function itemStyle(index: number) {
+  const x = MISSION_ITEM_X[index] ?? 0
+  return {
+    'left': `${((x - 60) / W) * 100}%`,
+    'top': `${((GROUND - 132) / H) * 100}%`,
+    'width': `${(120 / W) * 100}%`,
+    'height': `${(134 / H) * 100}%`,
+    '--c': MISSION_ITEM_COLORS[index],
+    '--d': `${index * 90}ms`,
   }
 }
 
@@ -688,6 +771,8 @@ async function showQuestion() {
   result.value = null
   hitIndex.value = -1
   scene.happy = 0
+  carried.value = -1
+  scene.target = { state: 'waiting', since: now() }
   blockState.value = (question.value?.options ?? []).map(() => 'idle')
   if (question.value?.isBoss) {
     // The boss drops in before its card opens.
@@ -722,6 +807,14 @@ async function answer(index: number) {
     scene.beam = { x0: scene.robotX + ROBOT_SIZE, y0: scene.robotY + ROBOT_SIZE - 40, x1: BOSS_X + 20, y1: GROUND - BOSS_H / 2, since: now(), ok: null }
     props.audio?.play('zap')
     await wait(380)
+  }
+  else if (missionOn.value) {
+    // Walk to the item, pick it up, carry it to the target.
+    await walkTo(MISSION_ITEM_X[index]! - ROBOT_SIZE / 2)
+    carried.value = index
+    scene.squash = 0.25
+    props.audio?.play('pop')
+    await walkTo(MISSION_TARGET_X - 100 - ROBOT_SIZE / 2)
   }
   else {
     await walkTo(blockX(index) + BLOCK_W / 2 - ROBOT_SIZE / 2)
@@ -776,12 +869,23 @@ async function answer(index: number) {
       boss.state = 'gone'
       scene.beam = null
     }
+    else if (missionOn.value && q.scenario) {
+      carried.value = -1
+      scene.target = { state: 'fixed', since: now() }
+      scene.flash = 0.35
+      const cy = targetCenterY(q.scenario.target, GROUND)
+      burst(MISSION_TARGET_X, cy, [MISSION_ITEM_COLORS[index]!, '#ffffff', '#ffe082'], 60, 7, 0.12, 6)
+      burst(MISSION_TARGET_X, cy, ['#69f0ae', '#ffffff'], 24, 4, -0.02, 4)
+      props.audio?.play('complete')
+      void cheer()
+    }
     else {
       burst(blockX(index) + BLOCK_W / 2, BLOCK_Y + BLOCK_H / 2, ['#ffca28', '#ffe082', '#ffffff', '#69f0ae'], 34, 6, 0.22, 6)
       void cheer()
     }
     props.audio?.play('coin')
-    showWord(RIGHT_WORDS[Math.floor(Math.random() * RIGHT_WORDS.length)]!, 'right', `+${r.xp} XP`)
+    const praise = RIGHT_WORDS[Math.floor(Math.random() * RIGHT_WORDS.length)]!
+    showWord(missionOn.value && q.scenario?.success ? 'Mission complete!' : praise, 'right', missionOn.value && q.scenario?.success ? `${q.scenario.success} · +${r.xp} XP` : `+${r.xp} XP`, missionOn.value ? 1900 : 1100)
     if ([3, 5, 7, 10].includes(r.combo)) {
       comboBanner.value = r.combo
       props.audio?.play('combo')
@@ -800,6 +904,12 @@ async function answer(index: number) {
         scene.beam.ok = false
       boss.state = 'laugh'
       boss.since = now()
+    }
+    else if (missionOn.value && q.scenario) {
+      // It doesn't fit: the target sputters and the item goes back to its place.
+      scene.target = { state: 'failed', since: now() }
+      carried.value = -1
+      burst(MISSION_TARGET_X, targetCenterY(q.scenario.target, GROUND), ['#9e9e9e', '#616161', '#ff5252'], 30, 4, -0.03, 7)
     }
     showWord('Almost!', 'wrong', 'Here\'s the idea', 900)
     await wait(350)
@@ -830,7 +940,8 @@ async function answer(index: number) {
     return
   }
 
-  await wait(q.isBoss ? 900 : 700)
+  // A mission holds a moment longer, so the fixed target can be seen.
+  await wait(q.isBoss ? 900 : missionOn.value ? 1700 : 700)
   await next()
 }
 
@@ -955,6 +1066,27 @@ function drawRobot(c: CanvasRenderingContext2D, t: number) {
   c.drawImage(mascot, sourceX, 0, MASCOT_FRAME, MASCOT_FRAME, sx, sy, w, h)
   c.restore()
   c.imageSmoothingEnabled = false
+}
+
+const MISSION_PHASES = new Set<Phase>(['question', 'answering', 'explain'])
+
+function drawMission(c: CanvasRenderingContext2D, t: number) {
+  const q = question.value
+  if (!q?.scenario || !missionOn.value || !MISSION_PHASES.has(phase.value))
+    return
+  drawTarget(c, q.scenario.target, scene.target.state, MISSION_TARGET_X, GROUND, t, t - scene.target.since)
+  for (let i = 0; i < q.options.length; i++) {
+    if (i !== carried.value)
+      drawItem(c, q.scenario.item, MISSION_ITEM_X[i]!, GROUND, i, t, blockState.value[i] === 'right')
+  }
+}
+
+/** The item the robot carries, held over its head. */
+function drawCarried(c: CanvasRenderingContext2D, t: number) {
+  const item = question.value?.scenario?.item
+  if (!item || carried.value < 0)
+    return
+  drawItem(c, item, scene.robotX + ROBOT_SIZE / 2, scene.robotY + ROBOT_SIZE - 72, carried.value, t, true)
 }
 
 function drawBoss(c: CanvasRenderingContext2D, t: number) {
@@ -1093,7 +1225,9 @@ function frame(time: number) {
   if (scene.hasGap)
     drawGap(c, t)
   drawBoss(c, t)
+  drawMission(c, t)
   drawRobot(c, t)
+  drawCarried(c, t)
   drawBeam(c, t)
   drawParticles(c)
   drawWorldFront(c, props.theme, t, scene.cam, reducedMotion ? 0.3 : density)
@@ -1321,6 +1455,81 @@ onBeforeUnmount(() => {
 .pblock-leave-active { animation: none !important; transition: opacity 0.3s, scale 0.3s; }
 .pblock-leave-to { opacity: 0; scale: 0.6; }
 
+/* ---- mission items: a tag over each item drawn on the canvas ---- */
+.pstage__items { position: absolute; inset: 0; z-index: 1; pointer-events: none; }
+.pitem {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  pointer-events: auto;
+}
+.pitem:disabled { cursor: default; }
+.pitem:focus-visible { outline: 3px solid #fff; outline-offset: 2px; border-radius: 12px; }
+.pitem__tag {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  max-width: 112%;
+  padding: 4px 9px;
+  border-radius: 10px;
+  background: #fff;
+  color: #1d2333;
+  font-weight: 800;
+  font-size: clamp(0.6rem, 1.15vw, 0.86rem);
+  line-height: 1.15;
+  text-align: left;
+  box-shadow: 0 4px 0 rgba(0, 0, 0, 0.2), 0 8px 16px rgba(0, 0, 0, 0.25);
+  border-bottom: 4px solid var(--c);
+  animation: pblock-in 0.5s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+  animation-delay: var(--d);
+  transition: translate 0.15s, background 0.2s, color 0.2s, opacity 0.2s;
+}
+.pitem__tag b {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 6px;
+  background: var(--c);
+  color: #fff;
+  font-size: 0.72rem;
+}
+.pitem__tag > span {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.pitem__tag :deep(p) { margin: 0; }
+.pitem:hover:not(:disabled) .pitem__tag { translate: 0 -5px; }
+.pitem--right .pitem__tag { background: #22b573; color: #fff; box-shadow: 0 0 22px rgba(46, 230, 160, 0.9); }
+.pitem--wrong .pitem__tag { background: #e0413f; color: #fff; animation: pblock-shake 0.45s ease-in-out both; }
+.pitem--taken .pitem__tag { opacity: 0.35; }
+.pitem--dim { opacity: 0.55; }
+
+.pmission { margin-bottom: 6px; }
+.pcard--top:has(.pmission) { max-height: 36%; }
+.pmission__kicker {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  color: #ffd54f;
+  font-size: 0.72rem;
+  font-weight: 900;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+}
+.pmission__text { font-size: clamp(0.95rem, 1.6vw, 1.2rem); font-weight: 800; line-height: 1.3; }
+.pmission__hint { font-size: 0.78rem; opacity: 0.75; margin-top: 2px; }
+.pmission__question { opacity: 0.8; font-size: 0.85em; border-top: 1px solid rgba(255, 255, 255, 0.15); padding-top: 4px; }
+.pmission__question :deep(.text-subtitle-1) { font-size: 0.85rem !important; }
+
 /* ---- cards ---- */
 .pcard {
   position: absolute;
@@ -1394,6 +1603,10 @@ onBeforeUnmount(() => {
 .pstage__word--wrong .pstage__word-main { color: #ffb4a8; }
 .pstage__word--boss .pstage__word-main { color: #ff80ab; letter-spacing: 0.12em; }
 .pstage__word-sub { font-weight: 800; color: #fff; text-shadow: 0 2px 4px rgba(0, 0, 0, 0.5); }
+.pstage__word { width: max-content; max-width: 90%; }
+.pstage--compact .pstage__word { top: 22%; }
+.pstage--compact .pstage__word-main { font-size: 1.35rem; white-space: nowrap; -webkit-text-stroke-width: 1px; }
+.pstage--compact .pstage__word-sub { font-size: 0.72rem; }
 .pstage-word-enter-active { animation: pstage-word-in 0.45s cubic-bezier(0.34, 1.56, 0.64, 1) both; }
 .pstage-word-leave-active { transition: opacity 0.3s; }
 .pstage-word-leave-to { opacity: 0; }
