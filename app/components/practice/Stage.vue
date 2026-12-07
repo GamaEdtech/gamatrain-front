@@ -349,7 +349,16 @@
           :total="round.questions.length"
           @zoom="zoomSrc = $event"
         />
+        <practice-mission-choices
+          v-if="missionOn"
+          :options="question.options"
+          :item="question.scenario!.item"
+          :states="blockState"
+          :disabled="phase !== 'question'"
+          @pick="answer"
+        />
         <practice-choice-grid
+          v-else
           :options="question.options"
           :states="blockState"
           :disabled="phase !== 'question'"
