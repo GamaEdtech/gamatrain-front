@@ -106,6 +106,7 @@ export interface SearchCardItem extends SearchMetadataFields {
   description?: string | null
   summary?: string | null
   lesson_pic?: string | null
+  thumb_pic?: string | null
   avatar?: string | null
   first_name?: string | null
   last_name?: string | null

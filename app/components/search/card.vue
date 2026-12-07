@@ -11,18 +11,28 @@
   >
     <div class="cover-wrap h-100 flex-shrink-0 bg-softGold">
       <v-img
-        v-if="information.lesson_pic"
+        v-if="coverImage && (!isFileResult || coverImage !== failedPreview)"
+        :key="coverImage"
         :alt="information.title ?? undefined"
-        :src="information.lesson_pic"
-        cover
+        :src="coverImage"
+        :cover="!isFileResult"
         class="h-100 bg-white"
+        @error="failedPreview = coverImage"
       />
       <div
         v-else
         class="h-100 d-flex align-center justify-center flex-column text-center pa-3 bg-surfaceTertiary text-grey600 font-weight-bold"
       >
-        <span>{{ fallbackSubject.name }}</span>
-        <span v-if="fallbackSubject.code">{{ fallbackSubject.code }}</span>
+        <v-icon
+          v-if="isFileResult"
+          icon="md:description_outlined"
+          size="32"
+          aria-hidden="true"
+        />
+        <template v-else>
+          <span>{{ fallbackSubject.name }}</span>
+          <span v-if="fallbackSubject.code">{{ fallbackSubject.code }}</span>
+        </template>
       </div>
     </div>
 
@@ -198,6 +208,11 @@ const { $stripHtmlTags } = useNuxtApp()
 
 const legacyType = computed(() => getLegacySearchType(searchQuery.value.type))
 
+// Past papers and study materials share the same search result type.
+const isFileResult = computed(() => legacyType.value === 'test')
+const coverImage = computed(() => isFileResult.value ? props.information.thumb_pic : props.information.lesson_pic)
+const failedPreview = ref<string | null>()
+
 const publisherName = computed(() => {
   const name = [props.information.first_name, props.information.last_name]
     .filter(Boolean)
@@ -278,7 +293,7 @@ const createLinkCard = (information: SearchCardItem) =>
 @use 'sass:map';
 @use 'vuetify/settings' as vuetify;
 
-/* Cover keeps the book-cover proportions; narrower on phones so the text isn't crowded */
+/* The image column keeps the card proportions and leaves more room for text on phones. */
 .cover-wrap {
   aspect-ratio: 63 / 74;
 }
