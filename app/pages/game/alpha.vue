@@ -72,13 +72,18 @@
       @home="goHome"
     />
 
-    <practice-themes-dialog
+    <!-- Dialogs load on first open, so the page's first paint doesn't wait for them. -->
+    <lazy-practice-themes-dialog
+      v-if="seen.themes"
       v-model="themesOpen"
       @equipped="onEquipped"
     />
-    <practice-leaderboard-dialog v-model="leaderboardOpen" />
-    <practice-settings-dialog
-      v-if="profile"
+    <lazy-practice-leaderboard-dialog
+      v-if="seen.leaderboard"
+      v-model="leaderboardOpen"
+    />
+    <lazy-practice-settings-dialog
+      v-if="profile && seen.settings"
       v-model="settingsOpen"
       :profile="profile"
       @saved="profile = $event"
@@ -296,7 +301,17 @@ onMounted(() => {
   loadLeaderboardHint()
 })
 
-onBeforeUnmount(() => audio?.dispose())
+const seen = reactive({ themes: false, leaderboard: false, settings: false })
+watchEffect(() => {
+  seen.themes ||= themesOpen.value
+  seen.leaderboard ||= leaderboardOpen.value
+  seen.settings ||= settingsOpen.value
+})
+
+onBeforeUnmount(() => {
+  audio?.dispose()
+  releaseWorlds()
+})
 </script>
 
 <style scoped>

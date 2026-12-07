@@ -1,6 +1,31 @@
 <template>
   <div class="practice-question">
     <div class="d-flex align-center flex-wrap ga-2 mb-1">
+      <div
+        v-if="total"
+        class="practice-question__count"
+      >
+        <svg
+          viewBox="0 0 36 36"
+          class="practice-question__ring"
+          aria-hidden="true"
+        >
+          <circle
+            cx="18"
+            cy="18"
+            r="15"
+            class="practice-question__ring-bg"
+          />
+          <circle
+            :key="question.id"
+            cx="18"
+            cy="18"
+            r="15"
+            class="practice-question__ring-fg"
+          />
+        </svg>
+        <span>Question {{ (index ?? 0) + 1 }} / {{ total }}</span>
+      </div>
       <v-chip
         v-if="question.isBoss"
         color="amber"
@@ -61,7 +86,8 @@
 <script setup lang="ts">
 import type { PracticeQuestionDTO } from '@/types'
 
-defineProps<{ question: PracticeQuestionDTO }>()
+// The ring drains over 10 seconds: the window for the speed bonus.
+defineProps<{ question: PracticeQuestionDTO, index?: number, total?: number }>()
 const emit = defineEmits<{ zoom: [src: string] }>()
 </script>
 
@@ -80,6 +106,33 @@ const emit = defineEmits<{ zoom: [src: string] }>()
   max-width: 100%;
   border-radius: 8px;
   background: #fff;
+}
+.practice-question__count {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  opacity: 0.9;
+}
+.practice-question__ring { width: 20px; height: 20px; rotate: -90deg; }
+.practice-question__ring-bg { fill: none; stroke: rgba(255, 255, 255, 0.2); stroke-width: 5; }
+.practice-question__ring-fg {
+  fill: none;
+  stroke: #ffd54f;
+  stroke-width: 5;
+  stroke-linecap: round;
+  stroke-dasharray: 94.25;
+  animation: practice-ring 10s linear forwards;
+}
+@keyframes practice-ring {
+  from { stroke-dashoffset: 0; }
+  to { stroke-dashoffset: 94.25; stroke: rgba(255, 255, 255, 0.35); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .practice-question__ring { display: none; }
 }
 .practice-question__zoom { position: absolute; right: 6px; bottom: 6px; color: #333; }
 </style>

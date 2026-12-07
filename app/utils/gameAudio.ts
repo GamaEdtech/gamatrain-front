@@ -2,7 +2,7 @@
 // Web Audio API, so there are no sound files to download. Browsers only allow audio after a click/tap, so call
 // `unlock()` from one (e.g. the Start button).
 
-export type SoundEffect = 'jump' | 'coin' | 'wrong' | 'plank' | 'complete' | 'boss' | 'gameover'
+export type SoundEffect = 'jump' | 'coin' | 'wrong' | 'plank' | 'complete' | 'boss' | 'gameover' | 'whoosh' | 'zap' | 'explode' | 'combo' | 'pop' | 'go' | 'land'
 
 /** A level's musical feel: scale (semitones above the root), tempo, voice and an optional extra texture. */
 export interface MusicTheme {
@@ -56,6 +56,33 @@ export class GameAudio {
       this.master.gain.setTargetAtTime(muted ? 0 : 0.6, this.ctx.currentTime, 0.02)
   }
 
+  private noiseBuffer: AudioBuffer | null = null
+
+  /** A burst of filtered noise, its filter sweeping from `from` to `to` Hz: whooshes, thuds, explosions. */
+  private noise(start: number, length: number, volume: number, from: number, to: number) {
+    if (!this.ctx || !this.master)
+      return
+    if (!this.noiseBuffer) {
+      // One second of white noise, made once and reused.
+      this.noiseBuffer = this.ctx.createBuffer(1, this.ctx.sampleRate, this.ctx.sampleRate)
+      const data = this.noiseBuffer.getChannelData(0)
+      for (let i = 0; i < data.length; i++)
+        data[i] = Math.random() * 2 - 1
+    }
+    const source = this.ctx.createBufferSource()
+    source.buffer = this.noiseBuffer
+    const filter = this.ctx.createBiquadFilter()
+    filter.type = 'bandpass'
+    filter.frequency.setValueAtTime(from, start)
+    filter.frequency.exponentialRampToValueAtTime(to, start + length)
+    const gain = this.ctx.createGain()
+    gain.gain.setValueAtTime(volume, start)
+    gain.gain.exponentialRampToValueAtTime(0.0001, start + length)
+    source.connect(filter).connect(gain).connect(this.master)
+    source.start(start)
+    source.stop(start + length + 0.02)
+  }
+
   /** One note with a quick attack and decay. */
   private tone(freq: number, start: number, length: number, wave: OscillatorType, volume: number, slideTo?: number) {
     if (!this.ctx || !this.master)
@@ -102,6 +129,31 @@ export class GameAudio {
         break
       case 'gameover':
         [392, 330, 262, 196].forEach((f, i) => this.tone(f, t + i * 0.18, 0.3, 'triangle', 0.14))
+        break
+      case 'whoosh':
+        this.noise(t, 0.35, 0.08, 400, 2400)
+        break
+      case 'zap':
+        this.tone(1800, t, 0.25, 'sawtooth', 0.08, 120)
+        this.tone(900, t + 0.03, 0.22, 'square', 0.05, 80)
+        break
+      case 'explode':
+        this.noise(t, 0.7, 0.22, 1200, 80)
+        this.tone(110, t, 0.5, 'triangle', 0.15, 40)
+        break
+      case 'combo':
+        [659, 784, 988, 1319].forEach((f, i) => this.tone(f, t + i * 0.06, 0.16, 'square', 0.08))
+        break
+      case 'pop':
+        this.tone(520, t, 0.07, 'sine', 0.1, 900)
+        break
+      case 'go':
+        this.tone(523, t, 0.12, 'square', 0.1)
+        this.tone(784, t + 0.14, 0.12, 'square', 0.1)
+        this.tone(1047, t + 0.28, 0.3, 'square', 0.12)
+        break
+      case 'land':
+        this.noise(t, 0.08, 0.06, 300, 120)
         break
     }
   }
