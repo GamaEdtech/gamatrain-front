@@ -63,7 +63,8 @@ export const usePractice = () => {
       run(() => useApiService.put<ApiResult<boolean>>(`/api/v2/practice/themes/${encodeURIComponent(code)}/equip`, {}), false),
     updateSettings: (body: { reminders?: boolean, goalMinutes?: number }) =>
       run(() => useApiService.put<ApiResult<PracticeProfileDTO>>('/api/v2/practice/settings', { ...body, timeZone: practiceTimeZone() })),
-    getLeaderboard: () => run(() => useApiService.get<ApiResult<PracticeLeaderboardDTO>>('/api/v2/practice/leaderboard')),
+    /** `quiet` for the home screen's background hint, which has nothing to show on failure. */
+    getLeaderboard: (quiet = false) => run(() => useApiService.get<ApiResult<PracticeLeaderboardDTO>>('/api/v2/practice/leaderboard'), undefined, quiet),
     /** The reminder email's stop link: anonymous, the token is the credential. */
     unsubscribe: (params: { userId: string, token: string }) =>
       run(() => useApiService.get<ApiResult<boolean>>('/api/v2/practice/unsubscribe', params as unknown as SearchParameters), false, true),

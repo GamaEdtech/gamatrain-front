@@ -1,7 +1,26 @@
 <template>
   <v-container class="practice-page">
+    <!-- The player couldn't be loaded: say so, never an endless skeleton. -->
+    <v-empty-state
+      v-if="!profile && loadError"
+      icon="md:cloud_off"
+      title="The game couldn't load"
+      :text="loadError"
+    >
+      <template #actions>
+        <v-btn
+          color="primary"
+          class="text-none"
+          prepend-icon="md:refresh"
+          @click="loadProfile"
+        >
+          Try again
+        </v-btn>
+      </template>
+    </v-empty-state>
+
     <!-- Loading the player -->
-    <div v-if="!profile">
+    <div v-else-if="!profile">
       <v-skeleton-loader
         type="image"
         class="rounded-xl mb-4"
@@ -173,14 +192,23 @@ const leaderboardHint = ref('See where you rank')
 let audio: GameAudio | null = null
 const audioRef = shallowRef<GameAudio | null>(null)
 
+const loadError = ref('')
+
 async function loadProfile() {
+  loadError.value = ''
   const response = await api.getProfile()
-  if (response.data)
+  if (response.succeeded && response.data)
     profile.value = response.data
+  else {
+    const message = response.errors?.[0]?.message ?? ''
+    loadError.value = !message || /fetch|network|timeout/i.test(message)
+      ? 'We couldn\'t reach the game server. Check your connection and try again.'
+      : message
+  }
 }
 
 async function loadLeaderboardHint() {
-  const response = await api.getLeaderboard()
+  const response = await api.getLeaderboard(true)
   const rank = response.data?.myRank
   leaderboardHint.value = rank ? `You're #${rank} this week` : 'See where you rank'
 }
