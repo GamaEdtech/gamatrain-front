@@ -5,7 +5,8 @@
       "namespace": "android_app",
       "package_name": "com.gamatrain.app",
       "sha256_cert_fingerprints": [
-        "50:6E:A8:49:C0:60:56:94:B6:FF:3C:8C:43:51:8B:04:45:39:F5:ED:FC:D2:D5:90:0D:EC:2A:D1:FF:85:9D:4E"
+        "50:6E:A8:49:C0:60:56:94:B6:FF:3C:8C:43:51:8B:04:45:39:F5:ED:FC:D2:D5:90:0D:EC:2A:D1:FF:85:9D:4E",
+        "B0:E5:BD:C5:0D:A7:B0:EA:56:9F:86:C8:0E:AB:CF:46:74:F1:1D:C7:9F:D3:FA:D0:40:EC:36:04:71:7E:E3:19"
       ]
     }
   }
