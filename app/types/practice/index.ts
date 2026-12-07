@@ -74,6 +74,8 @@ export interface PracticeRoundDTO { roundId: number, questions: PracticeQuestion
 
 export interface PracticeAnswerResultDTO {
   isCorrect: boolean
+  /** Already answered in this round: the first answer again, its XP counted then. */
+  repeated: boolean
   correctChoice: number
   explanation: string | null
   explanationImage: string | null

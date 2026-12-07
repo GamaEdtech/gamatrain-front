@@ -1,7 +1,8 @@
 <template>
   <div
+    ref="rootEl"
     class="pstage"
-    :class="{ 'pstage--compact': compact }"
+    :class="{ 'pstage--compact': compact, 'pstage--full': fullscreen }"
     :style="cssVars"
   >
     <div
@@ -80,6 +81,14 @@
               </v-progress-circular>
             </template>
           </v-tooltip>
+          <v-btn
+            :icon="fullscreen ? 'md:fullscreen_exit' : 'md:fullscreen'"
+            :aria-label="fullscreen ? 'Exit full screen' : 'Full screen'"
+            size="x-small"
+            class="pstage__hud-btn"
+            variant="flat"
+            @click="toggleFullscreen"
+          />
           <v-btn
             :icon="soundOn ? 'md:volume_up' : 'md:volume_off'"
             :aria-label="soundOn ? 'Mute sound' : 'Turn sound on'"
@@ -843,6 +852,7 @@ async function answer(index: number) {
   if (!response.succeeded || !response.data) {
     scene.beam = null
     hitIndex.value = -1
+    carried.value = -1
     if (response.errors?.some(e => /already/i.test(e.message ?? ''))) {
       await next()
     }
@@ -858,7 +868,8 @@ async function answer(index: number) {
   today.value = r.today
   combo.value = r.combo
   scene.combo = r.combo
-  roundXp.value += r.xp + r.bonusXp
+  if (!r.repeated)
+    roundXp.value += r.xp + r.bonusXp
   const rightIndex = q.options.findIndex(o => o.number === r.correctChoice)
   emit('answered', r)
 
@@ -997,7 +1008,57 @@ async function finale() {
   emit('finished')
 }
 
+// ---- full screen: the browser's own where it exists; elsewhere (iPhone Safari) the game covers the page instead ----
+
+const rootEl = ref<HTMLElement | null>(null)
+const fullscreen = ref(false)
+let nativeFullscreen = false
+
+async function toggleFullscreen() {
+  const el = rootEl.value
+  if (!el)
+    return
+  if (fullscreen.value) {
+    if (nativeFullscreen && document.fullscreenElement)
+      await document.exitFullscreen().catch(() => {})
+    fullscreen.value = false
+    nativeFullscreen = false
+    return
+  }
+  if (document.fullscreenEnabled && el.requestFullscreen) {
+    try {
+      await el.requestFullscreen({ navigationUI: 'hide' })
+      nativeFullscreen = true
+      fullscreen.value = true
+      // Phones: play it sideways when the browser allows it.
+      const orientation = screen.orientation as ScreenOrientation & { lock?: (o: string) => Promise<void> }
+      orientation.lock?.('landscape').catch(() => {})
+      return
+    }
+    catch {
+      // fall through to covering the page
+    }
+  }
+  fullscreen.value = true
+}
+
+function onFullscreenChange() {
+  // Esc or the browser's own exit.
+  if (nativeFullscreen && !document.fullscreenElement) {
+    nativeFullscreen = false
+    fullscreen.value = false
+  }
+}
+
 function onKey(event: KeyboardEvent) {
+  if (event.key === 'f' || event.key === 'F') {
+    toggleFullscreen()
+    return
+  }
+  if (event.key === 'Escape' && fullscreen.value && !nativeFullscreen) {
+    fullscreen.value = false
+    return
+  }
   if (['1', '2', '3', '4'].includes(event.key)) {
     answer(Number(event.key) - 1)
   }
@@ -1285,6 +1346,7 @@ onMounted(() => {
     observer.observe(sceneEl.value)
   document.addEventListener('visibilitychange', onVisibility)
   window.addEventListener('keydown', onKey)
+  document.addEventListener('fullscreenchange', onFullscreenChange)
   mascot = new Image()
   mascot.src = MASCOT_SRC
   preload()
@@ -1294,6 +1356,9 @@ onMounted(() => {
 
 onBeforeUnmount(() => {
   unmounted = true
+  document.removeEventListener('fullscreenchange', onFullscreenChange)
+  if (nativeFullscreen && document.fullscreenElement)
+    document.exitFullscreen().catch(() => {})
   stop()
   observer?.disconnect()
   document.removeEventListener('visibilitychange', onVisibility)
@@ -1304,6 +1369,28 @@ onBeforeUnmount(() => {
 </script>
 
 <style scoped>
+/* Full screen: the scene as large as fits at 16:9, on black; on narrow screens the question panel scrolls under it. */
+.pstage--full {
+  position: fixed;
+  inset: 0;
+  z-index: 2400;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  background: radial-gradient(circle at 50% 40%, #1b2440, #05070d);
+  overflow-y: auto;
+}
+.pstage--full .pstage__scene {
+  width: min(100vw, calc(100vh * 16 / 9));
+  width: min(100vw, calc(100dvh * 16 / 9));
+  border-radius: 0;
+  flex: none;
+}
+.pstage--full.pstage--compact { justify-content: flex-start; }
+.pstage--full .pstage__panel { width: min(100vw, 720px); margin: 10px auto; flex: none; }
+
 .pstage__scene {
   position: relative;
   width: 100%;

@@ -78,7 +78,7 @@
         v-if="round && !smAndDown"
         class="text-caption text-medium-emphasis mt-2 text-center"
       >
-        Keys 1–4 to answer · Enter to continue
+        Keys 1–4 to answer · Enter to continue · F for full screen
       </div>
     </div>
 

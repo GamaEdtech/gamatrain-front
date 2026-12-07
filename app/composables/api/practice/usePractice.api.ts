@@ -53,8 +53,9 @@ export const usePractice = () => {
       run(() => useApiService.get<ApiResult<PracticeCatalogItemDTO[]>>('/api/v2/practice/catalog', query({ qualificationId }))),
     startRound: (selection: { qualificationId?: number | null, syllabusId?: number | null }) =>
       run(() => useApiService.post<ApiResult<PracticeRoundDTO>>('/api/v2/practice/rounds', { ...selection, timeZone: practiceTimeZone() })),
+    /** Quiet: the game shows its own message, and a repeated answer comes back as the first one (`repeated`). */
     answer: (roundId: number, body: { questionId: number, choice: number, seconds: number }) =>
-      run(() => useApiService.post<ApiResult<PracticeAnswerResultDTO>>(`/api/v2/practice/rounds/${roundId}/answers`, body)),
+      run(() => useApiService.post<ApiResult<PracticeAnswerResultDTO>>(`/api/v2/practice/rounds/${roundId}/answers`, body), undefined, true),
     finishRound: (roundId: number) =>
       run(() => useApiService.post<ApiResult<PracticeRoundSummaryDTO>>(`/api/v2/practice/rounds/${roundId}/finish`, {})),
     getThemes: () => run(() => useApiService.get<ApiResult<PracticeThemeDTO[]>>('/api/v2/practice/themes')),
