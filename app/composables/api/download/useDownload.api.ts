@@ -65,8 +65,16 @@ export const useDownload = () => {
     }
   }
 
+  const downloadFreePaperFile = (paperId: number, fileId: number) =>
+    useApiService.post<ApiResult<DownloadResponseDTO>>(
+      `/api/v2/downloads/papers/${paperId}/files/${fileId}/free`,
+      undefined,
+      { public: true, credentials: 'omit' },
+    )
+
   return {
     downloadFile,
+    downloadFreePaperFile,
     loadingDownload,
   }
 }
