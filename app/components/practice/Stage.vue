@@ -23,8 +23,16 @@
             v-for="(state, index) in progress"
             :key="index"
             class="pstage__dot"
-            :class="[`pstage__dot--${state}`, { 'pstage__dot--current': index === questionIndex && phase !== 'finale' }]"
-          />
+            :class="[`pstage__dot--${state}`, `pstage__dot--${kindOf(index)}`, { 'pstage__dot--current': index === questionIndex && phase !== 'finale' }]"
+            :title="kindOf(index) === 'mission' ? 'Mission' : kindOf(index) === 'boss' ? 'Boss question' : 'Question'"
+          >
+            <v-icon
+              v-if="kindOf(index) !== 'plain'"
+              size="10"
+            >
+              {{ kindOf(index) === 'mission' ? 'md:rocket_launch' : 'md:skull' }}
+            </v-icon>
+          </span>
         </div>
         <div class="d-flex align-center ga-2">
           <transition name="pstage-pop">
@@ -481,6 +489,11 @@ const celebration = ref<{ icon: string, color: string, title: string, text: stri
 const bossCount = computed(() => props.round.questions.filter(q => q.isBoss).length)
 // A question with a scenario plays as a mission; a boss never does (the server sends none for one either).
 const missionOn = computed(() => !!question.value?.scenario && !question.value.isBoss)
+/** What each question of the round is, for its dot in the HUD. */
+function kindOf(index: number): 'mission' | 'boss' | 'plain' {
+  const q = props.round.questions[index]
+  return q?.isBoss ? 'boss' : q?.scenario ? 'mission' : 'plain'
+}
 const missionCount = computed(() => props.round.questions.filter(q => q.scenario && !q.isBoss).length)
 const carried = ref(-1)
 const blockOptions = computed(() => {
@@ -1338,6 +1351,15 @@ onBeforeUnmount(() => {
   background: rgba(255, 255, 255, 0.45);
   transition: transform 0.25s, background 0.25s;
 }
+.pstage__dot--mission, .pstage__dot--boss {
+  display: grid;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+  color: #1d2333;
+}
+.pstage__dot--mission { background: #ffd54f; }
+.pstage__dot--boss { background: #ce93d8; }
 .pstage__dot--right { background: #2ee6a0; box-shadow: 0 0 6px #2ee6a0; }
 .pstage__dot--wrong { background: #ff5c5c; }
 .pstage__dot--current { transform: scale(1.45); background: #fff; box-shadow: 0 0 0 2px var(--accent); }
