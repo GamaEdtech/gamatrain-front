@@ -18,7 +18,7 @@
       </div>
     </div>
     <v-breadcrumbs
-      v-if="board"
+      v-if="qualification"
       :items="crumbs"
       density="compact"
       class="px-0 pt-0"
@@ -83,13 +83,13 @@
     </div>
 
     <div
-      v-if="board && qualification"
+      v-if="qualification"
       class="d-flex justify-end mt-4"
     >
       <v-btn
         variant="text"
         class="text-none"
-        @click="emit('picked', { boardId: board.id, boardTitle: board.title, qualificationId: qualification.id, qualificationTitle: qualification.title, syllabusId: null, syllabusTitle: null })"
+        @click="emit('picked', { boardId: null, boardTitle: null, qualificationId: qualification.id, qualificationTitle: qualification.title, syllabusId: null, syllabusTitle: null })"
       >
         Mix every subject of {{ qualification.title }}
       </v-btn>
@@ -100,35 +100,31 @@
 <script setup lang="ts">
 import type { PracticeCatalogItemDTO, PracticeSelectionDTO } from '@/types'
 
-// Board → qualification → subject, each with how many questions can be played.
+// Level → subject on the GAMA board (the server plays no other board), each with how many questions can be played.
 const emit = defineEmits<{ picked: [selection: PracticeSelectionDTO], cancel: [] }>()
 const api = usePractice()
 const loading = ref(false)
 const items = ref<PracticeCatalogItemDTO[]>([])
-const board = ref<PracticeCatalogItemDTO | null>(null)
 const qualification = ref<PracticeCatalogItemDTO | null>(null)
 
-const stepTitle = computed(() => (!board.value ? 'Choose your board' : !qualification.value ? 'Choose your level' : 'Choose a subject'))
-const crumbs = computed(() => [board.value?.title, qualification.value?.title].filter(Boolean).map(title => ({ title: title! })))
+const stepTitle = computed(() => (!qualification.value ? 'Choose your level' : 'Choose a subject'))
+const crumbs = computed(() => [{ title: 'GAMA' }, { title: qualification.value?.title ?? '' }])
 
 async function load() {
   loading.value = true
-  const response = await api.getCatalog(board.value?.id, qualification.value?.id)
+  const response = await api.getCatalog(qualification.value?.id)
   items.value = response.data ?? []
   loading.value = false
 }
 
 function choose(item: PracticeCatalogItemDTO) {
-  if (!board.value) {
-    board.value = item
-  }
-  else if (!qualification.value) {
+  if (!qualification.value) {
     qualification.value = item
   }
   else {
     emit('picked', {
-      boardId: board.value.id,
-      boardTitle: board.value.title,
+      boardId: null,
+      boardTitle: null,
       qualificationId: qualification.value.id,
       qualificationTitle: qualification.value.title,
       syllabusId: item.id,
@@ -140,10 +136,9 @@ function choose(item: PracticeCatalogItemDTO) {
 }
 
 function back() {
-  if (qualification.value)
+  if (qualification.value) {
     qualification.value = null
-  else if (board.value)
-    board.value = null
+  }
   else {
     emit('cancel')
     return

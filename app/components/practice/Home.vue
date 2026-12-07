@@ -12,6 +12,21 @@
         class="practice-home__backdrop"
         animated
       />
+      <!-- Gamatrain's mascot greets the player from the world's ground. -->
+      <div
+        class="practice-home__mascot d-none d-sm-block"
+        aria-hidden="true"
+      >
+        <div class="practice-home__bubble">
+          {{ profile.today.goalMet ? 'Bonus round?' : 'Let\'s go!' }}
+        </div>
+        <img
+          src="/game/practice/mascot.gif"
+          alt=""
+          width="120"
+          height="120"
+        >
+      </div>
       <div class="practice-home__hero-body">
         <div class="d-flex flex-column flex-sm-row align-center ga-6">
           <v-progress-circular
@@ -356,6 +371,35 @@ const badgeIcon = (code: string) => BADGE_ICONS[code] ?? 'md:emoji_events'
   opacity: 0.55;
 }
 .practice-home__hero-body { position: relative; }
+.practice-home__mascot {
+  position: absolute;
+  right: 3%;
+  bottom: 4%;
+  z-index: 1;
+  pointer-events: none;
+  animation: practice-mascot-float 3s ease-in-out infinite;
+}
+.practice-home__mascot img { display: block; filter: drop-shadow(0 8px 10px rgba(0, 0, 0, 0.35)); }
+.practice-home__bubble {
+  position: absolute;
+  right: 70%;
+  top: -6px;
+  white-space: nowrap;
+  padding: 4px 10px;
+  border-radius: 12px 12px 2px 12px;
+  background: #fff;
+  color: #222;
+  font-weight: 800;
+  font-size: 0.8rem;
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.25);
+}
+@keyframes practice-mascot-float {
+  0%, 100% { translate: 0 0; }
+  50% { translate: 0 -6px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .practice-home__mascot { animation: none; }
+}
 .practice-home__hero::after {
   content: '';
   position: absolute;

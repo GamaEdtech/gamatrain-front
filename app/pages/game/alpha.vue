@@ -215,7 +215,7 @@ async function loadLeaderboardHint() {
 
 function selection() {
   const s = profile.value?.selection
-  return { boardId: s?.boardId, qualificationId: s?.qualificationId, syllabusId: s?.syllabusId }
+  return { qualificationId: s?.qualificationId, syllabusId: s?.syllabusId }
 }
 
 async function play() {

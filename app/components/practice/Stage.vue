@@ -332,7 +332,6 @@ const emit = defineEmits<{
 }>()
 
 const LETTERS = ['A', 'B', 'C', 'D']
-const PX = 5
 const BLOCK_W = 200
 const BLOCK_H = 74
 const BLOCK_Y = 232
@@ -344,21 +343,15 @@ const STEP = 720 // camera travel between questions
 const MAX_PARTICLES = 420
 const RIGHT_WORDS = ['Brilliant!', 'Nailed it!', 'Spot on!', 'Superb!', 'Correct!', 'Sharp!', 'Great!']
 
-const ROBOT = [
-  '...a....a...',
-  '...a....a...',
-  '..YYYYYYYY..',
-  '.YYDDDDDDYY.',
-  '.YDDCDDCDDY.',
-  '.YDDCDDCDDY.',
-  '.YDDDCCDDDY.',
-  '..YYYYYYYY..',
-  'O..YYYYYY..O',
-  '.OOYYYYYYOO.',
-  '...Y....Y...',
-  '..YY....YY..',
-]
-const ROBOT_SIZE = ROBOT.length * PX
+// The hero is Gamatrain's mascot: a 24-frame wave, 80×80 a frame, in one strip (public/game/practice/mascot-wave.png).
+const MASCOT_SRC = '/game/practice/mascot-wave.png'
+const MASCOT_FRAME = 80
+const MASCOT_FRAMES = 24
+const MASCOT_WAVE_MS = 320 + (MASCOT_FRAMES - 1) * 50 // the GIF's timing: the first frame held, then 50 ms each
+const MASCOT_SCALE = 1.2
+const MASCOT_CENTER_X = 48 // the body's centre inside a frame
+const MASCOT_FEET_Y = 66 // where its feet are inside a frame
+const ROBOT_SIZE = 64 // its footprint, for walking and jumping
 
 // An original boss: a one-eyed horned blob.
 const BOSS = [
@@ -454,6 +447,8 @@ const scene = {
   boss: null as Boss | null,
   beam: null as Beam | null,
   combo: 0,
+  spin: 0, // a victory flip, in turns
+  wobble: 0, // a dizzy shake after a wrong answer
 }
 const particles: Particle[] = []
 
@@ -468,6 +463,7 @@ let slowFrames = 0
 let reducedMotion = false
 let observer: IntersectionObserver | null = null
 let unmounted = false
+let mascot: HTMLImageElement | null = null
 
 const now = () => clock
 
@@ -567,18 +563,6 @@ function sprite(key: string, rows: string[], colors: Record<string, string>, px:
   return c
 }
 
-function robotSprite(variant: 'idle' | 'happy' | 'blink', stride: boolean) {
-  let rows = [...ROBOT]
-  if (variant === 'happy')
-    rows.splice(4, 3, '.YDDDDDDDDY.', '.YDCDDDDCDY.', '.YDDCCCCDDY.')
-  else if (variant === 'blink')
-    rows.splice(4, 2, '.YDDDDDDDDY.', '.YDCCDDCCDY.')
-  if (stride)
-    rows = rows.map((row, i) => (i >= 10 ? row.split('').reverse().join('') : row))
-  const colors = { a: '#9aa3ad', Y: palette.value.robot, D: '#1b2440', C: '#4de1ff', O: '#d99a00' }
-  return sprite(`robot-${palette.value.robot}-${variant}-${stride}`, rows, colors, PX)
-}
-
 function bossSprite(variant: 'idle' | 'laugh' | 'flash') {
   let rows = [...BOSS]
   if (variant === 'laugh')
@@ -615,6 +599,18 @@ async function jump(height: number, onTop?: () => void) {
   scene.squash = 0.35
   props.audio?.play('land')
   burst(scene.robotX + ROBOT_SIZE / 2, GROUND, ['rgba(255,255,255,.8)', 'rgba(200,200,200,.6)'], 8, 2.5, 0.05, 5)
+}
+
+/** A right answer: a hop with a full flip. */
+async function cheer() {
+  const ground = GROUND - ROBOT_SIZE
+  await tween(560, (t) => {
+    scene.robotY = ground - Math.sin(t * Math.PI) * 46
+    scene.spin = t
+  })
+  scene.spin = 0
+  scene.squash = 0.3
+  props.audio?.play('land')
 }
 
 /** The camera travels one step while the robot runs back to its spot: the round is a journey through the world. */
@@ -681,8 +677,10 @@ async function intro() {
     scene.robotX = -80 + (START_X + 80) * t
   }, easeInOut)
   scene.running = false
+  // A hello wave while the title is up.
+  scene.happy = 1
   props.audio?.play('go')
-  await wait(250)
+  await wait(1100)
   await showQuestion()
 }
 
@@ -721,7 +719,7 @@ async function answer(index: number) {
 
   if (q.isBoss) {
     scene.facing = 1
-    scene.beam = { x0: scene.robotX + ROBOT_SIZE, y0: scene.robotY + 26, x1: BOSS_X + 20, y1: GROUND - BOSS_H / 2, since: now(), ok: null }
+    scene.beam = { x0: scene.robotX + ROBOT_SIZE, y0: scene.robotY + ROBOT_SIZE - 40, x1: BOSS_X + 20, y1: GROUND - BOSS_H / 2, since: now(), ok: null }
     props.audio?.play('zap')
     await wait(380)
   }
@@ -780,6 +778,7 @@ async function answer(index: number) {
     }
     else {
       burst(blockX(index) + BLOCK_W / 2, BLOCK_Y + BLOCK_H / 2, ['#ffca28', '#ffe082', '#ffffff', '#69f0ae'], 34, 6, 0.22, 6)
+      void cheer()
     }
     props.audio?.play('coin')
     showWord(RIGHT_WORDS[Math.floor(Math.random() * RIGHT_WORDS.length)]!, 'right', `+${r.xp} XP`)
@@ -793,6 +792,7 @@ async function answer(index: number) {
     blockState.value[index] = 'wrong'
     progress.value[questionIndex.value] = 'wrong'
     scene.shake = 0.7
+    scene.wobble = 1
     props.audio?.play('wrong')
     const boss = scene.boss
     if (q.isBoss && boss) {
@@ -885,55 +885,76 @@ function onKey(event: KeyboardEvent) {
 
 // ---- drawing ----
 
+function mascotFrame(ms: number) {
+  return ms < 320 ? 0 : Math.min(MASCOT_FRAMES - 1, 1 + Math.floor((ms - 320) / 50))
+}
+
 function drawRobot(c: CanvasRenderingContext2D, t: number) {
-  const idle = !scene.running && Math.abs(scene.robotY - (GROUND - ROBOT_SIZE)) < 1
-  const bob = idle ? Math.sin(t * 3) * 1.5 : 0
-  const blink = idle && t % 3.2 < 0.12
-  const stride = scene.running && Math.floor(t * 12) % 2 === 1
-  const img = robotSprite(scene.happy > 0 ? 'happy' : blink ? 'blink' : 'idle', stride)
+  if (!mascot?.complete || !mascot.naturalWidth)
+    return
+  const grounded = Math.abs(scene.robotY - (GROUND - ROBOT_SIZE)) < 1
+  const idle = !scene.running && grounded
+  const bob = idle ? Math.sin(t * 3) * 1.5 : scene.running && grounded ? -Math.abs(Math.sin(t * 14)) * 5 : 0
+  // It waves without a break when happy, now and then while it waits, and holds still while it moves.
+  const ms = scene.happy > 0 ? (t * 1000) % MASCOT_WAVE_MS : idle ? (t * 1000) % 5200 : MASCOT_WAVE_MS
+  const frame = ms < MASCOT_WAVE_MS ? mascotFrame(ms) : 0
   const sq = scene.squash
   scene.squash = Math.max(0, scene.squash - 0.03)
-  const w = ROBOT_SIZE * (1 + sq * 0.35)
-  const h = ROBOT_SIZE * (1 - sq * 0.3)
-  const x = scene.robotX - (w - ROBOT_SIZE) / 2
-  const y = scene.robotY + (ROBOT_SIZE - h) + bob
+  const size = MASCOT_FRAME * MASCOT_SCALE
+  const w = size * (1 + sq * 0.3)
+  const h = size * (1 - sq * 0.25)
+  const feetX = scene.robotX + ROBOT_SIZE / 2
+  const feetY = scene.robotY + ROBOT_SIZE + bob
+  const bodyY = feetY - 34 * MASCOT_SCALE
 
   // Shadow shrinks as it rises.
   const lift = Math.min(1, (GROUND - ROBOT_SIZE - scene.robotY) / 90)
   c.fillStyle = `rgba(0,0,0,${0.22 - lift * 0.12})`
   c.beginPath()
-  c.ellipse(scene.robotX + ROBOT_SIZE / 2, GROUND + 2, (ROBOT_SIZE / 2) * (1 - lift * 0.4), 5, 0, 0, Math.PI * 2)
+  c.ellipse(feetX, GROUND + 2, (ROBOT_SIZE / 2) * (1 - lift * 0.4), 5, 0, 0, Math.PI * 2)
   c.fill()
 
-  // Combo aura: the robot heats up.
-  if (scene.combo >= 3 && density > 0.3 && Math.random() < 0.6) {
+  // Combo: it heats up, a glow behind it and sparks rising.
+  if (scene.combo >= 3) {
     const hot = scene.combo >= 6 ? ['#e040fb', '#7c4dff', '#ffffff'] : ['#ff9100', '#ffd54f', '#ff3d00']
-    spawn({ x: x + Math.random() * w, y: y + h * 0.7, vx: (Math.random() - 0.5) * 0.6, vy: -1.5 - Math.random() * 1.5, max: 26, color: hot[Math.floor(Math.random() * 3)]!, size: 4, g: -0.02 })
-  }
-
-  if (scene.facing < 0) {
-    c.save()
-    c.translate(x + w, y)
-    c.scale(-1, 1)
-    c.drawImage(img, 0, 0, w, h)
-    c.restore()
-  }
-  else {
-    c.drawImage(img, x, y, w, h)
-  }
-
-  // Antenna lights glow brighter with the combo.
-  const tip = scene.combo >= 6 ? '#e040fb' : scene.combo >= 3 ? '#ff9100' : '#4de1ff'
-  c.globalAlpha = 0.6 + Math.sin(t * 6) * 0.3
-  for (const ax of [3.5, 8.5]) {
-    const gx = x + ax * PX * (w / ROBOT_SIZE)
-    const g = c.createRadialGradient(gx, y + 2, 0, gx, y + 2, 10)
-    g.addColorStop(0, tip)
+    const g = c.createRadialGradient(feetX, bodyY, 6, feetX, bodyY, 64)
+    g.addColorStop(0, scene.combo >= 6 ? 'rgba(224,64,251,.45)' : 'rgba(255,145,0,.42)')
     g.addColorStop(1, 'rgba(0,0,0,0)')
+    c.globalAlpha = 0.75 + Math.sin(t * 6) * 0.25
     c.fillStyle = g
-    c.fillRect(gx - 10, y - 8, 20, 20)
+    c.fillRect(feetX - 64, bodyY - 64, 128, 128)
+    c.globalAlpha = 1
+    if (density > 0.3 && Math.random() < 0.6)
+      spawn({ x: feetX + (Math.random() - 0.5) * 50, y: bodyY + 10, vx: (Math.random() - 0.5) * 0.6, vy: -1.5 - Math.random() * 1.5, max: 26, color: hot[Math.floor(Math.random() * 3)]!, size: 4, g: -0.02 })
   }
-  c.globalAlpha = 1
+
+  const sx = -MASCOT_CENTER_X * (w / MASCOT_FRAME)
+  const sy = -MASCOT_FEET_Y * (h / MASCOT_FRAME) + (feetY - bodyY)
+  const lean = scene.running ? 0.12 * scene.facing : grounded ? 0 : -0.06 * scene.facing
+  const turn = lean + scene.spin * Math.PI * 2 + Math.sin(t * 32) * 0.18 * scene.wobble
+  scene.wobble = Math.max(0, scene.wobble - 0.015)
+  const sourceX = frame * MASCOT_FRAME
+  c.imageSmoothingEnabled = true
+  // Speed lines: two fading copies trail it while it runs.
+  if (scene.running && density > 0.5) {
+    for (const [back, alpha] of [[16, 0.22], [30, 0.1]] as const) {
+      c.save()
+      c.globalAlpha = alpha
+      c.translate(feetX - back * scene.facing, bodyY)
+      c.rotate(turn)
+      c.scale(scene.facing, 1)
+      c.drawImage(mascot, sourceX, 0, MASCOT_FRAME, MASCOT_FRAME, sx, sy, w, h)
+      c.restore()
+    }
+  }
+  // Pivot on the body, so a flip turns it in place.
+  c.save()
+  c.translate(feetX, bodyY)
+  c.rotate(turn)
+  c.scale(scene.facing, 1)
+  c.drawImage(mascot, sourceX, 0, MASCOT_FRAME, MASCOT_FRAME, sx, sy, w, h)
+  c.restore()
+  c.imageSmoothingEnabled = false
 }
 
 function drawBoss(c: CanvasRenderingContext2D, t: number) {
@@ -1117,6 +1138,8 @@ onMounted(() => {
     observer.observe(sceneEl.value)
   document.addEventListener('visibilitychange', onVisibility)
   window.addEventListener('keydown', onKey)
+  mascot = new Image()
+  mascot.src = MASCOT_SRC
   preload()
   start()
   intro()

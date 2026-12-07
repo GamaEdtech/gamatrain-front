@@ -5,6 +5,13 @@
     :style="{ '--card': world.card }"
     elevation="6"
   >
+    <img
+      src="/game/practice/mascot.gif"
+      alt="Gamatrain's robot waving"
+      width="96"
+      height="96"
+      class="practice-results__mascot"
+    >
     <div class="practice-results__stars mb-2">
       <v-icon
         v-for="n in 3"
@@ -145,6 +152,7 @@ const goalPercent = computed(() => (props.profile ? Math.min(100, Math.round((pr
 
 <style scoped>
 .practice-results { color: #fff; background: var(--card) !important; }
+.practice-results__mascot { display: block; margin: -8px auto 0; filter: drop-shadow(0 6px 8px rgba(0, 0, 0, 0.35)); }
 .practice-results__muted { opacity: 0.8; }
 .practice-results__stat {
   min-width: 110px;

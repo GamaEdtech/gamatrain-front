@@ -48,9 +48,10 @@ export const usePractice = () => {
 
   return {
     getProfile: () => run(() => useApiService.get<ApiResult<PracticeProfileDTO>>('/api/v2/practice/me')),
-    getCatalog: (boardId?: number | null, qualificationId?: number | null) =>
-      run(() => useApiService.get<ApiResult<PracticeCatalogItemDTO[]>>('/api/v2/practice/catalog', query({ boardId, qualificationId }))),
-    startRound: (selection: { boardId?: number | null, qualificationId?: number | null, syllabusId?: number | null }) =>
+    /** Always the GAMA board: its levels, or a level's subjects. */
+    getCatalog: (qualificationId?: number | null) =>
+      run(() => useApiService.get<ApiResult<PracticeCatalogItemDTO[]>>('/api/v2/practice/catalog', query({ qualificationId }))),
+    startRound: (selection: { qualificationId?: number | null, syllabusId?: number | null }) =>
       run(() => useApiService.post<ApiResult<PracticeRoundDTO>>('/api/v2/practice/rounds', { ...selection, timeZone: practiceTimeZone() })),
     answer: (roundId: number, body: { questionId: number, choice: number, seconds: number }) =>
       run(() => useApiService.post<ApiResult<PracticeAnswerResultDTO>>(`/api/v2/practice/rounds/${roundId}/answers`, body)),
