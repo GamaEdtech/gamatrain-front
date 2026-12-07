@@ -8,6 +8,10 @@ import type {
   PracticeReminderStatusDTO,
   PracticeRoundDTO,
   PracticeRoundSummaryDTO,
+  PracticeScenarioCandidateDTO,
+  PracticeScenarioFeedbackBody,
+  PracticeScenarioListDTO,
+  PracticeScenarioSaveBody,
   PracticeStatsDTO,
   PracticeThemeDTO,
 } from '@/types'
@@ -76,6 +80,19 @@ export const usePractice = () => {
     getReminderStatus: () => run(() => useApiService.get<ApiResult<PracticeReminderStatusDTO>>('/api/v2/admin/practice/reminders/status')),
     setRemindersPaused: (paused: boolean) =>
       run(() => useApiService.put<ApiResult<boolean>>(`/api/v2/admin/practice/reminders/status?paused=${paused}`, {}), false),
+    // Scenarios: delegable content work (admin/practicescenarios).
+    getScenarios: (params: { status?: string | null, syllabusId?: number | null, feedback?: boolean, page: number, size: number }) =>
+      run(() => useApiService.get<ApiResult<PracticeScenarioListDTO>>('/api/v2/admin/practicescenarios', query(params))),
+    getScenarioCandidates: (params: { syllabusId?: number | null, take: number }) =>
+      run(() => useApiService.get<ApiResult<PracticeScenarioCandidateDTO[]>>('/api/v2/admin/practicescenarios/candidates', query(params))),
+    saveScenario: (questionId: number, body: PracticeScenarioSaveBody) =>
+      run(() => useApiService.put<ApiResult<boolean>>(`/api/v2/admin/practicescenarios/${questionId}`, body), false, true),
+    reviewScenario: (questionId: number, approve: boolean) =>
+      run(() => useApiService.patch<ApiResult<boolean>>(`/api/v2/admin/practicescenarios/${questionId}/review?approve=${approve}`, {}), false),
+    commentScenario: (questionId: number, body: PracticeScenarioFeedbackBody) =>
+      run(() => useApiService.patch<ApiResult<boolean>>(`/api/v2/admin/practicescenarios/${questionId}/feedback`, body), false),
+    deleteScenario: (questionId: number) =>
+      run(() => useApiService.remove<ApiResult<boolean>>(`/api/v2/admin/practicescenarios/${questionId}`), false),
     previewReminder: (userId: number) =>
       run(() => useApiService.get<ApiResult<PracticeReminderEmailDTO>>('/api/v2/admin/practice/reminders/preview', query({ userId }))),
   }

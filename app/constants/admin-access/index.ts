@@ -59,6 +59,15 @@ export const ADMIN_PERMISSIONS = {
     status: 'Admin.ExamQuestions.SetQuestionStatus',
     remove: 'Admin.ExamQuestions.DeleteQuestion',
   },
+  // The practice game's scenarios (questions told as missions).
+  practiceScenarios: {
+    list: 'Admin.PracticeScenarios.GetList',
+    candidates: 'Admin.PracticeScenarios.GetCandidates',
+    save: 'Admin.PracticeScenarios.Save',
+    review: 'Admin.PracticeScenarios.Review',
+    feedback: 'Admin.PracticeScenarios.Feedback',
+    remove: 'Admin.PracticeScenarios.Delete',
+  },
   topicMatches: {
     list: 'Admin.TopicMatches.GetMatches',
     add: 'Admin.TopicMatches.AddMatch',
@@ -117,6 +126,7 @@ export const ADMIN_PAGE_ACCESS: { path: string, permissions: string[], landing?:
   { path: '/admin/exams', permissions: [ADMIN_PERMISSIONS.exams.list], landing: true },
   { path: '/admin/exam-participations', permissions: [ADMIN_PERMISSIONS.examParticipations.list] },
   { path: '/admin/topic-matches', permissions: [ADMIN_PERMISSIONS.topicMatches.list], landing: true },
+  { path: '/admin/practice/scenarios', permissions: [ADMIN_PERMISSIONS.practiceScenarios.list] },
   // The country list also feeds the country picker when adding a state or city, so it opens the page.
   { path: '/admin/locations', permissions: [ADMIN_PERMISSIONS.locations.countries.list], landing: true },
 ]

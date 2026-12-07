@@ -62,6 +62,46 @@ export interface PracticeQuestionDTO {
   scenario: PracticeScenarioDTO | null
 }
 
+/** A scenario in the admin review list, with its question. */
+export interface PracticeScenarioAdminDTO {
+  questionId: number
+  questionText: string | null
+  options: (string | null)[]
+  syllabusTitle: string | null
+  status: 'Review' | 'Confirmed' | 'Rejected' | string
+  mission: string
+  target: string
+  item: string
+  success: string | null
+  /** A reviewer's rewrite comment: the scenario still plays until it is rewritten. */
+  feedback: string | null
+  feedbackPriority: PracticeScenarioPriority | null
+  feedbackDate: string | null
+  creationDate: string
+}
+
+export type PracticeScenarioPriority = 'Low' | 'Normal' | 'High'
+
+export interface PracticeScenarioFeedbackBody { comment: string | null, priority: PracticeScenarioPriority }
+
+export interface PracticeScenarioListDTO { items: PracticeScenarioAdminDTO[], total: number }
+
+/** A question that could get a scenario: never its answer. */
+export interface PracticeScenarioCandidateDTO {
+  questionId: number
+  text: string | null
+  options: (string | null)[]
+  syllabusTitle: string | null
+}
+
+export interface PracticeScenarioSaveBody {
+  mission: string
+  target: string
+  item: string
+  success: string | null
+  confirm: boolean
+}
+
 /** A mission: the robot carries one of four items (the options) to a target. Codes match practiceMission.ts. */
 export interface PracticeScenarioDTO {
   mission: string
