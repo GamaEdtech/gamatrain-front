@@ -21,6 +21,7 @@ const loadingAddItem = ref(false)
 const loadingEditItem = ref(false)
 const loadingGetItemById = ref(false)
 const loadingDeleteItem = ref(false)
+const loadingFileLink = ref(false)
 const NAME = 'Past Paper'
 const BASE = '/api/v2/PastPapers/mine'
 
@@ -34,7 +35,12 @@ const asLegacy = <T>(response: ApiResult<T>): ApiResult<T> & { message?: string 
   message: response.errors?.[0]?.message,
 })
 
-export const usePastPaper = () => {
+/**
+ * A teacher's own papers. With `admin`, one paper's read, edit, delete and uploads go to the admin endpoints instead (any
+ * paper, any status), so the same edit form serves admin / past papers.
+ */
+export const usePastPaper = (options: { admin?: boolean } = {}) => {
+  const paperBase = options.admin ? '/api/v2/admin/pastpapers' : BASE
   const { $toast } = useNuxtApp()
 
   const getData = async (params: GetPastPaperParams) => {
@@ -92,12 +98,10 @@ export const usePastPaper = () => {
       holding_level: item.holding_level,
       title: item.title,
       description: item.description,
-      file_pdf: item.file_pdf,
-      file_word: item.file_word,
-      file_answer: item.file_answer,
       edu_year: item.edu_year,
       edu_month: item.edu_month,
-      file_extra: item.file_extra ?? [],
+      ...(item.variant ? { variant: item.variant } : {}),
+      files: item.files ?? [],
       state: item.state,
       area: item.area,
       school: item.school,
@@ -158,7 +162,7 @@ export const usePastPaper = () => {
     try {
       const response = asLegacy(await useApiService.get<
         ApiResult<PastPaperDetailDTO>
-      >(`${BASE}/${id}`))
+      >(`${paperBase}/${id}`))
       if (!response.succeeded && response.message) {
         $toast.error(response.message)
       }
@@ -195,12 +199,10 @@ export const usePastPaper = () => {
     if (item.holding_level !== undefined) params.holding_level = item.holding_level
     if (item.title !== undefined) params.title = item.title
     if (item.description !== undefined) params.description = item.description
-    if (item.file_pdf !== undefined) params.file_pdf = item.file_pdf
-    if (item.file_word !== undefined) params.file_word = item.file_word
-    if (item.file_answer !== undefined) params.file_answer = item.file_answer
     if (item.edu_year !== undefined) params.edu_year = item.edu_year
     if (item.edu_month !== undefined) params.edu_month = item.edu_month
-    if (item.file_extra !== undefined) params.file_extra = item.file_extra
+    if (item.variant !== undefined) params.variant = item.variant
+    if (item.files !== undefined && item.files.length > 0) params.files = item.files
     if (item.state !== undefined) params.state = item.state
     if (item.area !== undefined) params.area = item.area
     if (item.school !== undefined) params.school = item.school
@@ -216,7 +218,7 @@ export const usePastPaper = () => {
       const response = asLegacy(await useApiService.put<
         ApiResult<PastPaperEditResponseDTO>
       >(
-        `${BASE}/${id}`,
+        `${paperBase}/${id}`,
         params as unknown as Record<string, never>,
       ))
 
@@ -255,7 +257,7 @@ export const usePastPaper = () => {
 
     try {
       const response = asLegacy(await useApiService.remove<ApiResult<boolean>>(
-        `${BASE}/${id}`,
+        `${paperBase}/${id}`,
       ))
 
       if (response.status === 1) {
@@ -296,7 +298,7 @@ export const usePastPaper = () => {
       const formData = new FormData()
       formData.append('file', file)
       const response = asLegacy(await useApiService.post<ApiResult<UploadFileDTO[]>>(
-        `${BASE}/uploads${kind ? `?kind=${kind}` : ''}`,
+        `${paperBase}/uploads${kind ? `?kind=${kind}` : ''}`,
         formData,
       ))
       if (response.status != 1) {
@@ -311,7 +313,33 @@ export const usePastPaper = () => {
     }
   }
 
+  /**
+   * A short signed link to one of the paper's stored files, to open what was uploaded: the teacher's own paper, or with
+   * `admin` any paper (the review link). Any status, nothing charged. `fileId` is the file's id in the paper's `files`;
+   * with `pending`, the file of the edit waiting for review (a new file of it has a negative id).
+   */
+  const getFileLink = async (id: string | number, fileId: number, pending = false) => {
+    loadingFileLink.value = true
+    try {
+      const response = await useApiService.get<ApiResult<{ url: string }>>(
+        `${paperBase}/${id}/files/${fileId}`,
+        pending ? { pending: true } : undefined,
+      )
+      if (response.succeeded && response.data?.url) return response.data.url
+      $toast.error(response.errors?.[0]?.message === 'fileNotExist' ? 'This file is not available.' : 'The file could not be opened.')
+    }
+    catch {
+      $toast.error('The file could not be opened.')
+    }
+    finally {
+      loadingFileLink.value = false
+    }
+    return null
+  }
+
   return {
+    getFileLink,
+    loadingFileLink,
     uploadItemFile,
     loadingGetData,
     data,

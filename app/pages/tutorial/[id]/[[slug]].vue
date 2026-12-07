@@ -70,7 +70,7 @@
           <v-chip
             class="bg-grey100"
             :small="mdAndDown"
-            :to="`/search?type=dars&section=${contentData?.section}`"
+            :to="searchLinks.board"
             flat
           >
             <span class="text-grey500 text-caption font-weight-bold">
@@ -81,7 +81,7 @@
             class="bg-grey100"
             flat
             :small="mdAndDown"
-            :to="`/search?type=dars&section=${contentData?.section}&base=${contentData?.base}`"
+            :to="searchLinks.level"
           >
             <span class="text-grey500 text-caption font-weight-bold">
               {{ contentData?.base_title }}
@@ -92,7 +92,7 @@
             class="bg-grey100"
             flat
             :small="mdAndDown"
-            :to="`/search?type=dars&section=${contentData?.section}&base=${contentData?.base}&lesson=${contentData?.lesson}`"
+            :to="searchLinks.subject"
           >
             <span class="text-grey500 text-caption font-weight-bold">
               {{ contentData?.lesson_title }}
@@ -145,7 +145,7 @@
         <lazy-common-related-content
           :id="contentData.id"
           source="tutorial"
-          :request="[`test`, `file`, `exam`, `question`, `tutorial`]"
+          :request="[`test`, `exam`, `question`, `tutorial`]"
         />
       </v-col>
 
@@ -264,35 +264,42 @@ const { data: lessonTree } = await useAsyncData(
   `lessonTree-${route.params.id}`,
   async () => {
     if (!contentData.value?.lesson) return null
+    // From the curriculum model (units, chapters and linked GAMA tutorials) once the backend's switch says so.
+    const fromModel = await curriculumGet<LessonTreeDTO>(`tree/${contentData.value.lesson}`)
+    if (fromModel) return fromModel
     const response = await useApiService.get(
       `/api/v2/search/tutorials/lessonTree/${contentData.value?.lesson}`, undefined, { public: true, credentials: 'omit' },
     ) as ApiResult<LessonTreeDTO>
     return response.data
   },
 )
+// The board's, level's and subject's lists at their own URLs (/search/{type}/{board}/...), worked out in the server's render.
+const { links: searchLinks, ready: searchLinksReady } = useContentSearchLinks('tutorial', () => contentData.value)
+await searchLinksReady
+
 const initBreadCrumb = () => {
   if (!contentData.value) return
   breads.value = []
   breads.value.push({
     text: 'Tutorial',
     disabled: false,
-    href: '/search?type=dars',
+    href: '/search/tutorial',
   })
   breads.value.push(
     {
       text: contentData.value.section_title,
       disabled: false,
-      href: `/search?type=dars&section=${contentData.value.section}`,
+      href: searchLinks.value.board,
     },
     {
       text: contentData.value.base_title,
       disabled: false,
-      href: `/search?type=dars&section=${contentData.value.section}&base=${contentData.value.base}`,
+      href: searchLinks.value.level,
     },
     {
       text: contentData.value.lesson_title,
       disabled: false,
-      href: `/search?type=dars&section=${contentData.value.section}&base=${contentData.value.base}&lesson=${contentData.value.lesson}`,
+      href: searchLinks.value.subject,
     },
   )
 }
@@ -369,6 +376,17 @@ const schema = computed(() => {
   })
 })
 
+// The title and description from the backend's templates (GAMA's tutorials are titled by their own title) once its
+// curriculum switch says so; the ones below otherwise.
+const { seo: curriculumSeo, ready: curriculumSeoReady } = useCurriculumSeo(() => contentData.value
+  ? {
+      page: 'Tutorial',
+      section: contentData.value.section,
+      values: { board: contentData.value.section_title, qualification: contentData.value.base_title, title: contentData.value.title },
+    }
+  : null)
+await curriculumSeoReady
+
 const setMetaData = () => {
   if (!contentData.value) return
 
@@ -389,6 +407,11 @@ const setMetaData = () => {
   pageTitle.value = baseTitle
 
   pageDescribe.value = `Learn ${dto.title} with step-by-step explanations and examples from the ${dto.base_title} ${dto.section_title} curriculum.`
+
+  if (curriculumSeo.value?.title) {
+    pageTitle.value = curriculumSeo.value.title
+    pageDescribe.value = curriculumSeo.value.description || pageDescribe.value
+  }
 
   const ogImage
     = dto.lesson_pic

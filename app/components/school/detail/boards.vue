@@ -24,9 +24,11 @@
     <div
       class="d-flex flex-wrap ga-2"
     >
+      <!-- An enabled board links to its past papers search (the page search engines index); a hidden board has no content yet. -->
       <v-chip
         v-for="board in schoolBoards"
-        :key="board.id"
+        :key="board.code"
+        :to="board.isEnabled ? boardSearchLink(board) : undefined"
         color="secondary"
         variant="flat"
         label
@@ -35,11 +37,11 @@
       >
         <!-- Board logos are content images, not interface icons. -->
         <template
-          v-if="board.icon"
+          v-if="boardLogoSrc(board)"
           #prepend
         >
           <img
-            :src="`/images/boards/${board.icon}.svg`"
+            :src="boardLogoSrc(board)"
             alt=""
             width="22"
             height="22"
@@ -92,23 +94,23 @@
         >
           <v-btn
             v-for="board in boards"
-            :key="board.id"
+            :key="board.code"
             flat
-            :color="selectedBoards.includes(Number(board.id)) ? `grey700` : `grey200`"
+            :color="selectedBoards.includes(Number(board.code)) ? `grey700` : `grey200`"
             height="48"
             rounded="lg"
-            :aria-pressed="selectedBoards.includes(Number(board.id))"
+            :aria-pressed="selectedBoards.includes(Number(board.code))"
             @click="chooseBoard(board)"
           >
             <img
-              v-if="board.icon"
-              :src="`/images/boards/${board.icon}.svg`"
+              v-if="boardLogoSrc(board)"
+              :src="boardLogoSrc(board)"
               alt=""
               width="26"
               height="26"
               class="mr-1"
             >
-            <span :class="`font-weight-bold text-body-1 ${selectedBoards.includes(Number(board.id)) ? `text-white` : `text-grey900`}`">{{ board.title }}</span>
+            <span :class="`font-weight-bold text-body-1 ${selectedBoards.includes(Number(board.code)) ? `text-white` : `text-grey900`}`">{{ board.title }}</span>
           </v-btn>
         </div>
         <v-btn
@@ -137,6 +139,10 @@ const props = defineProps({
   },
 })
 
+// Each board's past paper list at its own URL (/search/paper/cambridge), worked out in the server's render.
+const { links: boardLinks } = useSearchLinks(() => Object.fromEntries(props.schoolBoards.filter(board => board.code).map(board => [String(board.code), { type: 'paper', section: board.code }])))
+const boardSearchLink = board => boardLinks.value[String(board.code)]
+
 const { loadingGetData: isLoadingBoard, data: boards, getData: getBoards } = useBoard()
 const { $toast } = useNuxtApp()
 const { mdAndUp } = useDisplay()
@@ -155,16 +161,17 @@ function closeModal() {
 // The board list is only needed once the editor opens.
 async function openModalContribute() {
   if (!requireSignIn()) return
-  selectedBoards.value = props.schoolBoards.map(item => Number(item.id))
+  // Boards are picked by their code (the lookup id the curriculum model and the rest of the site use).
+  selectedBoards.value = props.schoolBoards.map(item => Number(item.code))
   dialogModel.value = true
   if (!boards.value?.length) await getBoards()
 }
 
 function chooseBoard(board) {
-  const id = Number(board.id)
-  selectedBoards.value = selectedBoards.value.includes(id)
-    ? selectedBoards.value.filter(item => item !== id)
-    : [...selectedBoards.value, id]
+  const code = Number(board.code)
+  selectedBoards.value = selectedBoards.value.includes(code)
+    ? selectedBoards.value.filter(item => item !== code)
+    : [...selectedBoards.value, code]
 }
 
 async function saveBoards() {
@@ -172,7 +179,7 @@ async function saveBoards() {
   try {
     const response = await useApiService.post(
       `/api/v2/schools/${route.params.id}/contributions`,
-      { boards: selectedBoards.value },
+      { boardCodes: selectedBoards.value },
     )
     if (response.succeeded) {
       $toast?.success('Thank you! Your contribution has been submitted and is pending review.')

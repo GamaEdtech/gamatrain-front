@@ -13,14 +13,7 @@
          still reads: title, download card, sample questions, about. -->
     <div class="exam-layout mt-4">
       <div class="exam-head">
-        <v-chip
-          color="generalSearchQuiz"
-          variant="tonal"
-          class="kicker text-caption text-uppercase font-weight-bold"
-        >
-          {{ kicker }}
-        </v-chip>
-        <h1 class="gama-text-h1 text-brandNavy mt-3 mb-3">
+        <h1 class="gama-detail-title font-weight-heavy text-brandNavy mb-3">
           {{ seo.heading }}
         </h1>
 
@@ -29,18 +22,18 @@
           class="facts mt-5 mb-4"
         >
           <v-col
-            v-for="fact in facts"
+            v-for="(fact, index) in facts"
             :key="fact.label"
-            cols="6"
+            :cols="factColsXs(index)"
             sm
           >
             <v-card
               rounded="lg"
               border
               elevation="0"
-              class="px-4 py-3 h-100"
+              class="px-3 px-lg-4 py-2 py-sm-3 h-100"
             >
-              <p class="gama-text-h5 font-weight-heavy text-brandNavy">
+              <p class="exam-fact-value text-subtitle-1 text-lg-h6 font-weight-heavy text-no-wrap text-brandNavy">
                 {{ fact.value }}
               </p>
               <div
@@ -61,22 +54,6 @@
             </v-card>
           </v-col>
         </v-row>
-
-        <div class="d-flex align-center flex-wrap ga-3">
-          <v-avatar
-            :image="contentData.avatar || '/images/member/avatar.svg'"
-            size="40"
-          />
-          <div class="text-body-1 text-grey600">
-            Made by <b class="text-grey900">{{ authorName }}</b>
-            <p class="text-caption font-weight-medium text-grey500">
-              Updated {{ fromNowLocal(contentData.up_date) }}<template v-if="firstTopic">
-                · {{ firstTopic }}
-              </template>
-            </p>
-          </div>
-          <common-follow-button :user-id="contentData.user_" />
-        </div>
       </div>
 
       <div class="exam-side d-md-flex flex-column ga-4">
@@ -85,9 +62,8 @@
           class="exam-side__action"
           :title="contentData.title"
           :title-url="contentData.title_url"
-          :question-count="Number(contentData.tests_num) || 0"
           :participation="contentData.price?.participation"
-          :exam-user-data="contentData.examUserData"
+          :has-finished="hasFinished"
           @share="openShare = true"
           @report="openCrashReport = true"
         />
@@ -102,7 +78,34 @@
           :subject="seoSubject"
           :total="Number(contentData.tests_num) || 0"
           :can-start="!!contentData.price?.participation"
+          :has-finished="hasFinished"
         />
+        <exam-detail-reviews
+          :exam-id="contentData.id"
+          :initial="reviews"
+        >
+          <template #before-heading>
+            <div class="d-flex align-center ga-3 ga-sm-5">
+              <v-avatar
+                :image="contentData.avatar || '/images/member/avatar.svg'"
+                size="40"
+                class="flex-shrink-0"
+              />
+              <div class="exam-contributor-info flex-grow-1 text-body-1 text-grey600">
+                Made by <b class="text-grey900">{{ authorName }}</b>
+                <p class="text-caption font-weight-medium text-grey500">
+                  Updated {{ fromNowLocal(contentData.up_date) }}<template v-if="firstTopic">
+                    · {{ firstTopic }}
+                  </template>
+                </p>
+              </div>
+              <common-follow-button
+                :user-id="contentData.user_"
+                class="flex-shrink-0"
+              />
+            </div>
+          </template>
+        </exam-detail-reviews>
         <v-card
           v-if="contentData.paper"
           :to="contentPath('paper', contentData.paper.id, contentData.paper.slug)"
@@ -141,17 +144,6 @@
       />
     </div>
 
-    <div class="d-flex justify-space-between align-center flex-wrap ga-2 text-caption font-weight-medium text-grey500 mt-10 mb-8">
-      <span>
-        Spotted a mistake?
-        <a
-          href="#"
-          class="text-decoration-underline text-grey600"
-          @click.prevent="openCrashReport = true"
-        >Report a problem with this quiz</a>
-      </span>
-    </div>
-
     <exam-detail-mobile-action-bar
       :id="contentData.id"
       :can-start="!!contentData.price?.participation"
@@ -164,7 +156,7 @@
     >
       <lazy-common-modal-crash-report
         :id="contentData.id"
-        type-crash-report="test"
+        type-crash-report="exam"
         @close="openCrashReport = false"
       />
     </lazy-common-modal-base>
@@ -212,6 +204,10 @@ const { data: contentData } = await useAsyncData(
   },
 )
 
+// The public review summary, rendered on the server so the structured data carries the rating (no token: cacheable).
+const { getReviews } = useExamReviews()
+const { data: reviews } = await useAsyncData(`exam-reviews-${route.params.id}`, () => getReviews(route.params.id as string, 1, true))
+
 // showError inside the handler only lands in useAsyncData's error, so SSR answered 200 with an empty page.
 // Throwing from setup makes Nuxt render the error page with a real 404.
 if (!contentData.value) {
@@ -224,29 +220,33 @@ if (!contentData.value) {
 
 const { url: canonicalUrl } = await useCanonicalContentPath('exam', contentData.value.id, contentData.value.title_url)
 
+// The board's, level's and subject's lists at their own URLs (/search/{type}/{board}/...), worked out in the server's render.
+const { links: searchLinks, ready: searchLinksReady } = useContentSearchLinks('quizhub', () => contentData.value)
+await searchLinksReady
+
 const initBreadCrumb = () => {
   if (!contentData.value) return
   breads.value = []
   breads.value.push({
-    text: 'QuizHub',
+    text: 'Exam Hub',
     disabled: false,
-    href: '/search?type=quizhub',
+    href: '/search/exam',
   })
   breads.value.push(
     {
       text: contentData.value.section_title,
       disabled: false,
-      href: `/search?type=quizhub&section=${contentData.value.section}`,
+      href: searchLinks.value.board,
     },
     {
       text: contentData.value.base_title,
       disabled: false,
-      href: `/search?type=quizhub&section=${contentData.value.section}&base=${contentData.value.base}`,
+      href: searchLinks.value.level,
     },
     {
       text: contentData.value.lesson_title,
       disabled: false,
-      href: `/search?type=quizhub&section=${contentData.value.section}&base=${contentData.value.base}&lesson=${contentData.value.lesson}`,
+      href: searchLinks.value.subject,
     },
   )
 }
@@ -278,11 +278,6 @@ const hasFinished = computed(() => {
   return typeof userData === 'object' && userData?.status == '1'
 })
 
-const kicker = computed(() => {
-  const type = contentData.value?.azmoon_type_title?.trim()
-  return `${type ? `${type} quiz` : 'Quiz'} · online or printable`
-})
-
 const facts = computed(() => {
   const exam = contentData.value
   if (!exam) return []
@@ -297,6 +292,14 @@ const facts = computed(() => {
     { label: views === 1 ? 'view' : 'views', value: views ? formatExamCount(views) : '' },
   ].filter(fact => fact.value)
 })
+
+// Phones: whole rows only (5 boxes = 3 + 2, 4 = 2 + 2), so no box gets narrower than a word; from sm up, one row.
+function factColsXs(index: number) {
+  const count = facts.value.length
+  const perRow = count === 4 ? 2 : Math.min(count, 3)
+  const lastRow = count % perRow || perRow
+  return 12 / (index >= count - lastRow ? lastRow : perRow)
+}
 
 const { buildSchema } = useSeoSchema()
 
@@ -317,7 +320,7 @@ const schema = computed(() => {
     description: examDescription.value,
     breadcrumbs: breads.value,
     types: ['webpage', 'learning', 'breadcrumb'],
-    learning: examQuizSchema(exam),
+    learning: examQuizSchema(exam, reviews.value),
   })
 })
 
@@ -358,15 +361,20 @@ useHead(() => ({
 .exam-details {
   max-width: 1232px;
 }
+/* Vuetify's text-* classes set Roboto; the page's numbers are Inter. */
+.exam-fact-value {
+  font-family: Inter, sans-serif !important;
+}
 .level-bars span {
   flex: 1;
   height: 5px;
 }
-.kicker {
-  letter-spacing: 0.04em;
-}
 .tag-chip {
   background-color: rgb(var(--v-theme-surface));
+}
+.exam-contributor-info {
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 .exam-layout {
   display: grid;

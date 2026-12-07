@@ -2,6 +2,8 @@
   <v-autocomplete
     :model-value="boardId"
     :items="boards"
+    :item-props="boardItemProps"
+    :filter-keys="boardFilterKeys"
     item-title="title"
     item-value="id"
     label="Board"
@@ -64,7 +66,8 @@
 <script setup lang="ts">
 import type { TypeItemDTO } from '@/types'
 
-// Board, grade, subject (and topic) filters from gama-api's type lists; each choice clears the ones below it.
+const { boardItemProps, boardFilterKeys } = useBoardTitles()
+// Board, grade, subject (and topic) filters from the type lists; each choice clears the ones below it.
 withDefaults(defineProps<{ withTopic?: boolean }>(), { withTopic: false })
 const emit = defineEmits<{ change: [] }>()
 const boardId = defineModel<string | null>('boardId', { default: null })
@@ -78,26 +81,21 @@ const grades = ref<TypeItemDTO[]>([])
 const subjects = ref<TypeItemDTO[]>([])
 const topics = ref<TypeItemDTO[]>([])
 
-const changeBoard = async (value: string | null) => {
+const changeBoard = (value: string | null) => {
   boardId.value = value
   gradeId.value = subjectId.value = topicId.value = null
-  grades.value = value ? await typeLists.grades(value) : []
-  subjects.value = topics.value = []
   emit('change')
 }
 
-const changeGrade = async (value: string | null) => {
+const changeGrade = (value: string | null) => {
   gradeId.value = value
   subjectId.value = topicId.value = null
-  subjects.value = value ? await typeLists.subjects(value) : []
-  topics.value = []
   emit('change')
 }
 
-const changeSubject = async (value: string | null) => {
+const changeSubject = (value: string | null) => {
   subjectId.value = value
   topicId.value = null
-  topics.value = value ? await typeLists.topics(value) : []
   emit('change')
 }
 
@@ -105,6 +103,20 @@ const changeTopic = (value: string | null) => {
   topicId.value = value
   emit('change')
 }
+
+// Each list follows the choice above it, so a value the page sets (a saved question's place) shows its options too.
+// An answer for a choice that has changed since is dropped.
+const follow = (parent: Ref<string | null>, list: Ref<TypeItemDTO[]>, load: (id: string) => Promise<TypeItemDTO[]>) =>
+  watch(parent, async (value) => {
+    list.value = []
+    if (!value) return
+    const items = await load(value)
+    if (parent.value === value) list.value = items
+  }, { immediate: true })
+
+follow(boardId, grades, typeLists.grades)
+follow(gradeId, subjects, typeLists.subjects)
+follow(subjectId, topics, typeLists.topics)
 
 onMounted(async () => {
   boards.value = await typeLists.boards()

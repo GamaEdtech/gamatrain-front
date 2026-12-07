@@ -465,13 +465,8 @@ const changeSlider = (index) => {
 
 const services = [
   {
-    icon: 'icon-multimedia',
-    link: '/search?type=multimedia',
-    title: 'Multimedia',
-  },
-  {
     icon: 'icon-paper',
-    link: '/search?type=paper',
+    link: '/search/paper',
     title: 'Paper',
   },
   {
@@ -485,13 +480,8 @@ const services = [
     title: 'Teacher',
   },
   {
-    icon: 'icon-q-a',
-    link: '/search?type=forum',
-    title: 'Q&A',
-  },
-  {
     icon: 'icon-exam',
-    link: '/search?type=quizhub',
+    link: '/search/exam',
     title: 'Exam',
   },
 ]

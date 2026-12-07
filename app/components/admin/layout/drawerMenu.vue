@@ -2,7 +2,7 @@
   <v-navigation-drawer
     v-model="drawerModel"
     :temporary="mdAndDown"
-    expand-on-hover
+    :rail="isRail"
     class="bg-inverseSurfaceStrong"
   >
     <v-list
@@ -11,8 +11,35 @@
       nav
       class="main-list"
     >
-      <div class="w-100 d-flex justify-space-between align-center mt-2 px-2">
+      <div
+        v-if="isRail"
+        class="w-100 d-flex justify-center mt-2"
+      >
+        <v-btn
+          icon="md:menu"
+          variant="text"
+          color="white"
+          size="small"
+          title="Expand menu"
+          aria-label="Expand menu"
+          @click="collapsed = false"
+        />
+      </div>
+      <div
+        v-else
+        class="w-100 d-flex justify-space-between align-center mt-2 px-2"
+      >
         <span class="text-h4 text-white font-weight-bold">Dashboard</span>
+        <v-btn
+          v-if="!mdAndDown"
+          icon="md:chevron_left"
+          variant="text"
+          color="white"
+          size="small"
+          title="Collapse menu"
+          aria-label="Collapse menu"
+          @click="collapsed = true"
+        />
         <v-icon
           class="cursor-pointer d-flex d-lg-none"
           size="24"
@@ -34,6 +61,7 @@
           class="rounded-lg mt-3"
           role="listitem"
           :disabled="item.status"
+          :title="isRail ? item.title : undefined"
         >
           <template #prepend>
             <v-icon
@@ -63,14 +91,22 @@
               }
                rounded-lg mt-3`"
               role="listitem"
+              :title="isRail ? item.title : undefined"
+              @click="expandFromRail"
             >
               <template #prepend>
-                <v-icon
-                  color="white"
-                  size="24"
+                <v-badge
+                  :model-value="isRail && !!groupCount(item)"
+                  color="error"
+                  dot
                 >
-                  {{ item.icon }}
-                </v-icon>
+                  <v-icon
+                    color="white"
+                    size="24"
+                  >
+                    {{ item.icon }}
+                  </v-icon>
+                </v-badge>
               </template>
 
               <v-list-item-title
@@ -141,7 +177,31 @@
     </v-list>
 
     <template #append>
-      <div class="d-flex justify-space-between align-center ga-3 px-4 py-4">
+      <div
+        v-if="isRail"
+        class="d-flex justify-center py-4"
+      >
+        <v-btn
+          flat
+          icon
+          color="error"
+          size="small"
+          title="Log out"
+          aria-label="Log out"
+          @click="logout"
+        >
+          <v-icon
+            color="white"
+            size="24"
+          >
+            md:exit_to_app
+          </v-icon>
+        </v-btn>
+      </div>
+      <div
+        v-else
+        class="d-flex justify-space-between align-center ga-3 px-4 py-4"
+      >
         <div class="d-flex align-center ga-1">
           <v-avatar
             v-if="user && user.avatarUri"
@@ -214,22 +274,17 @@ const { mdAndDown } = useDisplay()
 const route = useRoute()
 const auth = useAuth()
 
-// "Needs attention" counts on the menu (backend admin/dashboard/summary, shared with the dashboard page, refreshed every 2 minutes).
-// Only admins load the summary: it is an Admin-only endpoint, so for anyone else it would fail on every refresh.
+// "Needs attention" counts on the menu (backend admin/dashboard/summary, shared with the dashboard page, refreshed every 2
+// minutes): an admin gets every queue, delegated staff only the queues of the lists they were granted.
 const { attentionCount, startSummaryRefresh, stopSummaryRefresh } = useAdminDashboard()
 const { isAdmin, canOpenPage, loadPermissions } = useAdminAccess()
 const formatBadge = count => (count > 99 ? '99+' : String(count))
 const groupCount = item => (item.subMenuList ?? []).reduce((sum, sub) => sum + (sub.badgeKey ? attentionCount(sub.badgeKey) : 0), 0)
 onMounted(async () => {
-  if (isAdmin.value) {
-    startSummaryRefresh()
-    return
-  }
-  await loadPermissions()
+  startSummaryRefresh()
+  if (!isAdmin.value) await loadPermissions()
 })
-onBeforeUnmount(() => {
-  if (isAdmin.value) stopSummaryRefresh()
-})
+onBeforeUnmount(stopSummaryRefresh)
 
 const items = computed(() => [
   {
@@ -241,6 +296,11 @@ const items = computed(() => [
         title: 'Contact Us',
         link: '/admin/contact-us', badgeKey: 'ContactUs',
         icon: 'md:archive_outlined',
+      },
+      {
+        title: 'Problem reports',
+        link: '/admin/reports', badgeKey: 'Reports',
+        icon: 'md:report_outlined',
       },
       {
         title: 'User Managment ',
@@ -292,6 +352,11 @@ const items = computed(() => [
         link: '/admin/subscription/usage',
         icon: 'md:query_stats',
       },
+      {
+        title: 'Campaigns',
+        link: '/admin/campaigns',
+        icon: 'md:celebration_outlined',
+      },
     ],
   },
   {
@@ -310,7 +375,7 @@ const items = computed(() => [
     value: 'typeManagment',
     subMenuList: [
       { title: 'Location', link: '/admin/Locations', icon: 'md:location_on_outlined' },
-      { title: 'Paper types', link: '/admin/types', icon: 'md:category_outlined' },
+      { title: 'Curriculum (boards)', link: '/admin/curriculum', icon: 'md:account_tree_outlined' },
     ],
   },
   {
@@ -318,7 +383,9 @@ const items = computed(() => [
     icon: 'md:description_outlined',
     value: 'pastPapers',
     subMenuList: [
-      { title: 'Review', link: '/admin/past-papers', icon: 'md:fact_check_outlined' },
+      { title: 'Review', link: '/admin/past-papers', icon: 'md:fact_check_outlined', badgeKey: 'PastPapers' },
+      // Prices are each document type's base price and multiplier, on the curriculum's Document Types tab.
+      { title: 'Prices', link: '/admin/curriculum?tab=documents', icon: 'md:sell_outlined' },
     ],
   },
   {
@@ -326,9 +393,10 @@ const items = computed(() => [
     icon: 'md:quiz_outlined',
     value: 'exams',
     subMenuList: [
-      { title: 'Exams', link: '/admin/exams', icon: 'md:assignment_outlined' },
+      { title: 'Exams', link: '/admin/exams', icon: 'md:assignment_outlined', badgeKey: 'Exams' },
       { title: 'Participants', link: '/admin/exam-participations', icon: 'md:groups_outlined' },
-      { title: 'Question bank', link: '/admin/exam-questions', icon: 'md:help_outline' },
+      { title: 'Question bank', link: '/admin/exam-questions', icon: 'md:help_outline', badgeKey: 'ExamQuestions' },
+      { title: 'Reviews', link: '/admin/exam-reviews', icon: 'md:star_outline' },
     ],
   },
   {
@@ -336,7 +404,7 @@ const items = computed(() => [
     icon: 'md:menu_book_outlined',
     value: 'tutorials',
     subMenuList: [
-      { title: 'Tutorials', link: '/admin/tutorials', icon: 'md:library_books_outlined' },
+      { title: 'Tutorials', link: '/admin/tutorials', icon: 'md:library_books_outlined', badgeKey: 'Tutorials' },
       { title: 'Topic matching', link: '/admin/topic-matches', icon: 'md:link_outlined' },
     ],
   },
@@ -369,6 +437,11 @@ const items = computed(() => [
         title: 'Comments ',
         link: '/admin/schools/comments', badgeKey: 'SchoolComments',
         icon: 'md:comment_outlined',
+      },
+      {
+        title: 'Members',
+        link: '/admin/schools/members',
+        icon: 'md:groups_outlined',
       },
     ],
   },
@@ -434,6 +507,16 @@ const visibleItems = computed(() => {
 })
 
 const openedGroups = ref([])
+
+// On a desktop the menu starts as a narrow strip of icons (rail) and the admin widens it with its button; the choice is
+// kept in a cookie so the server renders the same width. On a phone or tablet it is a full-width overlay as before.
+const collapsed = useCookie('admin-menu-collapsed', { default: () => true, maxAge: 60 * 60 * 24 * 365, sameSite: 'lax' })
+const isRail = computed(() => !mdAndDown.value && collapsed.value)
+
+// Opening a group from the icon strip (the list itself opens it) also widens the menu so its pages can be read.
+const expandFromRail = () => {
+  if (isRail.value) collapsed.value = false
+}
 
 const isParentActive = (item) => {
   if (!item.subMenuList) return false

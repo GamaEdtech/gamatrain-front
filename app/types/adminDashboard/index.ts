@@ -9,6 +9,11 @@ export type AttentionKey
     | 'Posts'
     | 'PostComments'
     | 'Payouts'
+    | 'Reports'
+    | 'PastPapers'
+    | 'Exams'
+    | 'ExamQuestions'
+    | 'Tutorials'
 
 export interface AttentionItemDTO {
   key: AttentionKey

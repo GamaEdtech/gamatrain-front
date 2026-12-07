@@ -351,3 +351,37 @@ export interface ExamAnalyzeDetailResponseDTO extends DownloadResponseDTO {
   result: string
   points: number
 }
+
+/** A review of an exam by someone who finished it (GET/POST exams/{id}/reviews). */
+export interface ExamReviewDTO {
+  id: number
+  /** First name and last initial ("Ana L."). */
+  name: string | null
+  avatarUrl: string | null
+  rating: number
+  comment: string | null
+  /** Confirmed (shown) or Rejected (hidden by an admin). */
+  status: string | null
+  rejectionComment: string | null
+  date: string
+  /** Only on the caller's own review: until when it can be changed (30 minutes after posting). */
+  editableUntil?: string | null
+  /** Only in a save's answer: the comment sent wasn't posted (the rating was), `notReal` (junk) or `notAllowed` (abusive). */
+  commentRemovedReason?: 'notReal' | 'notAllowed' | null
+  /** Only with `commentRemovedReason`: a sentence to show its author. */
+  commentHint?: string | null
+}
+
+export interface ExamReviewsDTO {
+  /** Average of the shown ratings, one decimal; null with none. */
+  average: number | null
+  count: number
+  /** Shown ratings of 1, 2, 3, 4 and 5 stars. */
+  distribution: number[]
+  items: ExamReviewDTO[]
+  commentCount: number
+  /** The signed-in caller's own review. */
+  mine: ExamReviewDTO | null
+  /** The signed-in caller finished the exam and may review it. */
+  canReview: boolean
+}

@@ -30,8 +30,8 @@ export interface HomeStatsDTO {
 
 export type SearchServiceCounts = Partial<Record<SearchCountService, number>>
 
-export type SearchServiceId = 'paper' | 'study-materials' | 'quizhub' | 'tutorial' | 'teacher' | 'multimedia' | 'forum'
-export type LegacySearchType = 'test' | 'azmoon' | 'dars' | 'teacher' | 'learnfiles' | 'question'
+export type SearchServiceId = 'paper' | 'study-materials' | 'quizhub' | 'tutorial' | 'teacher'
+export type LegacySearchType = 'test' | 'azmoon' | 'dars' | 'teacher'
 export type SearchTypeAlias = SearchServiceId | LegacySearchType
 export type SearchQuery = LocationQueryRaw
 export type SearchQueryValue = SearchQuery[string]
@@ -98,6 +98,8 @@ export interface SearchResourceItem extends SearchMetadataFields {
 
 /** Fields of a /api/v1/search result that the result card renders. */
 export interface SearchCardItem extends SearchMetadataFields {
+  /** Why a linked item is in the list (the curriculum model's lists): own, gama or otherBoard. */
+  link_source?: 'own' | 'gama' | 'otherBoard'
   id: number | string
   title?: string | null
   title_url?: string | null
@@ -131,6 +133,8 @@ export interface SearchResultsOptions extends SearchServiceOptions {
 
 export interface SearchMetadataOptions extends SearchServiceOptions {
   data: Readonly<Ref<SearchResultItem[]>>
+  /** The chosen board's, level's and subject's names from the curriculum model (useCurriculumNames), before the first result's. */
+  names?: Readonly<Ref<{ board?: string, level?: string, subject?: string }>>
 }
 
 export type FilterId = string | number
@@ -142,7 +146,13 @@ export interface FilterItem {
   code?: FilterId | null
   idClassification?: FilterId | null
   icon?: string | null
+  /** A board's uploaded logo address (see utils/boardLogo). */
+  logoUrl?: string | null
   apiIcon?: string | null
+  /** A board's short name (CIE), matched by the picker's search. */
+  shortName?: string | null
+  /** Shown instead of `title` where one line is too short for it (a long board name). */
+  shortTitle?: string | null
   is_paper?: boolean
   list_order?: string | number
 }
@@ -165,6 +175,8 @@ export interface FilterDependency {
 
 export interface FilterConfiguration {
   title: string
+  /** The name shown in place of the title: the board's own word for the filter ("Exam"); the title stays its identity. */
+  label?: string
   queryKey: string
   selectedItem: FilterItem | null
   disabled: boolean

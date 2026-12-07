@@ -1,7 +1,7 @@
 <template>
   <div
     class="d-flex flex-column align-center justify-center ga-1 text-grey700 cursor-pointer text-no-wrap"
-    @click="addBookmarkClick"
+    @click="toggle"
   >
     <v-progress-circular
       v-if="loading"
@@ -20,7 +20,7 @@
       activator="parent"
       location="top"
     >
-      {{ bookmarked ? 'Bookmarked' : 'Bookmark' }}
+      {{ bookmarked ? 'Remove bookmark' : 'Bookmark' }}
     </v-tooltip>
   </div>
 </template>
@@ -37,7 +37,7 @@ const props = defineProps<IBookmarkButton>()
 
 const auth = useAuth()
 const router = useRouter()
-const { addBookmark, loading } = useBookmark()
+const { isBookmarked, addBookmark, removeBookmark, loading } = useBookmark()
 
 const bookmarked = ref(false)
 
@@ -48,15 +48,27 @@ const redirectToLogin = () => {
   }, 100)
 }
 
-const addBookmarkClick = async () => {
-  if (bookmarked.value || loading.value) return
+// The saved state is the signed-in user's own: read in the browser only, so cached pages stay the same for everyone.
+const loadState = async () => {
+  bookmarked.value = auth.isAuthenticated.value ? await isBookmarked(props.type, props.id) : false
+}
+
+onMounted(loadState)
+watch(() => [props.type, props.id, auth.isAuthenticated.value], loadState)
+
+const toggle = async () => {
+  if (loading.value) return
 
   if (!auth.isAuthenticated.value) {
     redirectToLogin()
     return
   }
 
-  const success = await addBookmark(props.type, props.id)
-  if (success) bookmarked.value = true
+  if (bookmarked.value) {
+    if (await removeBookmark(props.type, props.id)) bookmarked.value = false
+  }
+  else if (await addBookmark(props.type, props.id)) {
+    bookmarked.value = true
+  }
 }
 </script>

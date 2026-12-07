@@ -77,20 +77,20 @@
               v-for="(board, index) in boards"
               :key="index"
               flat
-              :color="selectedBoards.includes(board.id) ? 'grey700' : 'grey200'"
+              :color="selectedBoards.includes(board.code) ? 'grey700' : 'grey200'"
               height="48"
               rounded="lg"
               @click="chooseBoard(board)"
             >
               <img
-                v-if="board.icon"
-                :src="`/images/boards/${board.icon}.svg`"
+                v-if="boardLogoSrc(board)"
+                :src="boardLogoSrc(board)"
                 :alt="board.title"
                 width="26"
                 height="26"
                 class="mr-1"
               >
-              <span :class="`font-weight-bold text-body-1 ${selectedBoards.includes(board.id) ? 'text-grey200' : 'text-grey700'}`">{{
+              <span :class="`font-weight-bold text-body-1 ${selectedBoards.includes(board.code) ? 'text-grey200' : 'text-grey700'}`">{{
                 board.title
               }}</span>
             </v-btn>
@@ -248,12 +248,13 @@ const chooseTag = (tag) => {
 
 const selectedBoards = ref([])
 
+// Boards are picked by their code (the lookup id the curriculum model and the rest of the site use).
 const chooseBoard = (board) => {
-  if (selectedBoards.value.includes(board.id)) {
-    selectedBoards.value = selectedBoards.value.filter(id => id !== board.id)
+  if (selectedBoards.value.includes(board.code)) {
+    selectedBoards.value = selectedBoards.value.filter(code => code !== board.code)
   }
   else {
-    selectedBoards.value.push(board.id)
+    selectedBoards.value.push(board.code)
   }
 }
 
@@ -314,7 +315,7 @@ const submitForm = () => {
     const facilityStepInfo = {
       tags: [...selectedTags.value],
       file: schoolImage.value,
-      Boards: [...selectedBoards.value],
+      BoardCodes: [...selectedBoards.value],
     }
     emit('nextStep', facilityStepInfo)
   }

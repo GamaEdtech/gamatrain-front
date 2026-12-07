@@ -1,4 +1,5 @@
 import type {
+  AdminPastPaperDetailDTO,
   AdminPastPaperDTO,
   ApiResult,
   GetAdminPastPaperParams,
@@ -26,8 +27,13 @@ export const usePastPaperAdmin = () => {
     try {
       const query: Record<string, string | number> = { page: params.page, perpage: params.pageSize }
       if (params.status !== null && params.status !== undefined) query.status = params.status
+      if (params.pendingEdit) query.pending_edit = 1
       if (params.title) query.title = params.title
       if (params.uid) query.uid = params.uid
+      for (const key of ['section', 'base', 'lesson', 'test_type', 'edu_year', 'edu_month', 'variant', 'id', 'code', 'is_paper', 'refScore', 'order'] as const) {
+        const value = params[key]
+        if (value !== null && value !== undefined && value !== '') query[key] = value
+      }
 
       const response = await useApiService.get<ApiResult<{ list: AdminPastPaperDTO[], num: number }>>(BASE, query)
       if (response.succeeded && response.data) {
@@ -84,6 +90,20 @@ export const usePastPaperAdmin = () => {
     }
   }
 
+  /** The paper's own price multiplier: it scales its question paper, Word file and mark scheme, never its extra files. */
+  const setPriceMultiplier = async (id: string | number, multiplier: number) => {
+    try {
+      const response = await useApiService.put<ApiResult<{ id: number, price_multiplier: string }>>(`${BASE}/${id}/price-multiplier`, { multiplier })
+      if (response.succeeded) $toast.success('Price multiplier saved.')
+      else handleApiResponseError(response)
+      return response.succeeded
+    }
+    catch (err: unknown) {
+      handleApiCatchError(err)
+      return false
+    }
+  }
+
   const deleteItem = async (id: string | number) => {
     loadingDeleteItem.value = true
     try {
@@ -101,5 +121,51 @@ export const usePastPaperAdmin = () => {
     }
   }
 
-  return { data, totalCount, pageCount, loadingGetData, loadingReview, loadingDeleteItem, getData, review, setScore, deleteItem }
+  /** One paper in any status, for the review: its fields, which files it has and the last review's note. */
+  const getPaper = async (id: string | number) => {
+    try {
+      const response = await useApiService.get<ApiResult<AdminPastPaperDetailDTO>>(`${BASE}/${id}`)
+      if (response.succeeded && response.data) return response.data
+      handleApiResponseError(response)
+    }
+    catch (err: unknown) {
+      handleApiCatchError(err)
+    }
+    return null
+  }
+
+  /**
+   * A short signed link to one of a paper's files (its id in the paper's `files`), in any status; nothing is charged. With
+   * `pending`, the file of the owner's edit waiting for review.
+   */
+  const getFileLink = async (id: string | number, fileId: number, pending = false) => {
+    try {
+      const response = await useApiService.get<ApiResult<{ url: string }>>(
+        `${BASE}/${id}/files/${fileId}`,
+        pending ? { pending: true } : undefined,
+      )
+      if (response.succeeded && response.data?.url) return response.data.url
+      handleApiResponseError(response)
+    }
+    catch (err: unknown) {
+      handleApiCatchError(err)
+    }
+    return null
+  }
+
+  return {
+    data,
+    totalCount,
+    pageCount,
+    loadingGetData,
+    loadingReview,
+    loadingDeleteItem,
+    getData,
+    getPaper,
+    getFileLink,
+    review,
+    setScore,
+    setPriceMultiplier,
+    deleteItem,
+  }
 }

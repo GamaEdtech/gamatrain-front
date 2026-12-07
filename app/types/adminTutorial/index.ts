@@ -91,6 +91,8 @@ export interface TopicMatchDTO {
   reasoning: string | null
   aiModel: string | null
   status: TopicMatchStatus
+  /** Exact: lists bring in each other's content; Partial: only "related" on a page. */
+  kind?: 'Exact' | 'Partial' | null
   reviewedBy: string | null
   creationDate: string
   gama: TopicPathDTO

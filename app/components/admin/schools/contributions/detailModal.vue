@@ -393,6 +393,16 @@ const newDataFields: FieldConfig<AdminSchoolContributionNewDataDTO>[] = [
       .map(id => boardsData.value.find(board => board.id === id))
       .filter((board): board is BoardDTO => board !== undefined),
   },
+  {
+    // Boards picked by their code (since the curriculum model): the lookup id, the same in every boards list.
+    key: 'boardCodes',
+    label: 'Boards :',
+    full: true,
+    type: 'boards',
+    formatter: v => (v as number[])
+      .map(code => boardsData.value.find(board => board.code === code))
+      .filter((board): board is BoardDTO => board !== undefined),
+  },
   { key: 'description', label: 'Description :', full: true },
 ]
 

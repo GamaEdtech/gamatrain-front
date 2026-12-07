@@ -67,6 +67,8 @@
                 <v-autocomplete
                   v-model="form.section"
                   :items="level_list"
+                  :item-props="boardItemProps"
+                  :filter-keys="boardFilterKeys"
                   item-title="title"
                   item-value="id"
                   label="Board"
@@ -382,6 +384,8 @@
               <v-autocomplete
                 v-model="filter.section"
                 :items="filter_level_list"
+                :item-props="boardItemProps"
+                :filter-keys="boardFilterKeys"
                 item-title="title"
                 item-value="id"
                 clearable
@@ -1525,6 +1529,8 @@ import { required } from '@vee-validate/rules'
 import FormTopicSelector from '~/components/form/topic-selector.vue'
 import CreateTestForm from '~/components/test-maker/create-test-form.vue'
 import { definePageMeta, useHead, useSeoMeta } from '#imports'
+
+const { boardItemProps, boardFilterKeys } = useBoardTitles()
 // Get Nuxt app instance for accessing plugins like toast
 const _config = useRuntimeConfig()
 const _nuxtApp = useNuxtApp()

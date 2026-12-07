@@ -5,16 +5,13 @@
       class="w-100 d-flex align-center ga-2 flex-wrap"
     >
       <v-chip
-        v-for="chip in chips"
+        v-for="(chip, index) in chips"
         :key="chip.title as string"
         variant="flat"
         :class="chipClass"
         color="grey100"
         :size="smAndUp ? 'large' : 'small'"
-        :to="{
-          path: '/search',
-          query: chip.params,
-        }"
+        :to="chipLinks[String(index)]"
       >
         <span :class="chipTextClass">
           {{ chip.title }}
@@ -191,6 +188,18 @@ const chipClass = 'text-caption px-3'
 const chipTextClass = 'text-grey500 text-caption text-sm-body-1 font-weight-regular'
 const { getChoiceStatus: getResultChoiceStatus } = useExamResultChoiceStatus()
 
+// Defined before `chips`: useSearchLinks below reads it during setup, and a const arrow used before its line
+// throws (every /test page answered 500).
+const getQuestionField = (data: TestDetailsContent, field: string) => {
+  const value = field in data ? data[field as keyof TestDetailsContent] : ''
+  return typeof value === 'string' ? value : ''
+}
+
+const getQuestionQueryValue = (data: TestDetailsContent, field: string) => {
+  const value = getQuestionField(data, field)
+  return value || ''
+}
+
 const chips = computed<TestDetailChip[]>(() => {
   const data = props.contentData
   const section = getQuestionQueryValue(data, 'section')
@@ -240,6 +249,9 @@ const chips = computed<TestDetailChip[]>(() => {
   },
   ].filter(chip => chip.title)
 })
+
+// Each chip opens its past paper list at the list's own URL (/search/paper/cambridge/igcse/...), worked out in the server's render.
+const { links: chipLinks } = useSearchLinks<string>(() => Object.fromEntries(chips.value.map((chip, index) => [String(index), chip.params])))
 
 const completeSuccessCoinAnimation = () => {
   isStartSuccessAnimation.value = false
@@ -364,16 +376,6 @@ const loadNextTest = async () => {
 
 const getUserAnswer = () => {
   return 'user_answer' in props.contentData ? props.contentData.user_answer : selectedAnswer.value
-}
-
-const getQuestionField = (data: TestDetailsContent, field: string) => {
-  const value = field in data ? data[field as keyof TestDetailsContent] : ''
-  return typeof value === 'string' ? value : ''
-}
-
-const getQuestionQueryValue = (data: TestDetailsContent, field: string) => {
-  const value = getQuestionField(data, field)
-  return value || ''
 }
 </script>
 

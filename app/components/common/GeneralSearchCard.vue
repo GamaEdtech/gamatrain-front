@@ -40,9 +40,7 @@
             variant="flat"
             class="text-caption text-sm-body-1 pl-3 pr-3"
             color="#F2F4F7"
-            :to="`/search?type=${
-              searchType
-            }&section=${information.section}`"
+            :to="searchHref({ type: searchType, section: information.section })"
           >
             {{ information?.section_title }}
           </v-chip>
@@ -51,9 +49,7 @@
             variant="flat"
             class="text-caption text-sm-body-1 pl-3 pr-3"
             color="#F2F4F7"
-            :to="`/search?type=${
-              searchType
-            }&section=${information.section}&base=${information.base}`"
+            :to="searchHref({ type: searchType, section: information.section, base: information.base })"
           >
             {{ information?.base_title }}
           </v-chip>
@@ -62,11 +58,7 @@
             variant="flat"
             class="text-caption text-sm-body-1 pl-5 pr-5"
             color="#F2F4F7"
-            :to="`/search?type=${
-              searchType
-            }&section=${information.section}&base=${information.base}&lesson=${
-              information.lesson
-            }`"
+            :to="searchHref({ type: searchType, section: information.section, base: information.base, lesson: information.lesson })"
           >
             {{ information.lesson_title }}
           </v-chip>
@@ -124,9 +116,7 @@
         variant="flat"
         class="text-caption text-sm-body-1 pl-3 pr-3"
         color="#F2F4F7"
-        :to="`/search?type=${
-          searchType
-        }&section=${information.section}`"
+        :to="searchHref({ type: searchType, section: information.section })"
       >
         {{ information?.section_title }}
       </v-chip>
@@ -135,9 +125,7 @@
         variant="flat"
         class="text-caption text-sm-body-1 pl-3 pr-3"
         color="#F2F4F7"
-        :to="`/search?type=${
-          searchType
-        }&section=${information.section}&base=${information.base}`"
+        :to="searchHref({ type: searchType, section: information.section, base: information.base })"
       >
         {{ information?.base_title }}
       </v-chip>
@@ -146,11 +134,7 @@
         variant="flat"
         class="text-caption text-sm-body-1 pl-5 pr-5"
         color="#F2F4F7"
-        :to="`/search?type=${
-          searchType
-        }&section=${information.section}&base=${information.base}&lesson=${
-          information.lesson
-        }`"
+        :to="searchHref({ type: searchType, section: information.section, base: information.base, lesson: information.lesson })"
       >
         {{ information.lesson_title }}
       </v-chip>
@@ -206,6 +190,8 @@ const props = defineProps({
   },
 })
 
+// The board's, level's and subject's lists at their own URLs (/search/paper/cambridge/igcse/...).
+const searchHref = useSearchHref()
 const searchType = computed(() =>
   props.category.searchType || props.category.typePaper || 'paper',
 )

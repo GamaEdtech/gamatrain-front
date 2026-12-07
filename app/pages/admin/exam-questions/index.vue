@@ -71,6 +71,7 @@
     </div>
 
     <common-data-table
+      ref="table"
       v-model:page="page"
       v-model:page-size="pageSize"
       :headers="headers"
@@ -83,7 +84,13 @@
       class="mt-4"
       @update:page="fetch"
       @update:page-size="search"
-    />
+    >
+      <!-- The excerpt keeps the question's TeX ($...$), typeset by MathJax after each load. Keyed by its text so a new
+           page gets a fresh element: MathJax replaces the text node Vue would otherwise update. -->
+      <template #[`item.excerpt`]="{ item }">
+        <span :key="`${item.id}:${item.excerpt}`">{{ item.excerpt || '-' }}</span>
+      </template>
+    </common-data-table>
 
     <admin-common-delete-modal
       v-model="showDelete"
@@ -107,6 +114,8 @@ useHead({ title: 'Question bank' })
 
 const { can } = useAdminAccess()
 const { loading, saving, getQuestions, setQuestionStatus, deleteQuestion } = useExamAdmin()
+const renderMath = useMathJaxRender()
+const table = useTemplateRef<{ $el: HTMLElement }>('table')
 
 const statusFilters = [{ title: 'All', value: null }, ...Object.entries(QUESTION_STATUSES).map(([value, title]) => ({ title, value: Number(value) }))]
 const statusColor = (status: number) => (status === 1 ? 'success' : status === 2 ? 'error' : 'warning')
@@ -118,7 +127,8 @@ const headers: DataTableHeader<AdminExamQuestionItemDTO>[] = [
   { title: 'Topic', key: 'topicTitle', sortable: false, width: '11vw', emptyText: '-' },
   { title: 'Type', key: 'type', sortable: false, width: '7vw', emptyText: '-' },
   { title: 'Answer', key: 'trueAnswer', sortable: false, width: '4vw', emptyText: '-' },
-  { title: 'Changed', key: 'lastModifyDate', sortable: false, width: '9vw', type: 'date', dateFormat: 'DD/MM/YYYY' },
+  { title: 'Created', key: 'creationDate', sortable: false, width: '9vw', type: 'date', dateFormat: 'DD/MM/YYYY HH:mm' },
+  { title: 'Changed', key: 'lastModifyDate', sortable: false, width: '9vw', type: 'date', dateFormat: 'DD/MM/YYYY HH:mm', emptyText: '-' },
   {
     title: 'Status',
     key: 'status',
@@ -135,7 +145,7 @@ const headers: DataTableHeader<AdminExamQuestionItemDTO>[] = [
     width: '10vw',
     type: 'actions',
     actions: [
-      { icon: 'md:edit', tooltip: 'Edit', href: item => `/admin/exam-questions/edit/${item.id}`, show: () => can(ADMIN_PERMISSIONS.examQuestions.detail) },
+      { icon: 'md:edit', tooltip: 'Edit', href: item => `/admin/exam-questions/edit/${item.id}`, target: '_blank', show: () => can(ADMIN_PERMISSIONS.examQuestions.detail) },
       { icon: 'md:check_circle', tooltip: 'Confirm', onClick: item => changeStatus(item, 1), show: item => item.status !== 1 && can(ADMIN_PERMISSIONS.examQuestions.status) },
       { icon: 'md:visibility', tooltip: 'View', href: item => `/test/${item.code}`, target: '_blank', show: item => item.status === 1 && !!item.code },
       { icon: 'md:delete', tooltip: 'Delete', onClick: item => openDelete(item), show: () => can(ADMIN_PERMISSIONS.examQuestions.remove) },
@@ -169,6 +179,8 @@ const fetch = async () => {
   })
   items.value = data.items
   total.value = data.total
+  await nextTick()
+  await renderMath(table.value?.$el)
 }
 
 const search = async () => {

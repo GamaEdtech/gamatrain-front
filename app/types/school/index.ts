@@ -37,6 +37,8 @@ export interface AdminSchoolContributionNewDataDTO {
     tagType: string
   }[]
   boards: number[]
+  /** The boards by their code (lookup id), as forms send them since the curriculum model. */
+  boardCodes?: number[] | null
   tuition: number
   description: string
 }
@@ -349,6 +351,8 @@ export interface SchoolBoardDTO {
   code?: number | null
   title?: string | null
   icon?: string | null
+  /** Shown to visitors: the school page links it to its search page. */
+  isEnabled?: boolean | null
 }
 
 /** GET /schools/{id} (SchoolResponseViewModel). */

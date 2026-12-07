@@ -26,6 +26,8 @@
               <v-autocomplete
                 v-model="form.section"
                 :items="level_list"
+                :item-props="boardItemProps"
+                :filter-keys="boardFilterKeys"
                 label="Board"
                 item-title="title"
                 item-value="id"
@@ -157,6 +159,7 @@
                 >
                   <rich-editor-content
                     v-model="form.question"
+                    with-math
                     :rules="contentRules"
                     required
                   />
@@ -293,6 +296,7 @@
                       >
                         <rich-editor-content
                           v-model="form.answer_a"
+                          with-math
                           :rules="contentRules"
                           required
                         />
@@ -373,6 +377,7 @@
                       >
                         <rich-editor-content
                           v-model="form.answer_b"
+                          with-math
                           :rules="contentRules"
                           required
                         />
@@ -451,6 +456,7 @@
                       >
                         <rich-editor-content
                           v-model="form.answer_c"
+                          with-math
                           :rules="contentRules"
                           required
                         />
@@ -529,6 +535,7 @@
                       >
                         <rich-editor-content
                           v-model="form.answer_d"
+                          with-math
                           :rules="contentRules"
                           required
                         />
@@ -602,6 +609,7 @@
 
               <rich-editor-content
                 v-model="form.answer_full"
+                with-math
                 :rules="contentRules"
               />
               <img
@@ -819,6 +827,7 @@ import { useState } from '#app'
 import { useAuth } from '~/composables/useAuth'
 import RichEditorContent from '@/components/common/RichEditor.vue'
 
+const { boardItemProps, boardFilterKeys } = useBoardTitles()
 const auth = useAuth()
 
 /**
