@@ -307,8 +307,14 @@ const updatePassword = async () => {
     confirmNewPassword: repeatNewPassword.value,
   })
 
-  if (response?.succeeded) {
+  if (!response?.succeeded) return
+
+  // Signed in with the new token, or (no token answered) asked to sign in with the new password.
+  if (response.data?.token) {
     router.push('/user')
+  }
+  else {
+    router.push({ query: { auth_form: 'login' } })
   }
 }
 </script>

@@ -6,6 +6,7 @@ import type {
   DeleteProfileDTO,
   ChangePasswordDTO,
   GetDashboardDataDTO,
+  AuthTokenDTO,
 } from '@/types'
 import { UserGroup } from '@/types'
 
@@ -352,15 +353,24 @@ export const useProfile = () => {
   }
 
   // The code from sendChangePasswordCode and the new password; no old password needed.
+  // A new password ends every session of the user, this one included, so the backend answers a new token for this
+  // device: keep it, or the next call is refused and the user is signed out.
   const changePassword = async (item: ChangePasswordDTO) => {
     try {
       loadingChangePassword.value = true
       const response = await useApiService.put<
-        ApiResult<boolean>
+        ApiResult<AuthTokenDTO>
       >('/api/v2/identities/password', { ...item })
 
-      if (response.succeeded) {
-        $toast.success('Password changed successfully')
+      if (response.succeeded && response.data?.token) {
+        auth.setUserToken(response.data.token)
+        $toast.success('Password changed. You\'ve been signed out on your other devices.')
+      }
+      else if (response.succeeded) {
+        // A backend that answers no token has ended this session too: ask for the new password instead of failing later.
+        auth.clearAuth()
+        useUser().cleanUser()
+        $toast.info('Password changed. Sign in again with your new password.')
       }
       else {
         handleApiResponseError(response)
@@ -371,7 +381,7 @@ export const useProfile = () => {
     catch (err: unknown) {
       handleApiCatchError(err)
 
-      return createApiFailure<boolean>(err, false)
+      return createApiFailure<AuthTokenDTO>(err, null)
     }
     finally {
       loadingChangePassword.value = false
