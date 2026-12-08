@@ -1,61 +1,62 @@
 <template>
-  <v-container class="w-100 d-flex flex-column">
-    <v-row>
-      <v-col
-        cols="12"
-        class="pl-5 text-h6 font-weight-regular text-grey700"
-      >
+  <v-container class="edit-pass py-6">
+    <h1 class="text-h6 font-weight-bold text-grey900 mb-1">
+      Password and account
+    </h1>
+    <p class="text-body-2 text-grey600 mb-6">
+      Change your password, or delete your account. These are separate actions.
+    </p>
+
+    <v-card
+      variant="flat"
+      rounded="lg"
+      class="border border-grey200 border-opacity-100 pa-5"
+      aria-labelledby="change-password-title"
+    >
+      <div class="d-flex align-center ga-2">
         <v-icon
-          large
+          size="24"
           color="primary"
+          icon="md:key_vertical_outlined"
+          aria-hidden="true"
+        />
+        <h2
+          id="change-password-title"
+          class="text-subtitle-1 font-weight-bold text-grey900"
         >
-          md:key_vertical_outlined
-        </v-icon>
-        <span class="font-weight-bold"> Change Password </span>
-      </v-col>
+          Change password
+        </h2>
+      </div>
+      <p class="text-body-2 text-grey700 mt-2">
+        For your security, we'll email you a 6-digit code to confirm the change. You don't need your current password.
+      </p>
 
-      <v-col cols="12">
-        <span class="text-caption text-grey700 font-weight-regular">
-          For your security, we'll email you a 6-digit code to confirm the change. You don't need your current password.
-        </span>
-      </v-col>
-
-      <v-col
+      <v-btn
         v-if="!sentTo"
-        cols="12"
-        class="d-flex justify-center"
+        flat
+        rounded="lg"
+        color="primary"
+        class="send-code mt-5 text-body-1 font-weight-bold"
+        :loading="loadingSendChangePasswordCode"
+        @click="sendCode"
       >
-        <v-btn
-          flat
-          rounded="lg"
-          width="250"
-          class="text-body-1 font-weight-bold"
-          color="primary"
-          :loading="loadingSendChangePasswordCode"
-          @click="sendCode"
-        >
-          Send code
-        </v-btn>
-      </v-col>
+        Send code
+      </v-btn>
 
-      <v-col
-        v-else
-        cols="12"
-        class="d-flex flex-column"
-      >
-        <span class="text-body-2 text-grey700 font-weight-medium">
+      <template v-else>
+        <p class="text-body-2 text-grey700 font-weight-medium mt-5">
           Enter the code we sent to {{ sentTo }}. It expires in 10 minutes.
-        </span>
+        </p>
 
         <v-otp-input
           v-model="code"
           length="6"
           type="number"
           max-width="360"
-          class="mt-2"
+          class="code-input mt-2"
         />
 
-        <div class="d-flex flex-column align-center ga-1">
+        <div class="d-flex flex-wrap align-center ga-1">
           <span class="text-caption font-weight-medium text-grey600">
             {{ counter > 0 ? `You can request a new code in ${counter}s` : 'Did not receive the code? Check your spam folder.' }}
           </span>
@@ -70,111 +71,115 @@
             Resend code
           </v-btn>
         </div>
-      </v-col>
 
-      <v-col
-        v-if="sentTo"
-        cols="12"
-        md="6"
-      >
-        <v-text-field
-          v-model="newPassword"
-          density="compact"
-          variant="outlined"
-          label="New password"
-          outlined
-          rounded="lg"
-          color="primary"
-          :append-inner-icon="
-            showNewPassword ? 'md:visibility' : 'md:visibility_off'
-          "
-          :type="showNewPassword ? 'text' : 'password'"
-          :rules="passwordRules"
-          @click:append-inner="showNewPassword = !showNewPassword"
-        />
-      </v-col>
+        <v-row class="mt-2">
+          <v-col
+            cols="12"
+            md="6"
+          >
+            <v-text-field
+              v-model="newPassword"
+              density="compact"
+              variant="outlined"
+              label="New password"
+              rounded="lg"
+              color="primary"
+              autocomplete="new-password"
+              :append-inner-icon="showNewPassword ? 'md:visibility' : 'md:visibility_off'"
+              :type="showNewPassword ? 'text' : 'password'"
+              :rules="passwordRules"
+              @click:append-inner="showNewPassword = !showNewPassword"
+            />
+          </v-col>
+          <v-col
+            cols="12"
+            md="6"
+          >
+            <v-text-field
+              v-model="repeatNewPassword"
+              density="compact"
+              variant="outlined"
+              label="Repeat new password"
+              rounded="lg"
+              color="primary"
+              autocomplete="new-password"
+              :append-inner-icon="showRepeatNewPassword ? 'md:visibility' : 'md:visibility_off'"
+              :type="showRepeatNewPassword ? 'text' : 'password'"
+              :rules="repeatPasswordRules"
+              @click:append-inner="showRepeatNewPassword = !showRepeatNewPassword"
+            />
+          </v-col>
+        </v-row>
 
-      <v-col
-        v-if="sentTo"
-        cols="12"
-        md="6"
-      >
-        <v-text-field
-          v-model="repeatNewPassword"
-          density="compact"
-          variant="outlined"
-          label="Repeat new password"
-          outlined
-          rounded="lg"
-          color="primary"
-          :append-inner-icon="
-            showRepeatNewPassword ? 'md:visibility' : 'md:visibility_off'
-          "
-          :type="showRepeatNewPassword ? 'text' : 'password'"
-          :rules="repeatPasswordRules"
-          @click:append-inner="showRepeatNewPassword = !showRepeatNewPassword"
-        />
-      </v-col>
-    </v-row>
-
-    <v-row v-if="sentTo">
-      <v-divider class="my-3" />
-      <v-col
-        cols="12"
-        class="pb-0 d-flex justify-center"
-      >
         <v-btn
           flat
           rounded="lg"
-          width="250"
-          class="text-body-1 font-weight-bold"
           color="success"
+          class="send-code text-body-1 font-weight-bold"
           :disabled="!isFormValid"
           :loading="loadingChangePassword"
           @click="updatePassword"
         >
-          Submit
+          Update password
         </v-btn>
-      </v-col>
-    </v-row>
+      </template>
+    </v-card>
 
-    <v-row class="d-flex justify-center mt-12">
-      <div class="box-delete d-flex flex-column align-start justify-start pa-4 bg-grey50 rounded-lg">
-        <span class="text-body-1 text-md-h6 text-grey500 font-weight-bold">Request Account Deletion</span>
-        <v-divider class="w-100 my-1" />
-        <template v-if="!user?.orphanDate">
-          <span
-            class="text-caption text-grey700 font-weight-regular mt-4"
-          >
-            Permanently delete your account and related data. You’ll have 7 days to cancel this request before your account is permanently deleted.
-          </span>
-          <NuxtLink
-            to="/user/profile/delete"
-            class="text-caption text-md-body-1 text-lightError font-weight-medium mt-6 text-decoration-none"
-          >
-            Delete Account
-          </NuxtLink>
-        </template>
-
-        <template v-else>
-          <span
-            class="text-caption text-grey700 font-weight-regular mt-4"
-          >
-            Only <span class="text-body-1 font-weight-bold text-lightError">{{ deletionTimeLeft }}</span> left before your account is permanently deleted. You can still cancel this request and keep your account.
-          </span>
-          <v-btn
-            flat
-            rounded="lg"
-            color="grey200"
-            height="36"
-            class="text-caption text-md-body-1 text-grey700 font-weight-medium mt-6"
-            @click="showCancelDeleteModal = true"
-          >
-            Cancel deletion request
-          </v-btn>
-        </template>
+    <p class="text-overline text-lightError font-weight-bold mt-10 mb-2">
+      Danger zone
+    </p>
+    <v-card
+      variant="flat"
+      rounded="lg"
+      class="border border-lightError border-opacity-50 pa-5"
+      aria-labelledby="delete-account-title"
+    >
+      <div class="d-flex align-center ga-2">
+        <v-icon
+          size="24"
+          color="lightError"
+          icon="md:delete_outline"
+          aria-hidden="true"
+        />
+        <h2
+          id="delete-account-title"
+          class="text-subtitle-1 font-weight-bold text-grey900"
+        >
+          Delete account
+        </h2>
       </div>
-    </v-row>
+
+      <template v-if="!user?.orphanDate">
+        <p class="text-body-2 text-grey700 mt-2">
+          Permanently delete your account and related data. You'll have 7 days to cancel this request before your account is permanently deleted.
+        </p>
+        <v-btn
+          variant="outlined"
+          rounded="lg"
+          color="lightError"
+          to="/user/profile/delete"
+          class="send-code mt-5 text-body-1 font-weight-bold"
+        >
+          Delete account
+        </v-btn>
+      </template>
+
+      <template v-else>
+        <p class="text-body-2 text-grey700 mt-2">
+          Only <span class="font-weight-bold text-lightError">{{ deletionTimeLeft }}</span> left before your account is permanently deleted. You can still cancel this request and keep your account.
+        </p>
+        <v-btn
+          flat
+          rounded="lg"
+          color="grey200"
+          class="send-code mt-5 text-body-1 text-grey700 font-weight-medium"
+          @click="showCancelDeleteModal = true"
+        >
+          Cancel deletion request
+        </v-btn>
+      </template>
+    </v-card>
+
     <common-modal-base
       v-model:show-dialog="showCancelDeleteModal"
       title=""
@@ -190,7 +195,7 @@ definePageMeta({
 })
 
 useSeoMeta({
-  title: 'Change Password',
+  title: 'Password and account',
 })
 
 const { $dayjs } = useNuxtApp()
@@ -309,15 +314,22 @@ const updatePassword = async () => {
 </script>
 
 <style scoped>
-.box-delete{
-  width : 560px;
-  min-height : 180px;
-  border : 1px solid rgb(var(--v-theme-grey200))
+.edit-pass {
+  max-width: 720px;
 }
 
-@media (max-width: 960px) {
-  .box-delete {
-    width : 320px;
+.send-code {
+  min-width: 200px;
+}
+
+/* The code boxes line up with the rest of the card instead of centering. */
+.code-input {
+  justify-content: flex-start;
+}
+
+@media (max-width: 600px) {
+  .send-code {
+    width: 100%;
   }
 }
 </style>
