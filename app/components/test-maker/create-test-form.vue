@@ -873,6 +873,7 @@ const emit = defineEmits([
  * Get Nuxt app services and utilities
  */
 const { $toast } = useNuxtApp()
+const { normalizeApiCatchError } = useApiErrorHandler()
 const router = useRouter()
 const route = useRoute()
 
@@ -1481,7 +1482,7 @@ const submitQuestion = async () => {
     }
     else {
       console.error('Unhandled error:', err)
-      $toast.error(err.message || 'An error occurred')
+      $toast.error(normalizeApiCatchError(err, 'An error occurred').message)
     }
   }
   finally {
@@ -2304,7 +2305,7 @@ const _manualSubmit = async () => {
       router.push('/login')
     }
     else {
-      if ($toast) $toast.error(err.message || 'An error occurred')
+      if ($toast) $toast.error(normalizeApiCatchError(err, 'An error occurred').message)
     }
   }
   finally {

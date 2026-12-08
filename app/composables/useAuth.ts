@@ -46,9 +46,11 @@ if (import.meta.client) {
 
 export const useAuth = () => {
   const { normalizeApiResponseError, normalizeApiCatchError } = useApiErrorHandler()
+  const sessionEndedNotice = useState('sessionEndedNotice', () => false)
 
   const setUserToken = (newToken: string) => {
     token.value = newToken
+    sessionEndedNotice.value = false
     localStorage.setItem(TOKEN_KEY, newToken)
     // Signed in: a teacher's invite code has either just linked this new account or can't apply to an existing one.
     clearInviteCode()

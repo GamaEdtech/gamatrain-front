@@ -147,13 +147,9 @@ import type { ApiResult } from '@/types'
 import { useDisplay } from 'vuetify'
 import { computed } from 'vue'
 
-interface ErrorWithdraw {
-  statusMessage: string
-  statusCode: number
-}
-
 const { mdAndUp } = useDisplay()
 const { $toast } = useNuxtApp()
+const { handleApiCatchError } = useApiErrorHandler()
 const auth = useAuth()
 
 const props = defineProps({
@@ -332,13 +328,7 @@ const confirmWithdraw = async () => {
     step.value = 1
   }
   catch (err: unknown) {
-    const error = err as ErrorWithdraw
-    if (error.statusMessage) {
-      $toast.error(error.statusMessage)
-    }
-    else {
-      $toast.error('Unexpected error occurred')
-    }
+    handleApiCatchError(err, 'Unexpected error occurred')
   }
   finally {
     loadingWithdrawProcess.value = false
