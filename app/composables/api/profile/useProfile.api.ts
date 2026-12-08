@@ -16,6 +16,7 @@ const loadingCancelDeleteItem = ref(false)
 const loadingSendDeleteCode = ref(false)
 const loadingChangeGroup = ref(false)
 const loadingChangePassword = ref(false)
+const loadingSendChangePasswordCode = ref(false)
 const loadingGetDashboardData = ref(false)
 const NAME = 'Profile'
 
@@ -325,7 +326,32 @@ export const useProfile = () => {
     }
   }
 
-  // Our backend holds the password now; gama-api's copy is no longer used.
+  // Emails the signed-in user a code to change their password, to the account's own address. Answers it, masked.
+  const sendChangePasswordCode = async () => {
+    try {
+      loadingSendChangePasswordCode.value = true
+      const response = await useApiService.post<
+        ApiResult<string>
+      >(
+        '/api/v2/identities/password/code',
+      )
+      if (!response.succeeded) {
+        handleApiResponseError(response)
+      }
+
+      return response
+    }
+    catch (err: unknown) {
+      handleApiCatchError(err)
+
+      return createApiFailure<string>(err, '')
+    }
+    finally {
+      loadingSendChangePasswordCode.value = false
+    }
+  }
+
+  // The code from sendChangePasswordCode and the new password; no old password needed.
   const changePassword = async (item: ChangePasswordDTO) => {
     try {
       loadingChangePassword.value = true
@@ -377,6 +403,6 @@ export const useProfile = () => {
   }
 
   return {
-    getItemById, loadingGetItemById, editItem, loadingEditItem, deleteItem, loadingDeleteItem, sendDeleteCode, loadingSendDeleteCode, cancelDeleteItem, loadingCancelDeleteItem, changeGroup, loadingChangeGroup, changePassword, loadingChangePassword, getDashboardData, loadingGetDashboardData,
+    getItemById, loadingGetItemById, editItem, loadingEditItem, deleteItem, loadingDeleteItem, sendDeleteCode, loadingSendDeleteCode, cancelDeleteItem, loadingCancelDeleteItem, changeGroup, loadingChangeGroup, changePassword, loadingChangePassword, sendChangePasswordCode, loadingSendChangePasswordCode, getDashboardData, loadingGetDashboardData,
   }
 }

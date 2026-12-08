@@ -14,30 +14,68 @@
         <span class="font-weight-bold"> Change Password </span>
       </v-col>
 
-      <v-col
-        cols="12"
-        md="4"
-      >
-        <v-text-field
-          v-model="currentPassword"
-          density="compact"
-          variant="outlined"
-          label="Current password"
-          outlined
-          rounded="lg"
-          color="primary"
-          :append-inner-icon="
-            showCurrentPassword ? 'md:visibility' : 'md:visibility_off'
-          "
-          :type="showCurrentPassword ? 'text' : 'password'"
-          :rules="[requiredRule]"
-          @click:append-inner="showCurrentPassword = !showCurrentPassword"
-        />
+      <v-col cols="12">
+        <span class="text-caption text-grey700 font-weight-regular">
+          For your security, we'll email you a 6-digit code to confirm the change. You don't need your current password.
+        </span>
       </v-col>
 
       <v-col
+        v-if="!sentTo"
         cols="12"
-        md="4"
+        class="d-flex justify-center"
+      >
+        <v-btn
+          flat
+          rounded="lg"
+          width="250"
+          class="text-body-1 font-weight-bold"
+          color="primary"
+          :loading="loadingSendChangePasswordCode"
+          @click="sendCode"
+        >
+          Send code
+        </v-btn>
+      </v-col>
+
+      <v-col
+        v-else
+        cols="12"
+        class="d-flex flex-column"
+      >
+        <span class="text-body-2 text-grey700 font-weight-medium">
+          Enter the code we sent to {{ sentTo }}. It expires in 10 minutes.
+        </span>
+
+        <v-otp-input
+          v-model="code"
+          length="6"
+          type="number"
+          max-width="360"
+          class="mt-2"
+        />
+
+        <div class="d-flex flex-column align-center ga-1">
+          <span class="text-caption font-weight-medium text-grey600">
+            {{ counter > 0 ? `You can request a new code in ${counter}s` : 'Did not receive the code? Check your spam folder.' }}
+          </span>
+          <v-btn
+            variant="text"
+            color="primaryStrong"
+            class="text-caption font-weight-bold"
+            :disabled="counter > 0"
+            :loading="loadingSendChangePasswordCode"
+            @click="sendCode"
+          >
+            Resend code
+          </v-btn>
+        </div>
+      </v-col>
+
+      <v-col
+        v-if="sentTo"
+        cols="12"
+        md="6"
       >
         <v-text-field
           v-model="newPassword"
@@ -57,8 +95,9 @@
       </v-col>
 
       <v-col
+        v-if="sentTo"
         cols="12"
-        md="4"
+        md="6"
       >
         <v-text-field
           v-model="repeatNewPassword"
@@ -78,7 +117,7 @@
       </v-col>
     </v-row>
 
-    <v-row>
+    <v-row v-if="sentTo">
       <v-divider class="my-3" />
       <v-col
         cols="12"
@@ -157,7 +196,12 @@ useSeoMeta({
 const { $dayjs } = useNuxtApp()
 const router = useRouter()
 const { user } = useUser()
-const { changePassword, loadingChangePassword } = useProfile()
+const {
+  changePassword,
+  loadingChangePassword,
+  sendChangePasswordCode,
+  loadingSendChangePasswordCode,
+} = useProfile()
 const {
   required,
   minLength,
@@ -165,16 +209,40 @@ const {
   matches,
 } = useValidationRules()
 
-const showCurrentPassword = ref(false)
-const currentPassword = ref('')
+const RESEND_SECONDS = 60
+
+const sentTo = ref('')
+const code = ref('')
+const counter = ref(0)
+let timer: ReturnType<typeof setInterval> | undefined
+
+const startCounter = () => {
+  clearInterval(timer)
+  counter.value = RESEND_SECONDS
+  timer = setInterval(() => {
+    counter.value--
+    if (counter.value <= 0) {
+      clearInterval(timer)
+    }
+  }, 1000)
+}
+
+const sendCode = async () => {
+  const response = await sendChangePasswordCode()
+  if (response.succeeded) {
+    sentTo.value = response.data || 'your email'
+    code.value = ''
+    startCounter()
+  }
+}
+
+onBeforeUnmount(() => clearInterval(timer))
 
 const showNewPassword = ref(false)
 const newPassword = ref('')
 
 const showRepeatNewPassword = ref(false)
 const repeatNewPassword = ref('')
-
-const requiredRule = required
 
 const passwordRules = [
   required,
@@ -219,7 +287,7 @@ const deletionTimeLeft = computed(() => {
 
 const isFormValid = computed(() => {
   return (
-    currentPassword.value
+    code.value.length === 6
     && passwordRules.every(rule => rule(newPassword.value) === true)
     && repeatPasswordRules.every(rule => rule(repeatNewPassword.value) === true)
   )
@@ -229,7 +297,7 @@ const updatePassword = async () => {
   if (!isFormValid.value) return
 
   const response = await changePassword({
-    currentPassword: currentPassword.value,
+    code: code.value,
     newPassword: newPassword.value,
     confirmNewPassword: repeatNewPassword.value,
   })
