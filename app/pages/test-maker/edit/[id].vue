@@ -1649,6 +1649,7 @@ const { $renderMathInElement, $ensureMathJaxReady } = useNuxtApp()
 // Get Nuxt app instance for accessing plugins like toast
 const _config = useRuntimeConfig()
 const nuxtApp = useNuxtApp()
+const { normalizeApiCatchError } = useApiErrorHandler()
 
 // Define validation rules
 defineRule('required', required)
@@ -2194,7 +2195,7 @@ const publishTest = async () => {
     }
   }
   catch (err) {
-    nuxtApp.$toast.error(err.message || 'Error publishing exam')
+    nuxtApp.$toast.error(normalizeApiCatchError(err, 'Error publishing exam').message)
   }
   finally {
     publish_loading.value = false
@@ -3065,7 +3066,7 @@ const deleteExamTest = async () => {
     getExamTests()
   }
   catch (err) {
-    nuxtApp.$toast.error(err.message || 'Error deleting test')
+    nuxtApp.$toast.error(normalizeApiCatchError(err, 'Error deleting test').message)
     console.error('Error deleting exam test:', err)
   }
   finally {
@@ -3155,7 +3156,7 @@ const deleteOnlineExam = async () => {
     }
   }
   catch (err) {
-    nuxtApp.$toast.error(err.message || 'Error deleting exam')
+    nuxtApp.$toast.error(normalizeApiCatchError(err, 'Error deleting exam').message)
     console.error('Error deleting exam:', err)
   }
   finally {

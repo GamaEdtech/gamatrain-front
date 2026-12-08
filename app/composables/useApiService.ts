@@ -37,6 +37,8 @@ const apiRequest = <T = unknown>(
   const router = useRouter()
   const auth = useAuth()
   const { cleanUser } = useUser()
+  // Read by the login form: a session that ended under the user gets a calm line there, not an error toast.
+  const sessionEndedNotice = useState('sessionEndedNotice', () => false)
   // The backend's cached lists (search/types) are the same for everyone: no token and no cookies, so Cloudflare
   // can serve them from its cache.
   const sharedCache = request.startsWith('/api/v2/search/types')
@@ -85,6 +87,7 @@ const apiRequest = <T = unknown>(
       if (sessionEnded && auth.isAuthenticated.value) {
         auth.clearAuth()
         cleanUser()
+        sessionEndedNotice.value = true
       }
 
       if (status == 401 || status == 403) {

@@ -846,6 +846,7 @@ useHead({
 
 // Services and utilities
 const { $toast } = useNuxtApp()
+const { normalizeApiCatchError } = useApiErrorHandler()
 const router = useRouter()
 const route = useRoute()
 const auth = useAuth()
@@ -983,7 +984,7 @@ const getTypeList = async (type, parent = '') => {
     }
   }
   catch (err) {
-    $toast.error(err.message || 'Error loading data')
+    $toast.error(normalizeApiCatchError(err, 'Error loading data').message)
   }
 }
 
@@ -1192,7 +1193,7 @@ const deleteTest = async () => {
   }
   catch (err) {
     console.error('Error deleting test:', err)
-    $toast.error(err.message || 'Error deleting test')
+    $toast.error(normalizeApiCatchError(err, 'Error deleting test').message)
   }
   finally {
     delete_loading.value = false
