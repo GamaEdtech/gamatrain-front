@@ -107,6 +107,8 @@ export interface SearchCardItem extends SearchMetadataFields {
   summary?: string | null
   lesson_pic?: string | null
   thumb_pic?: string | null
+  /** The image the result's card shows, chosen by the API for each content type. */
+  cover_pic?: string | null
   avatar?: string | null
   first_name?: string | null
   last_name?: string | null

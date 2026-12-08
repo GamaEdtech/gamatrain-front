@@ -11,7 +11,7 @@
   >
     <div class="cover-wrap h-100 flex-shrink-0 bg-softGold">
       <v-img
-        v-if="coverImage && (!isFileResult || coverImage !== failedPreview)"
+        v-if="coverImage && coverImage !== failedPreview"
         :key="coverImage"
         :alt="information.title ?? undefined"
         :src="coverImage"
@@ -210,7 +210,8 @@ const legacyType = computed(() => getLegacySearchType(searchQuery.value.type))
 
 // Past papers and study materials share the same search result type.
 const isFileResult = computed(() => legacyType.value === 'test')
-const coverImage = computed(() => isFileResult.value ? props.information.thumb_pic : props.information.lesson_pic)
+// The API picks each result's card image (cover_pic). Until every API answer has it, keep the old subject picture.
+const coverImage = computed(() => props.information.cover_pic !== undefined ? props.information.cover_pic : props.information.lesson_pic)
 const failedPreview = ref<string | null>()
 
 const publisherName = computed(() => {
