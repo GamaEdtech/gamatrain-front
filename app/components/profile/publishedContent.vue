@@ -40,6 +40,7 @@
         v-for="filter in visibleFilters"
         :key="filter.value"
         :value="filter.value"
+        :aria-pressed="selectedType === filter.value"
         rounded="lg"
         class="px-3"
       >
@@ -117,12 +118,33 @@
               <v-img
                 v-if="item.imageUri"
                 :src="item.imageUri"
-                :alt="item.title"
+                alt=""
                 cover
                 width="100%"
                 height="124"
                 class="bg-white"
-              />
+              >
+                <template #error>
+                  <div
+                    class="d-flex align-center justify-center w-100 h-100 position-relative overflow-hidden"
+                    :class="typeDetails[item.type].activeColorClass"
+                  >
+                    <div class="content-card__pattern position-absolute rounded-circle" />
+                    <v-avatar
+                      rounded="lg"
+                      size="54"
+                      class="position-relative elevation-4"
+                      :class="typeDetails[item.type].colorClass"
+                    >
+                      <span
+                        class="text-h4 text-white"
+                        :class="typeDetails[item.type].iconName"
+                        aria-hidden="true"
+                      />
+                    </v-avatar>
+                  </div>
+                </template>
+              </v-img>
               <template v-else>
                 <div class="content-card__pattern position-absolute rounded-circle" />
                 <v-avatar
@@ -195,29 +217,6 @@
         No published content in this category yet.
       </p>
     </div>
-
-    <div
-      v-if="hasMoreContent"
-      class="d-flex justify-center mt-5"
-    >
-      <v-btn
-        disabled
-        variant="outlined"
-        color="grey700"
-        rounded="pill"
-        class="text-subtitle-1"
-      >
-        See all {{ selectedTypeLabel }}
-        <v-chip
-          color="primary"
-          variant="flat"
-          size="x-small"
-          class="text-grey900 font-weight-bold ml-2"
-        >
-          Coming soon
-        </v-chip>
-      </v-btn>
-    </div>
   </section>
 </template>
 
@@ -254,7 +253,13 @@ const props = defineProps<{
 
 const selectedType = ref<ContentFilter>('all')
 const { formatNumber } = useFormatNumber()
-const { formatLocal } = useDateTime()
+const { $dayjs } = useNuxtApp()
+
+const formatUtcDate = (value: string) => {
+  const date = $dayjs.utc(value)
+
+  return date.isValid() ? date.format('MMM D, YYYY') : ''
+}
 
 const paperCategory = GENERAL_SEARCH_CATEGORIES.find(category => category.value === 'Past Papers')!
 const examCategory = GENERAL_SEARCH_CATEGORIES.find(category => category.value === 'Exam Hub')!
@@ -267,10 +272,9 @@ const filters: Array<{ label: string, value: ContentFilter, icon?: string, iconC
   { label: 'Posts', value: 'post', iconClass: postCategory.iconName },
 ]
 
-const typeDetails: Record<ContentType, { label: string, pluralLabel: string, iconName: string, colorClass: string, activeColorClass: string, textColorClass: string }> = {
+const typeDetails: Record<ContentType, { label: string, iconName: string, colorClass: string, activeColorClass: string, textColorClass: string }> = {
   paper: {
     label: 'Past paper',
-    pluralLabel: 'past papers',
     iconName: paperCategory.iconName,
     colorClass: paperCategory.colorClass,
     activeColorClass: paperCategory.activeColorClass,
@@ -278,7 +282,6 @@ const typeDetails: Record<ContentType, { label: string, pluralLabel: string, ico
   },
   exam: {
     label: 'Online exam',
-    pluralLabel: 'exams',
     iconName: examCategory.iconName + ' ml-2',
     colorClass: examCategory.colorClass,
     activeColorClass: examCategory.activeColorClass,
@@ -286,7 +289,6 @@ const typeDetails: Record<ContentType, { label: string, pluralLabel: string, ico
   },
   post: {
     label: 'Post',
-    pluralLabel: 'posts',
     iconName: postCategory.iconName + ' ml-2',
     colorClass: postCategory.colorClass,
     activeColorClass: postCategory.activeColorClass,
@@ -301,7 +303,7 @@ const mapPaper = (item: PublicProfilePastPaperDTO): PublishedContentItem => ({
   description: `${formatNumber(item.viewCount)} views`,
   metric: `${formatNumber(item.downloadCount)} downloads`,
   metricIcon: 'md:download',
-  date: formatLocal(item.creationDate, 'MMM D, YYYY'),
+  date: formatUtcDate(item.creationDate),
   publishedAt: new Date(item.creationDate).getTime(),
   to: contentPath('paper', item.id, item.slug),
   imageUri: item.thumbnailUri,
@@ -314,7 +316,7 @@ const mapExam = (item: PublicProfileExamDTO): PublishedContentItem => ({
   description: `${formatNumber(item.questionCount)} questions${item.durationMinutes ? ` · ${item.durationMinutes} minutes` : ''}`,
   metric: `${formatNumber(item.participantCount)} attempts`,
   metricIcon: 'md:person_check',
-  date: formatLocal(item.creationDate, 'MMM D, YYYY'),
+  date: formatUtcDate(item.creationDate),
   publishedAt: new Date(item.creationDate).getTime(),
   to: contentPath('exam', item.id, item.slug),
   imageUri: item.thumbnailUri,
@@ -327,7 +329,7 @@ const mapPost = (item: PublicProfilePostDTO): PublishedContentItem => ({
   description: item.summary || `${formatNumber(item.likeCount)} likes`,
   metric: `${formatNumber(item.viewCount)} views`,
   metricIcon: 'md:visibility',
-  date: formatLocal(item.publishDate, 'MMM D, YYYY'),
+  date: formatUtcDate(item.publishDate),
   publishedAt: new Date(item.publishDate).getTime(),
   to: contentPath('post', item.id, item.slug),
   imageUri: item.imageUri,
@@ -363,13 +365,6 @@ const countByType = (type: ContentFilter) => {
 const visibleFilters = computed(() => filters.filter(filter =>
   filter.value === 'all' || countByType(filter.value) > 0,
 ))
-
-const hasMoreContent = computed(() => selectedType.value !== 'all'
-  && countByType(selectedType.value) > visibleContent.value.length)
-
-const selectedTypeLabel = computed(() => selectedType.value === 'all'
-  ? ''
-  : typeDetails[selectedType.value].pluralLabel)
 </script>
 
 <style scoped>
