@@ -16,6 +16,13 @@ export const QUESTION_STATUSES: Record<number, string> = {
   2: 'Rejected',
 }
 
+/** A question's difficulty (0 or null: not set). */
+export const QUESTION_LEVELS: Record<number, string> = {
+  1: 'Easy',
+  2: 'Medium',
+  3: 'Hard',
+}
+
 /** gama-api's question type codes. */
 export const QUESTION_TYPES: { title: string, value: number }[] = [
   { title: 'Four choice', value: 1 },
@@ -32,6 +39,7 @@ export interface AdminExamQuestionItemDTO {
   excerpt: string | null
   type: string | null
   trueAnswer: number | null
+  level: number | null
   status: number
   subjectId: number | null
   subjectTitle: string | null
@@ -99,7 +107,6 @@ export interface AdminExamQuestionDetailDTO extends AdminExamQuestionItemDTO {
   boardId: number | null
   gradeId: number | null
   coreTopicIds: string | null
-  level: number | null
   typeCode: number | null
   question: string | null
   answerA: string | null
