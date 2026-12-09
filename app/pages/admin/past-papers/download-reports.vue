@@ -104,6 +104,25 @@
             hide-details
           />
         </v-col>
+        <v-col
+          cols="12"
+          sm="6"
+          md="4"
+          lg
+        >
+          <v-select
+            v-model="channel"
+            :items="filterOptions?.channels ?? []"
+            :loading="optionsStatus === 'pending'"
+            label="Download channel"
+            placeholder="All channels"
+            persistent-placeholder
+            clearable
+            density="compact"
+            variant="outlined"
+            hide-details
+          />
+        </v-col>
       </v-row>
       <v-alert
         v-if="optionsStatus === 'error'"
@@ -111,7 +130,7 @@
         variant="tonal"
         class="mt-4"
       >
-        Could not load the board, classification, and file type choices.
+        Could not load the report filters.
         <v-btn
           variant="text"
           @click="refreshOptions()"
@@ -147,7 +166,8 @@
           v-for="metric in metrics"
           :key="metric.label"
           cols="12"
-          sm="4"
+          sm="6"
+          md="3"
         >
           <v-card
             border
@@ -162,6 +182,12 @@
             <div class="text-h5 font-weight-bold mt-1">
               {{ number.format(metric.value) }}
             </div>
+            <div
+              v-if="metric.detail"
+              class="text-body-2 mt-1"
+            >
+              {{ metric.detail }}
+            </div>
           </v-card>
         </v-col>
       </v-row>
@@ -169,7 +195,7 @@
       <SalesDownloadPie :file-types="report.fileTypes" />
 
       <h2 class="text-h6 font-weight-bold mt-6 mb-2">
-        Downloaded papers
+        Paper sales and downloads
       </h2>
       <common-data-table
         v-model:page="page"
@@ -199,8 +225,9 @@
               variant="text"
               color="primary"
               class="text-none font-weight-bold my-1"
+              :disabled="item.totalDownloads === 0"
               :aria-expanded="expandedPaperId === item.paperId"
-              :append-icon="expandedPaperId === item.paperId ? 'md:expand_less' : 'md:expand_more'"
+              :append-icon="item.totalDownloads > 0 ? (expandedPaperId === item.paperId ? 'md:expand_less' : 'md:expand_more') : undefined"
               @click="expandedPaperId = expandedPaperId === item.paperId ? null : item.paperId"
             >
               {{ number.format(item.totalDownloads) }} downloads
@@ -221,7 +248,7 @@
 
 <script setup lang="ts">
 import type { DataTableHeader } from '@/types'
-import type { DownloadPaperReportRowDTO, DownloadReportPageSize, DownloadReportRange, DownloadReportSelection } from '@/types/downloadReport'
+import type { DownloadPaperReportRowDTO, DownloadReportChannel, DownloadReportPageSize, DownloadReportRange, DownloadReportSelection } from '@/types/downloadReport'
 import DownloadReportDateRange from '@/components/admin/download-report/DownloadReportDateRange.vue'
 import DownloadReportPaperEvents from '@/components/admin/download-report/DownloadReportPaperEvents.vue'
 import SalesDownloadPie from '@/components/admin/download-report/SalesDownloadPie.vue'
@@ -239,6 +266,7 @@ const selectedRange = ref<DownloadReportRange | null>(null)
 const boardId = ref<number | null>(null)
 const classificationId = ref<number | null>(null)
 const fileType = ref<string | null>(null)
+const channel = ref<DownloadReportChannel | null>(null)
 const payment = ref<'all' | 'free' | 'paid'>('all')
 const page = ref(1)
 const expandedPaperId = ref<number | null>(null)
@@ -276,6 +304,7 @@ const filters = computed<DownloadReportSelection>(() => ({
   boardId: boardId.value,
   classificationId: classificationId.value,
   fileType: fileType.value,
+  channel: channel.value,
   paid: payment.value === 'all' ? null : payment.value === 'paid',
 }))
 const filterKey = computed(() => JSON.stringify(filters.value))
@@ -299,6 +328,7 @@ const number = new Intl.NumberFormat()
 const metrics = computed(() => [
   { label: 'Total downloads', value: report.value?.total ?? 0 },
   { label: 'Paid downloads', value: report.value?.paid ?? 0 },
+  { label: 'Purchases', value: report.value?.totalPurchases ?? 0, detail: `${number.format(report.value?.quotaPurchases ?? 0)} paid with subscription allowance` },
   { label: 'Total Gems paid', value: report.value?.totalGemsPaid ?? 0, color: 'softGold' },
 ])
 

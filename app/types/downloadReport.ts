@@ -5,11 +5,14 @@ export interface DownloadReportRange {
   to: string
 }
 
+export type DownloadReportChannel = 'Website' | 'ExamImport'
+
 export interface DownloadReportSelection extends DownloadReportRange {
   boardId: number | null
   classificationId: number | null
   fileType: string | null
   paid: boolean | null
+  channel: DownloadReportChannel | null
 }
 
 export interface DownloadReportQuery extends DownloadReportSelection {
@@ -30,7 +33,8 @@ export type DownloadReportPaymentSource = 'Points' | 'SubscriptionQuota' | 'Free
 export interface DownloadReportRowDTO {
   id: number
   paperId: number
-  fileId: number
+  variant: string
+  channel?: DownloadReportChannel
   paperTitle: string
   classificationId: number | null
   classification: string | null
@@ -62,6 +66,8 @@ export interface DownloadPaperReportDTO {
   paid: number
   totalGemsPaid: number
   totalPapers: number
+  totalPurchases: number
+  quotaPurchases: number
   fileTypes: DownloadFileTypeTotalsDTO[]
   items: DownloadPaperReportRowDTO[]
 }
@@ -85,4 +91,5 @@ export interface DownloadReportFiltersDTO {
   boards: DownloadReportFilterOptionDTO<number>[]
   classifications: DownloadReportClassificationOptionDTO[]
   fileTypes: DownloadReportFilterOptionDTO<string>[]
+  channels?: DownloadReportFilterOptionDTO<DownloadReportChannel>[]
 }

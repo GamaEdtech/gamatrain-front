@@ -30,7 +30,7 @@
 
 <script setup lang="ts">
 import type { DataTableHeader } from '@/types'
-import type { DownloadReportPageSize, DownloadReportPaymentSource, DownloadReportRowDTO, DownloadReportSelection } from '@/types/downloadReport'
+import type { DownloadReportChannel, DownloadReportPageSize, DownloadReportPaymentSource, DownloadReportRowDTO, DownloadReportSelection } from '@/types/downloadReport'
 import { useDownloadReport } from '@/composables/api/download-report/useDownloadReport.api'
 
 const props = defineProps<{ paperId: number, filters: DownloadReportSelection }>()
@@ -60,6 +60,11 @@ const paymentLabels: Record<DownloadReportPaymentSource, string> = {
   Unknown: 'Unknown',
 }
 
+const channelLabels: Record<DownloadReportChannel, string> = {
+  Website: 'Website',
+  ExamImport: 'Exam import',
+}
+
 const headers: DataTableHeader<DownloadReportRowDTO>[] = [
   {
     title: 'Paper',
@@ -79,6 +84,7 @@ const headers: DataTableHeader<DownloadReportRowDTO>[] = [
     getText: item => item.paymentSource ? paymentLabels[item.paymentSource] : (item.paid ? 'Paid' : 'Unknown'),
     getChipColor: item => item.paid ? 'success' : 'grey700',
   },
+  { title: 'Channel', key: 'channel', sortable: false, align: 'start', getText: item => item.channel ? channelLabels[item.channel] : '—' },
   { title: 'Gems paid', key: 'gemsPaid', sortable: false, align: 'end', getText: item => number.format(item.gemsPaid) },
   { title: 'Downloaded (UTC)', key: 'downloadedAt', sortable: false, getText: item => dateTime.format(new Date(item.downloadedAt)) },
 ]

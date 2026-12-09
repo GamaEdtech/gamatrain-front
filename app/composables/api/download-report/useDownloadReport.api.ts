@@ -17,13 +17,14 @@ export const getBoardClassifications = (options: DownloadReportClassificationOpt
   boardId === null ? [] : disambiguateTitles(options.filter(option => option.boardIds.includes(boardId)))
 
 export const useDownloadReport = () => {
-  const getReport = async <T>(path: string, { boardId, classificationId, fileType, paid, ...range }: DownloadReportQuery) => {
+  const getReport = async <T>(path: string, { boardId, classificationId, fileType, paid, channel, ...range }: DownloadReportQuery) => {
     const response = await useApiService.get<ApiResult<T>>(path, {
       ...range,
       boardId: boardId ?? undefined,
       classificationId: classificationId ?? undefined,
       fileType: fileType ?? undefined,
       paid: paid ?? undefined,
+      channel: channel ?? undefined,
     })
 
     if (!response.succeeded || !response.data) {
@@ -43,6 +44,7 @@ export const useDownloadReport = () => {
       boards: disambiguateTitles(response.data.boards),
       classifications: response.data.classifications,
       fileTypes: disambiguateTitles(response.data.fileTypes),
+      channels: response.data.channels ?? [],
     }
   }
 
