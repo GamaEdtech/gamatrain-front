@@ -195,22 +195,6 @@
 
               <v-col
                 cols="12"
-                md="4"
-              >
-                <v-file-input
-                  v-model="file_original"
-                  label="Source file"
-                  variant="outlined"
-                  prepend-icon="mdi-paperclip"
-                  accept="application/pdf"
-                  density="compact"
-                  autocomplete="off"
-                  @update:model-value="uploadFile"
-                />
-              </v-col>
-
-              <v-col
-                cols="12"
                 md="8"
               >
                 <v-text-field
@@ -469,23 +453,6 @@
               </v-autocomplete>
             </v-col>
 
-            <v-col
-              cols="12"
-              md="4"
-            >
-              <v-autocomplete
-                v-model="filter.testsHasVideo"
-                :items="video_analysis_options"
-                item-title="title"
-                item-value="value"
-                clearable
-                label="Video analysis"
-                variant="outlined"
-                density="compact"
-                color="orange"
-                autocomplete="off"
-              />
-            </v-col>
             <v-col
               cols="12"
               md="4"
@@ -1535,6 +1502,7 @@ const { boardItemProps, boardFilterKeys } = useBoardTitles()
 const _config = useRuntimeConfig()
 const _nuxtApp = useNuxtApp()
 const { $renderMathInElement, $ensureMathJaxReady, $toast } = _nuxtApp
+const examBuilder = useExamBuilder()
 
 // Define validation rules
 defineRule('required', required)
@@ -1598,7 +1566,6 @@ const form = reactive({
   topics: [],
   exam_type: null,
   level: '2',
-  holding_time: false,
   state: null,
   area: null,
   school: null,
@@ -1606,14 +1573,9 @@ const form = reactive({
   title: '',
   paperID: route.query.paperId ? route.query.paperId : '',
   negative_point: false,
-  file_original: '',
-  holding_level: 4,
   edu_year: null,
   edu_month: null,
 })
-
-const file_original = ref(null)
-const file_original_path = ref('')
 
 // Filter data
 const filter = reactive({
@@ -1623,7 +1585,6 @@ const filter = reactive({
   topic: '',
   page: 1,
   perpage: 10,
-  testsHasVideo: 'All',
   myTests: false,
 })
 
@@ -1694,22 +1655,9 @@ const test_level_list = [
   { id: '3', title: 'Hard' },
 ]
 
-const video_analysis_options = [
-  { value: 0, title: 'All' },
-  { value: 1, title: 'Have' },
-  { value: -1, title: 'Do not have' },
-]
-
 const state_list = ref([])
 const area_list = ref([])
 const school_list = ref([])
-
-const _holding_level_list = [
-  { id: 1, title: 'School' },
-  { id: 2, title: 'District' },
-  { id: 3, title: 'State' },
-  { id: 4, title: 'Country' },
-]
 
 // Compute the progress percentage for tests added (0-100%)
 const testProgress = computed(() => {
@@ -1951,31 +1899,15 @@ const submitQuestion = async () => {
     return
   }
 
-  // Arrange to form data
-  const formData = new FormData()
-  for (const key in form) {
-    if (key !== 'topics') formData.append(key, form[key])
-  }
-
-  if (form.topics.length) {
-    for (const key in form.topics) {
-      formData.append('topics[]', form.topics[key])
-    }
-  }
-
   try {
-    const response = await useApiService.post(
-      '/api/v1/exams',
-      urlencodeFormData(formData),
-      {
-        headers: {
-          'Content-Type': 'application/x-www-form-urlencoded',
-        },
-      },
-    )
+    const response = await examBuilder.saveExam(null, form)
+    if (!response.succeeded) {
+      if ($toast) $toast.error(response.message)
+      return
+    }
 
     exam_id.value = response.data.id
-    exam_code.value = response.data.code
+    exam_code.value = String(response.data.id)
 
     // Set in store
     const userState = useState('user')
@@ -2005,20 +1937,6 @@ const submitQuestion = async () => {
   }
 }
 
-// Convert form data from multipart to urlencode
-const urlencodeFormData = (fd) => {
-  const params = new URLSearchParams()
-
-  for (const [key, value] of fd.entries()) {
-    if (typeof value === 'string') {
-      params.append(key, value)
-    }
-  }
-
-  const result = params.toString()
-  return result
-}
-
 const _encode = (s) => {
   return encodeURIComponent(s).replace(/%20/g, '+')
 }
@@ -2028,33 +1946,12 @@ const copyUrl = () => {
   if ($toast) $toast.success('Copied')
 }
 
-const uploadFile = async (_file_name) => {
-  if (!file_original.value) return
-
-  const formData = new FormData()
-  formData.append('file', file_original.value)
-
-  try {
-    const response = await useApiService.post('/api/v1/upload', formData)
-    if (response.data?.[0]?.file?.name) {
-      form.file_original = response.data[0].file.name
-    }
-    else {
-      console.warn('No file name in upload response')
-    }
-  }
-  catch (err) {
-    console.error(err)
-  }
-}
-
 const publishTest = async () => {
   publish_loading.value = true
 
   try {
-    const response = await useApiService.put(
-      `/api/v1/exams/publish/${exam_id.value}`,
-    )
+    const response = await examBuilder.publishExam(exam_id.value)
+    if (!response.succeeded && $toast) $toast.error(response.message)
 
     if (response.status === 1) {
       // Store the published exam ID for share link
@@ -2119,10 +2016,6 @@ const checkActiveParam = () => {
 // Submit tests to the exam
 const submitTest = async (skipListRefresh = false) => {
   try {
-    if (!tests.value.length) {
-      return
-    }
-
     // Ensure we have a valid exam ID
     if (!exam_id.value) {
       console.error('No exam ID available, cannot submit tests')
@@ -2133,26 +2026,8 @@ const submitTest = async (skipListRefresh = false) => {
     // Ensure all test IDs are strings for consistent comparison
     tests.value = tests.value.map(id => String(id))
 
-    const formData = new URLSearchParams()
-    tests.value.forEach((id) => {
-      formData.append('tests[]', String(id))
-    })
-
-    // Log the tests being submitted
-    console.log(
-      `Submitting ${tests.value.length} tests to exam ${exam_id.value}`,
-    )
-    console.log('Tests:', tests.value)
-
-    const response = await useApiService.put(
-      `/api/v1/exams/tests/${exam_id.value}`,
-      formData.toString(),
-      {
-        headers: {
-          'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8',
-        },
-      },
-    )
+    const response = await examBuilder.setExamQuestions(exam_id.value, tests.value)
+    if (!response.succeeded && $toast) $toast.error(response.message)
 
     if (response.status === 1) {
       await nextTick()
@@ -2185,23 +2060,7 @@ const submitTest = async (skipListRefresh = false) => {
   }
 }
 
-// Helper function to fetch details for a single test by its ID
-const fetchTestDetails = async (testId) => {
-  try {
-    const response = await useApiService.get(`/api/v1/examTests/${testId}`)
-    if (response && response.status === 1 && response.data) {
-      return response.data
-    }
-    console.warn(`No data returned for test ${testId} from fetchTestDetails`)
-    return null
-  }
-  catch (err) {
-    console.error(`Error fetching details for test ${testId}:`, err)
-    return null
-  }
-}
-
-// New unified function to load and refresh the preview list
+// The exam's questions in its order, from the backend.
 const handleRefreshPreviewList = async () => {
   if (!exam_id.value) {
     previewTestList.value = []
@@ -2214,97 +2073,14 @@ const handleRefreshPreviewList = async () => {
   test_loading.value = true
 
   try {
-    const currentTestIds = tests.value.map(id => String(id))
-
-    if (currentTestIds.length === 0) {
-      previewTestList.value = []
-      if (createForm.value && 'examTestListLength' in createForm.value) {
-        createForm.value.examTestListLength = 0
-      }
-      test_loading.value = false
-      return
+    const response = await examBuilder.getExamQuestions(exam_id.value)
+    if (response.succeeded) {
+      previewTestList.value = response.data
+      tests.value = response.data.map(test => String(test.id))
     }
-
-    const response = await useApiService.get(`/api/v1/examTests`, {
-      exam_id: exam_id.value,
-    })
-
-    let fetchedApiTests = []
-    if (response && response.status === 1) {
-      fetchedApiTests = Array.isArray(response.data)
-        ? response.data
-        : response.data?.list || []
-    }
-
-    const fetchedDetailsMap = new Map(
-      fetchedApiTests.map(test => [String(test.id), test]),
-    )
-
-    const newPreviewListConstructionPromises = currentTestIds.map(
-      async (testId) => {
-        if (fetchedDetailsMap.has(testId)) {
-          return fetchedDetailsMap.get(testId)
-        }
-        else {
-          // Test is in local `tests.value` but not in the bulk API response.
-          // This could be a newly added test not yet fully reflected, or an orphaned ID.
-          // Attempt to fetch its details directly.
-          console.warn(
-            `Test ${testId} was in local tests.value but not in bulk API response. Fetching individually.`,
-          )
-          const individualDetails = await fetchTestDetails(testId)
-          if (individualDetails) {
-            return individualDetails
-          }
-          else {
-            // If even individual fetch fails, create a placeholder indicating an issue.
-            console.error(
-              `Failed to fetch details for ${testId} even individually. Creating placeholder.`,
-            )
-            return {
-              id: testId,
-              question: `Issue loading test ${testId}`,
-              type: 'error',
-              isPlaceholder: true,
-              owner: true,
-            } // Assuming owner if it's in tests.value
-          }
-        }
-      },
-    )
-
-    const constructedList = (
-      await Promise.all(newPreviewListConstructionPromises)
-    ).filter(Boolean)
-
-    // Ensure the order of previewTestList matches tests.value
-    previewTestList.value = currentTestIds
-      .map((id) => {
-        return constructedList.find(test => String(test.id) === id)
-      })
-      .filter(Boolean) // Clean out any nulls if a test somehow failed all fetches
   }
   catch (err) {
-    console.error('Error in handleRefreshPreviewList during API call:', err)
-    // Fallback: If the main API call itself fails, try to build from tests.value with placeholders
-    if (tests.value.length > 0 && previewTestList.value.length === 0) {
-      const fallbackPromises = tests.value.map(async (id) => {
-        const details = await fetchTestDetails(String(id))
-        return (
-          details || {
-            id: String(id),
-            question: `Loading error for ${id}`,
-            type: 'error',
-            isPlaceholder: true,
-            owner: true,
-          }
-        )
-      })
-
-      previewTestList.value = (await Promise.all(fallbackPromises)).filter(
-        Boolean,
-      )
-    }
+    console.error('Error loading the exam\'s questions:', err)
   }
   finally {
     test_loading.value = false
@@ -2316,19 +2092,21 @@ const handleRefreshPreviewList = async () => {
 
 // Get current exam information
 const getCurrentExamInfo = async () => {
-  // Check if we have an exam ID in the user state
+  // The draft in the user state, else the caller's draft on the backend (a teacher has one at a time, and can't start
+  // another until it is published or deleted).
   const userState = useState('user')
-  if (userState.value?.currentExamId) {
-    exam_id.value = userState.value.currentExamId
-    exam_code.value = userState.value.currentExamCode
+  const draftId = userState.value?.currentExamId || await examBuilder.getCurrentDraft()
+  if (draftId) {
+    exam_id.value = draftId
+    exam_code.value = String(draftId)
+    userState.value = { ...userState.value, currentExamId: draftId, currentExamCode: String(draftId) }
 
     // Move to step 2 for tests
     test_step.value = 2
 
     try {
-      const response = await useApiService.get(
-        `/api/v1/exams/info/${exam_id.value}`,
-      )
+      const response = await examBuilder.getExam(exam_id.value)
+      if (!response.succeeded || !response.data) return
 
       // Set tests array from response
       if (response.data?.tests?.length) {
@@ -2354,10 +2132,6 @@ const getCurrentExamInfo = async () => {
             }
           }
         }
-      }
-
-      if (response.data.file_original) {
-        file_original_path.value = response.data.file_original
       }
 
       // Other form fields from response.data if necessary
@@ -2497,33 +2271,12 @@ const createDraftExam = async () => {
 
     const requiredData = await getRequiredFormData()
 
-    const formData = new FormData()
-
-    Object.keys(requiredData).forEach((key) => {
-      if (requiredData[key] !== null && requiredData[key] !== undefined) {
-        formData.append(key, String(requiredData[key]))
-      }
-    })
-
-    if (form.topics && form.topics.length) {
-      form.topics.forEach((topic) => {
-        formData.append('topics[]', String(topic))
-      })
-    }
-
-    const response = await useApiService.post(
-      '/api/v1/exams',
-      urlencodeFormData(formData),
-      {
-        headers: {
-          'Content-Type': 'application/x-www-form-urlencoded',
-        },
-      },
-    )
+    const response = await examBuilder.saveExam(null, { ...requiredData, topics: form.topics ?? [] })
+    if (!response.succeeded) throw new Error(response.message)
 
     if (response && response.data && response.data.id) {
       exam_id.value = response.data.id
-      exam_code.value = response.data.code
+      exam_code.value = String(response.data.id)
 
       const userState = useState('user')
       userState.value = {
@@ -2623,16 +2376,15 @@ const getExamTests = async () => {
   test_loading.value = true
 
   try {
-    const params = {
+    const response = await examBuilder.searchBank({
+      section: filter.section,
+      base: filter.base,
       lesson: filter.lesson,
       topic: filter.topic,
-      myTests: filter.myTests,
-      testsHasVideo: filter.testsHasVideo,
+      mine: filter.myTests,
       page: filter.page,
       perpage: filter.perpage,
-    }
-
-    const response = await useApiService.get('/api/v1/examTests', params)
+    })
     test_list.value.push(...(response?.data?.list ?? []))
 
     // Update the examTestListLength with the actual tests array length, not the response length
@@ -2659,9 +2411,8 @@ const deleteOnlineExam = async () => {
   deleteLoading.value = true
 
   try {
-    const response = await useApiService.remove(
-      `/api/v1/exams/${exam_id.value}`,
-    )
+    const response = await examBuilder.deleteExam(exam_id.value)
+    if (!response.succeeded && $toast) $toast.error(response.message)
 
     if (response.data.message === 'done') {
       // Reset all values
@@ -2704,9 +2455,11 @@ const deleteExamTest = async () => {
   delete_exam_test_loading.value = true
 
   try {
-    await useApiService.remove(
-      `/api/v1/examTests/${delete_exam_test_id.value}`,
-    )
+    const response = await examBuilder.deleteQuestion(delete_exam_test_id.value)
+    if (!response.succeeded) {
+      if ($toast) $toast.error(response.message)
+      return
+    }
 
     // Remove from tests array
     const index = tests.value.findIndex(
@@ -2828,14 +2581,12 @@ const resetForm = () => {
   form.topics = []
   form.exam_type = ''
   form.level = '2'
-  form.holding_time = false
   form.state = ''
   form.area = ''
   form.school = ''
   form.duration = 3
   form.title = ''
   form.negative_point = false
-  form.file_original = ''
   form.paperID = ''
   form.edu_year = ''
   form.edu_month = ''
@@ -2846,10 +2597,6 @@ const resetForm = () => {
   topic_list.value = []
   form.topics = []
   selected_topics.value = []
-
-  // Reset file inputs
-  file_original.value = null
-  file_original_path.value = ''
 }
 
 /**
@@ -3250,16 +2997,6 @@ watch(
 
 watch(
   () => filter.topic,
-  async (newVal, oldVal) => {
-    if (newVal !== oldVal) {
-      resetTestList()
-      await loadFilteredTests()
-    }
-  },
-)
-
-watch(
-  () => filter.testsHasVideo,
   async (newVal, oldVal) => {
     if (newVal !== oldVal) {
       resetTestList()
