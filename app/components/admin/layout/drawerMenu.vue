@@ -400,6 +400,16 @@ const items = computed(() => [
     ],
   },
   {
+    title: 'Practice game',
+    icon: 'md:sports_esports_outlined',
+    value: 'practice',
+    subMenuList: [
+      // Stats are Admin-only; Scenarios also opens with the practice-scenario permission (see admin-access).
+      { title: 'Stats', link: '/admin/practice', icon: 'md:insights_outlined' },
+      { title: 'Scenarios', link: '/admin/practice/scenarios', icon: 'md:auto_stories_outlined' },
+    ],
+  },
+  {
     title: 'Tutorials',
     icon: 'md:menu_book_outlined',
     value: 'tutorials',
