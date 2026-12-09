@@ -1,6 +1,44 @@
 <template>
-  <div class="w-100 h-100 d-flex flex-column align-start justify-start">
+  <div class="w-100 h-100 d-flex flex-column align-start justify-start ga-4">
+    <div class="w-100 d-flex flex-wrap align-center ga-3">
+      <h1 class="text-h5 font-weight-bold text-grey800">
+        Question bank
+      </h1>
+      <v-chip
+        size="small"
+        variant="tonal"
+        color="grey700"
+      >
+        {{ total.toLocaleString() }} questions
+      </v-chip>
+      <v-spacer />
+      <v-btn
+        v-if="can(ADMIN_PERMISSIONS.examQuestions.create)"
+        rounded="pill"
+        color="primary"
+        flat
+        height="40"
+        prepend-icon="md:add"
+        to="/admin/exam-questions/edit/new"
+      >
+        Add question
+      </v-btn>
+    </div>
+
     <div class="w-100 d-flex flex-wrap align-center ga-2">
+      <v-text-field
+        v-model="text"
+        placeholder="Search by id, code or text"
+        prepend-inner-icon="md:search"
+        density="compact"
+        hide-details
+        clearable
+        rounded="pill"
+        variant="outlined"
+        class="search-field"
+        @keyup.enter="search"
+        @click:clear="text = ''; search()"
+      />
       <v-select
         v-model="status"
         :items="statusFilters"
@@ -27,6 +65,19 @@
         class="filter-field"
         @update:model-value="search"
       />
+      <v-select
+        v-model="level"
+        :items="levelFilters"
+        item-title="title"
+        item-value="value"
+        label="Difficulty"
+        density="compact"
+        hide-details
+        rounded="pill"
+        variant="outlined"
+        class="filter-field"
+        @update:model-value="search"
+      />
       <admin-common-type-filters
         v-model:board-id="boardId"
         v-model:grade-id="gradeId"
@@ -34,18 +85,6 @@
         v-model:topic-id="topicId"
         with-topic
         @change="search"
-      />
-      <v-text-field
-        v-model="text"
-        label="Text, code or id"
-        density="compact"
-        hide-details
-        clearable
-        rounded="pill"
-        variant="outlined"
-        class="filter-field"
-        @keyup.enter="search"
-        @click:clear="text = ''; search()"
       />
       <v-btn
         rounded="pill"
@@ -57,40 +96,88 @@
         Search
       </v-btn>
       <v-spacer />
-      <v-btn
-        v-if="can(ADMIN_PERMISSIONS.examQuestions.create)"
-        rounded="pill"
-        color="success"
-        flat
-        height="40"
-        prepend-icon="md:add"
-        to="/admin/exam-questions/edit/new"
+      <!-- Compact rows, or every question on the page opened for reading through. -->
+      <v-btn-toggle
+        v-model="view"
+        mandatory
+        density="compact"
+        rounded="lg"
+        variant="outlined"
+        divided
+        color="primary"
+        @update:model-value="changeView"
       >
-        Add question
-      </v-btn>
+        <v-btn
+          v-tooltip="'Compact list'"
+          value="list"
+          icon="md:view_list"
+          aria-label="Compact list"
+        />
+        <v-btn
+          v-tooltip="'Open every question'"
+          value="open"
+          icon="md:view_agenda"
+          aria-label="Open every question"
+        />
+      </v-btn-toggle>
     </div>
 
-    <common-data-table
-      ref="table"
-      v-model:page="page"
-      v-model:page-size="pageSize"
-      :headers="headers"
-      :items="items"
-      :page-count="Math.ceil(total / pageSize)"
-      :total-count="total"
-      :page-size-options="pageSizes"
-      :loading="loading"
-      item-label="Questions"
-      class="mt-4"
-      @update:page="fetch"
-      @update:page-size="search"
+    <div
+      ref="list"
+      class="w-100 d-flex flex-column ga-3 position-relative"
     >
-      <!-- The excerpt keeps the question's TeX ($...$), typeset by MathJax after each load. Keyed by its text so a new
-           page gets a fresh element: MathJax replaces the text node Vue would otherwise update. -->
-      <template #[`item.excerpt`]="{ item }">
-        <span :key="`${item.id}:${item.excerpt}`">{{ item.excerpt || '-' }}</span>
-      </template>
-    </common-data-table>
+      <v-progress-linear
+        v-if="loading"
+        indeterminate
+        color="primary"
+        class="position-absolute"
+      />
+      <admin-exam-question-review-row
+        v-for="item in items"
+        :key="item.id"
+        :item="item"
+        :open="opened.has(item.id)"
+        :detail="details[item.id] ?? null"
+        :saving="saving"
+        :can-edit="can(ADMIN_PERMISSIONS.examQuestions.detail)"
+        :can-set-status="can(ADMIN_PERMISSIONS.examQuestions.status)"
+        :can-delete="can(ADMIN_PERMISSIONS.examQuestions.remove)"
+        @toggle="toggle(item.id)"
+        @status="changeStatus(item, $event)"
+        @delete="openDelete(item)"
+      />
+      <div
+        v-if="!loading && !items.length"
+        class="py-10 text-center text-grey600"
+      >
+        No questions match these filters.
+      </div>
+    </div>
+
+    <div class="w-100 d-flex flex-wrap align-center ga-3 pb-4">
+      <span class="text-body-2 text-grey600">
+        {{ total ? `Showing ${from.toLocaleString()} – ${to.toLocaleString()} of ${total.toLocaleString()} questions` : '' }}
+      </span>
+      <v-select
+        v-model="pageSize"
+        :items="pageSizes"
+        density="compact"
+        hide-details
+        variant="outlined"
+        rounded="pill"
+        class="page-size-field"
+        @update:model-value="search"
+      />
+      <v-spacer />
+      <v-pagination
+        v-model="page"
+        :length="pageCount"
+        :total-visible="6"
+        density="comfortable"
+        rounded="lg"
+        @update:model-value="fetch"
+      />
+    </div>
 
     <admin-common-delete-modal
       v-model="showDelete"
@@ -101,8 +188,8 @@
 </template>
 
 <script setup lang="ts">
-import type { AdminExamQuestionItemDTO, DataTableHeader } from '@/types'
-import { QUESTION_STATUSES, QUESTION_TYPES } from '@/types'
+import type { AdminExamQuestionDetailDTO, AdminExamQuestionItemDTO } from '@/types'
+import { QUESTION_LEVELS, QUESTION_STATUSES, QUESTION_TYPES } from '@/types'
 import { ADMIN_PERMISSIONS } from '~/constants'
 
 definePageMeta({
@@ -113,58 +200,65 @@ definePageMeta({
 useHead({ title: 'Question bank' })
 
 const { can } = useAdminAccess()
-const { loading, saving, getQuestions, setQuestionStatus, deleteQuestion } = useExamAdmin()
+const { loading, saving, getQuestions, getQuestion, setQuestionStatus, deleteQuestion } = useExamAdmin()
 const renderMath = useMathJaxRender()
-const table = useTemplateRef<{ $el: HTMLElement }>('table')
+const list = useTemplateRef<HTMLElement>('list')
 
 const statusFilters = [{ title: 'All', value: null }, ...Object.entries(QUESTION_STATUSES).map(([value, title]) => ({ title, value: Number(value) }))]
-const statusColor = (status: number) => (status === 1 ? 'success' : status === 2 ? 'error' : 'warning')
-
-const headers: DataTableHeader<AdminExamQuestionItemDTO>[] = [
-  { title: 'ID', key: 'id', sortable: false, width: '6vw' },
-  { title: 'Question', key: 'excerpt', sortable: false, width: '30vw', emptyText: '-' },
-  { title: 'Subject', key: 'subjectTitle', sortable: false, width: '11vw', emptyText: '-' },
-  { title: 'Topic', key: 'topicTitle', sortable: false, width: '11vw', emptyText: '-' },
-  { title: 'Type', key: 'type', sortable: false, width: '7vw', emptyText: '-' },
-  { title: 'Answer', key: 'trueAnswer', sortable: false, width: '4vw', emptyText: '-' },
-  { title: 'Created', key: 'creationDate', sortable: false, width: '9vw', type: 'date', dateFormat: 'DD/MM/YYYY HH:mm' },
-  { title: 'Changed', key: 'lastModifyDate', sortable: false, width: '9vw', type: 'date', dateFormat: 'DD/MM/YYYY HH:mm', emptyText: '-' },
-  {
-    title: 'Status',
-    key: 'status',
-    sortable: false,
-    width: '7vw',
-    type: 'chip',
-    getText: item => QUESTION_STATUSES[item.status] ?? String(item.status),
-    getChipColor: item => statusColor(item.status),
-  },
-  {
-    title: 'Action',
-    key: 'Action',
-    sortable: false,
-    width: '10vw',
-    type: 'actions',
-    actions: [
-      { icon: 'md:edit', tooltip: 'Edit', href: item => `/admin/exam-questions/edit/${item.id}`, target: '_blank', show: () => can(ADMIN_PERMISSIONS.examQuestions.detail) },
-      { icon: 'md:check_circle', tooltip: 'Confirm', onClick: item => changeStatus(item, 1), show: item => item.status !== 1 && can(ADMIN_PERMISSIONS.examQuestions.status) },
-      { icon: 'md:visibility', tooltip: 'View', href: item => `/test/${item.code}`, target: '_blank', show: item => item.status === 1 && !!item.code },
-      { icon: 'md:delete', tooltip: 'Delete', onClick: item => openDelete(item), show: () => can(ADMIN_PERMISSIONS.examQuestions.remove) },
-    ],
-  },
-]
+const levelFilters = [{ title: 'All', value: null }, ...Object.entries(QUESTION_LEVELS).map(([value, title]) => ({ title, value: Number(value) }))]
 
 const items = ref<AdminExamQuestionItemDTO[]>([])
 const total = ref(0)
 const page = ref(1)
 const pageSize = ref(20)
-const pageSizes = [{ label: '20 Rows', value: 20 }, { label: '50 Rows', value: 50 }, { label: '100 Rows', value: 100 }]
+const pageSizes = [{ title: '20 rows', value: 20 }, { title: '50 rows', value: 50 }, { title: '100 rows', value: 100 }]
 const status = ref<number | null>(null)
 const type = ref<number | null>(null)
+const level = ref<number | null>(null)
 const boardId = ref<string | null>(null)
 const gradeId = ref<string | null>(null)
 const subjectId = ref<string | null>(null)
 const topicId = ref<string | null>(null)
 const text = ref('')
+
+const pageCount = computed(() => Math.max(1, Math.ceil(total.value / pageSize.value)))
+const from = computed(() => (page.value - 1) * pageSize.value + 1)
+const to = computed(() => Math.min(page.value * pageSize.value, total.value))
+
+// The opened rows and the full questions loaded for them (dropped when the page changes).
+const view = ref<'list' | 'open'>('list')
+const opened = ref(new Set<number>())
+const details = ref<Record<number, AdminExamQuestionDetailDTO>>({})
+
+const loadDetail = async (id: number) => {
+  if (details.value[id]) return
+  const question = await getQuestion(id)
+  if (question) details.value[id] = question
+}
+
+// A few at a time, so opening a page of 100 doesn't send 100 requests at once.
+const loadDetails = async (ids: number[]) => {
+  const queue = ids.filter(id => !details.value[id])
+  const worker = async () => {
+    for (let id = queue.shift(); id !== undefined; id = queue.shift()) await loadDetail(id)
+  }
+  await Promise.all(Array.from({ length: 4 }, worker))
+}
+
+const toggle = (id: number) => {
+  const next = new Set(opened.value)
+  if (!next.delete(id)) {
+    next.add(id)
+    loadDetail(id)
+  }
+  opened.value = next
+}
+
+const changeView = () => {
+  const ids = view.value === 'open' ? items.value.map(t => t.id) : []
+  opened.value = new Set(ids)
+  loadDetails(ids)
+}
 
 const fetch = async () => {
   const data = await getQuestions({
@@ -172,6 +266,7 @@ const fetch = async () => {
     pageSize: pageSize.value,
     status: status.value,
     type: type.value,
+    level: level.value,
     boardId: boardId.value,
     subjectId: subjectId.value,
     topicId: topicId.value,
@@ -179,8 +274,10 @@ const fetch = async () => {
   })
   items.value = data.items
   total.value = data.total
+  details.value = {}
+  changeView()
   await nextTick()
-  await renderMath(table.value?.$el)
+  await renderMath(list.value)
 }
 
 const search = async () => {
@@ -188,8 +285,12 @@ const search = async () => {
   await fetch()
 }
 
+// The row stays where it is with its new status, so a reviewer keeps their place on the page.
 const changeStatus = async (item: AdminExamQuestionItemDTO, value: number) => {
-  if (await setQuestionStatus(item.id, value)) await fetch()
+  if (await setQuestionStatus(item.id, value)) {
+    item.status = value
+    item.lastModifyDate = new Date().toISOString()
+  }
 }
 
 const selected = ref<AdminExamQuestionItemDTO | null>(null)
@@ -210,8 +311,17 @@ onMounted(fetch)
 </script>
 
 <style scoped>
+.search-field {
+  min-width: 240px;
+  max-width: 320px;
+}
+
 .filter-field {
-  min-width: 160px;
-  max-width: 240px;
+  min-width: 140px;
+  max-width: 200px;
+}
+
+.page-size-field {
+  max-width: 130px;
 }
 </style>
