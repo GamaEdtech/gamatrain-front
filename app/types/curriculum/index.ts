@@ -244,6 +244,8 @@ export interface CurriculumPublicItemDTO {
   isMaster: boolean
   isDefault: boolean
   listOrder: number
+  /** How much content of the asked type it has: only in `curriculum/browse`. */
+  count?: number | null
 }
 
 export interface CurriculumPublicFilterDTO {

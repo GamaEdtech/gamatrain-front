@@ -22,7 +22,17 @@
           </template>
           <template #after-inline-filters>
             <div class="subject-directory-container w-100 d-flex align-start justify-start max-width-container pt-0 pt-md-4">
-              <CommonDetailSubjectDirectoryNav :content-data="data[0]" />
+              <!-- Only for a subject's own list: on a board's or level's list the first result's subject is a guess. -->
+              <CommonDetailSubjectDirectoryNav
+                v-if="searchQuery.lesson"
+                :content-data="data[0]"
+              />
+              <SearchCurriculumBrowse
+                v-else-if="activeService !== 'teacher'"
+                :service="activeService"
+                :board="searchQuery.section ? String(searchQuery.section) : undefined"
+                :level="searchQuery.base ? String(searchQuery.base) : undefined"
+              />
             </div>
           </template>
           <template #results-heading>
