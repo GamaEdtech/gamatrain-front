@@ -207,22 +207,6 @@
 
               <v-col
                 cols="12"
-                md="4"
-              >
-                <v-file-input
-                  v-model="file_original"
-                  label="Source file"
-                  variant="outlined"
-                  prepend-icon="mdi-paperclip"
-                  accept="application/pdf"
-                  density="compact"
-                  autocomplete="off"
-                  @update:model-value="uploadFile"
-                />
-              </v-col>
-
-              <v-col
-                cols="12"
                 md="8"
               >
                 <v-text-field
@@ -477,22 +461,6 @@
               </v-autocomplete>
             </v-col>
 
-            <v-col
-              cols="12"
-              md="4"
-            >
-              <v-autocomplete
-                v-model.number="filter.testsHasVideo"
-                :items="video_analysis_options"
-                item-title="title"
-                item-value="value"
-                label="Video analysis"
-                variant="outlined"
-                density="compact"
-                color="orange"
-                autocomplete="off"
-              />
-            </v-col>
             <v-col
               cols="12"
               md="4"
@@ -1649,6 +1617,7 @@ const { $renderMathInElement, $ensureMathJaxReady } = useNuxtApp()
 // Get Nuxt app instance for accessing plugins like toast
 const _config = useRuntimeConfig()
 const nuxtApp = useNuxtApp()
+const examBuilder = useExamBuilder()
 const { normalizeApiCatchError } = useApiErrorHandler()
 
 // Define validation rules
@@ -1710,7 +1679,6 @@ const form = reactive({
   topics: [],
   exam_type: null,
   level: '2',
-  holding_time: false,
   state: null,
   area: null,
   school: null,
@@ -1718,14 +1686,9 @@ const form = reactive({
   title: '',
   paperID: route.query.paperId ? route.query.paperId : '',
   negative_point: false,
-  file_original: '',
-  holding_level: 4,
   edu_year: null,
   edu_month: null,
 })
-
-const file_original = ref(null)
-const file_original_path = ref('')
 
 // Filter data
 const filter = reactive({
@@ -1735,7 +1698,6 @@ const filter = reactive({
   topic: '',
   page: 1,
   perpage: 10,
-  testsHasVideo: 'All',
   myTests: false,
 })
 
@@ -1809,12 +1771,6 @@ const test_level_list = [
   { id: '1', title: 'Simple' },
   { id: '2', title: 'Medium' },
   { id: '3', title: 'Hard' },
-]
-
-const video_analysis_options = [
-  { value: 0, title: 'All' },
-  { value: 1, title: 'Have' },
-  { value: -1, title: 'Do not have' },
 ]
 
 const state_list = ref([])
@@ -2043,124 +1999,18 @@ const getTopicTitleList = () => {
   }
 }
 
-const _submitQuestion = async () => {
-  submit_loading.value = true
-
-  // Validate form fields
-  if (!validateHeaderForm()) {
-    submit_loading.value = false
-    return
-  }
-
-  // Arrange to form data
-  const formData = new FormData()
-  for (const key in form) {
-    if (key !== 'topics') formData.append(key, form[key])
-  }
-
-  if (form.topics.length) {
-    for (const key in form.topics) {
-      formData.append('topics[]', form.topics[key])
-    }
-  }
-
-  try {
-    const response = await useApiService.post(
-      '/api/v1/exams',
-      urlencodeFormData(formData),
-      {
-        headers: {
-          'Content-Type': 'application/x-www-form-urlencoded',
-        },
-      },
-    )
-
-    nuxtApp.$toast.success('Exam created successfully')
-
-    exam_id.value = response.data.id
-    exam_code.value = response.data.code
-
-    // Set in store
-    const userState = useState('user')
-    userState.value = {
-      ...userState.value,
-      currentExamId: exam_id.value,
-      currentExamCode: exam_code.value,
-    }
-
-    // Update create form component with new exam info if it exists
-    if (
-      createForm.value
-      && typeof createForm.value.getCurrentExamInfo === 'function'
-    ) {
-      createForm.value.getCurrentExamInfo()
-    }
-
-    // Move to the next step
-    test_step.value = 2
-  }
-  catch (error) {
-    nuxtApp.$toast.error(
-      error.response?.data?.message || 'Error creating exam',
-    )
-  }
-  finally {
-    submit_loading.value = false
-  }
-}
-
-// Convert form data from multipart to urlencode
-const urlencodeFormData = (fd) => {
-  let s = ''
-
-  for (const pair of fd.entries()) {
-    if (typeof pair[1] == 'string') {
-      s += (s ? '&' : '') + encode(pair[0]) + '=' + encode(pair[1])
-    }
-  }
-  return s
-}
-
-const encode = (s) => {
-  return encodeURIComponent(s).replace(/%20/g, '+')
-}
-
 const copyUrl = () => {
   navigator.clipboard.writeText(test_share_link.value)
   const { $toast } = useNuxtApp()
   if ($toast) $toast.success('Copied')
 }
 
-const uploadFile = async (_file_name) => {
-  if (!file_original.value) return
-
-  const formData = new FormData()
-  formData.append('file', file_original.value)
-
-  try {
-    const response = await useApiService.post('/api/v1/upload', formData)
-
-    if (response.data?.[0]?.file?.name) {
-      form.file_original = response.data[0].file.name
-      nuxtApp.$toast.success('File uploaded successfully')
-    }
-    else {
-      nuxtApp.$toast.error('Invalid response from server')
-    }
-  }
-  catch (_err) {
-    nuxtApp.$toast.error('Failed to upload file')
-    console.error(_err)
-  }
-}
-
 const publishTest = async () => {
   publish_loading.value = true
 
   try {
-    const response = await useApiService.put(
-      `/api/v1/exams/publish/${exam_id.value}`,
-    )
+    const response = await examBuilder.publishExam(exam_id.value)
+    if (!response.succeeded) nuxtApp.$toast.error(response.message)
 
     if (response.status === 1) {
       // Store the published exam ID for share link
@@ -2231,71 +2081,19 @@ const checkActiveParam = () => {
 // Submit tests to the exam
 const submitTest = async () => {
   try {
-    if (!tests.value.length) {
-      return
-    }
-
     if (!exam_id.value) {
       nuxtApp.$toast.error('No exam ID available')
       return
     }
 
-    // FIXED: Ensure all test IDs are strings before submission
     tests.value = tests.value.map(id => String(id))
 
-    const formData = new URLSearchParams()
-    tests.value.forEach((id) => {
-      formData.append('tests[]', id)
-    })
-
-    console.log(
-      `Submitting ${tests.value.length} tests to exam ${exam_id.value}`,
-    )
-
-    // Add retry logic for the API call
-    let success = false
-    let attempts = 0
-    let _error
-
-    while (!success && attempts < 3) {
-      try {
-        attempts++
-
-        const _response = await useApiService.put(
-          `/api/v1/exams/tests/${exam_id.value}`,
-          formData.toString(),
-          {
-            headers: {
-              'Content-Type':
-                'application/x-www-form-urlencoded; charset=UTF-8',
-            },
-          },
-        )
-
-        success = true
-        console.log(`Tests submitted successfully on attempt ${attempts}`)
-      }
-      catch (_err) {
-        _error = _err
-        console.warn(`Attempt ${attempts} failed:`, _err)
-
-        // If we're going to retry, wait a bit longer each time
-        if (attempts < 3) {
-          await new Promise(resolve => setTimeout(resolve, attempts * 500))
-        }
-      }
+    const response = await examBuilder.setExamQuestions(exam_id.value, tests.value)
+    if (!response.succeeded) {
+      nuxtApp.$toast.error(response.message || 'Failed to update tests')
+      return
     }
 
-    if (!success) {
-      throw (
-        _error || new Error('Failed to update tests after multiple attempts')
-      )
-    }
-
-    // Add a delay to ensure backend has processed the changes
-    await new Promise(resolve => setTimeout(resolve, 500))
-
-    // Refresh the test list
     await handleRefreshPreviewList()
 
     nuxtApp.$toast.success('Tests updated successfully')
@@ -2306,24 +2104,7 @@ const submitTest = async () => {
   }
 }
 
-// Helper function to fetch details for a single test by its ID
-const _fetchTestDetails = async (testId) => {
-  try {
-    const response = await useApiService.get(`/api/v1/examTests/${testId}`)
-
-    if (response && response.status === 1 && response.data) {
-      return response.data
-    }
-    console.warn(`No data returned for test ${testId} from fetchTestDetails`)
-    return null
-  }
-  catch (err) {
-    console.error(`Error fetching details for test ${testId}:`, err)
-    return null
-  }
-}
-
-// Update the handleRefreshPreviewList function to improve error handling for test placeholders
+// The exam's questions in its order, from the backend.
 const handleRefreshPreviewList = async () => {
   if (!exam_id.value) {
     previewTestList.value = []
@@ -2333,116 +2114,18 @@ const handleRefreshPreviewList = async () => {
   test_loading.value = true
 
   try {
-    console.log(`Refreshing preview list for ${tests.value.length} tests`)
-
-    // FIXED: Always ensure tests array contains string IDs
-    tests.value = tests.value.map(id => String(id))
-    const currentTestIds = tests.value
-
-    if (currentTestIds.length === 0) {
-      previewTestList.value = []
-      test_loading.value = false
-      return
+    const response = await examBuilder.getExamQuestions(exam_id.value)
+    if (response.succeeded) {
+      previewTestList.value = response.data
+      tests.value = response.data.map(test => String(test.id))
     }
-
-    // First try to get all tests in one API call
-    const response = await useApiService.get('/api/v1/examTests', {
-      exam_id: exam_id.value,
-    })
-
-    let fetchedApiTests = []
-    if (response && response.status === 1) {
-      fetchedApiTests = Array.isArray(response.data)
-        ? response.data
-        : response.data?.list || []
-
-      console.log(`API returned ${fetchedApiTests.length} tests`)
+    else {
+      nuxtApp.$toast.error('Error refreshing test list')
     }
-
-    // Create a map for quick lookup - ensure all keys are strings
-    const fetchedDetailsMap = new Map(
-      fetchedApiTests.map(test => [String(test.id), test]),
-    )
-
-    // For any tests not found in the bulk response, fetch individually
-    const missingTests = currentTestIds.filter(
-      id => !fetchedDetailsMap.has(id),
-    )
-
-    if (missingTests.length > 0) {
-      console.log(
-        `Fetching ${missingTests.length} missing tests individually:`,
-        missingTests,
-      )
-
-      // Fetch missing tests individually with retry logic
-      const individualFetches = await Promise.all(
-        missingTests.map(async (id) => {
-          try {
-            // Try up to 3 times with increasing delays
-            for (let attempt = 0; attempt < 3; attempt++) {
-              if (attempt > 0) {
-                await new Promise(resolve =>
-                  setTimeout(resolve, attempt * 300),
-                )
-              }
-
-              const response = await useApiService.get(
-                `/api/v1/examTests/${id}`,
-              )
-              if (response?.data) {
-                return response.data
-              }
-            }
-
-            console.error(`Failed to fetch test ${id} after multiple attempts`)
-            return null
-          }
-          catch (err) {
-            console.error(`Failed to fetch test ${id}:`, err)
-            return null
-          }
-        }),
-      )
-
-      // Add successfully fetched tests to the map
-      individualFetches.filter(Boolean).forEach((test) => {
-        fetchedDetailsMap.set(String(test.id), test)
-      })
-    }
-
-    // Build the preview list in the same order as tests.value
-    previewTestList.value = currentTestIds.map((id) => {
-      const test = fetchedDetailsMap.get(id)
-      if (!test) {
-        // Create placeholder for tests that couldn't be fetched
-        return {
-          id: id,
-          question: `Loading test ${id}...`,
-          type: 'placeholder',
-          isPlaceholder: true,
-        }
-      }
-      return test
-    })
-
-    console.log(
-      `Preview list updated with ${previewTestList.value.length} tests`,
-    )
   }
   catch (err) {
     console.error('Error refreshing preview list:', err)
     nuxtApp.$toast.error('Error refreshing test list')
-
-    // Fallback: Create placeholders for all tests if the API call fails
-    if (tests.value.length > 0) {
-      previewTestList.value = tests.value.map(id => ({
-        id: String(id),
-        question: `Loading test ${id}...`,
-        type: 'placeholder',
-        isPlaceholder: true,
-      }))
-    }
   }
   finally {
     test_loading.value = false
@@ -2816,16 +2499,6 @@ watch(
 )
 
 watch(
-  () => filter.testsHasVideo,
-  async (newVal, oldVal) => {
-    if (newVal !== oldVal) {
-      resetTestList()
-      await loadFilteredTests()
-    }
-  },
-)
-
-watch(
   () => filter.myTests,
   async (newVal, oldVal) => {
     if (newVal !== oldVal) {
@@ -3040,15 +2713,11 @@ const deleteExamTest = async () => {
   delete_exam_test_loading.value = true
 
   try {
-    await useApiService.remove(
-      `/api/v1/examTests/${delete_exam_test_id.value}`,
-      {},
-      {
-        headers: {
-          'Content-Type': 'application/json',
-        },
-      },
-    )
+    const response = await examBuilder.deleteQuestion(delete_exam_test_id.value)
+    if (!response.succeeded) {
+      nuxtApp.$toast.error(response.message || 'Error deleting test')
+      return
+    }
 
     nuxtApp.$toast.success('Deleted successfully')
 
@@ -3081,16 +2750,15 @@ const getExamTests = async () => {
   test_loading.value = true
 
   try {
-    const params = {
+    const response = await examBuilder.searchBank({
+      section: filter.section,
+      base: filter.base,
       lesson: filter.lesson,
       topic: filter.topic,
-      myTests: filter.myTests,
-      testsHasVideo: filter.testsHasVideo,
+      mine: filter.myTests,
       page: filter.page,
       perpage: filter.perpage,
-    }
-
-    const response = await useApiService.get('/api/v1/examTests', params)
+    })
     test_list.value.push(...(response?.data?.list ?? []))
 
     createForm.value.examTestListLength = response?.data?.list?.length ?? 0
@@ -3119,15 +2787,7 @@ const deleteOnlineExam = async () => {
   deleteLoading.value = true
 
   try {
-    const response = await useApiService.remove(
-      `/api/v1/exams/${exam_id.value}`,
-      {},
-      {
-        headers: {
-          'Content-Type': 'application/json',
-        },
-      },
-    )
+    const response = await examBuilder.deleteExam(exam_id.value)
 
     if (response.data.message === 'done') {
       nuxtApp.$toast.success('Deleted successfully')
@@ -3163,42 +2823,6 @@ const deleteOnlineExam = async () => {
     deleteLoading.value = false
     confirmDeleteDialog.value = false
   }
-}
-
-// Form validation helper
-const validateHeaderForm = () => {
-  // Check required fields
-  if (!form.section) {
-    nuxtApp.$toast.error('Board is required')
-    return false
-  }
-
-  if (!form.base) {
-    nuxtApp.$toast.error('Grade is required')
-    return false
-  }
-
-  if (!form.lesson) {
-    nuxtApp.$toast.error('Subject is required')
-    return false
-  }
-
-  if (!form.topics || form.topics.length === 0) {
-    nuxtApp.$toast.error('Please select at least one topic')
-    return false
-  }
-
-  if (!form.title) {
-    nuxtApp.$toast.error('Title is required')
-    return false
-  }
-
-  if (!form.duration) {
-    nuxtApp.$toast.error('Test duration is required')
-    return false
-  }
-
-  return true
 }
 
 // Handle stepper navigation to validate steps
@@ -3257,14 +2881,12 @@ const resetForm = () => {
   form.topics = []
   form.exam_type = ''
   form.level = '2'
-  form.holding_time = false
   form.state = ''
   form.area = ''
   form.school = ''
   form.duration = 3
   form.title = ''
   form.negative_point = false
-  form.file_original = ''
   form.paperID = ''
   form.edu_year = ''
   form.edu_month = ''
@@ -3273,10 +2895,6 @@ const resetForm = () => {
   grade_list.value = []
   lesson_list.value = []
   topic_list.value = []
-
-  // Reset file inputs
-  file_original.value = null
-  file_original_path.value = ''
 }
 
 /**
@@ -3435,16 +3053,13 @@ const getCurrentExamInfo = async () => {
     submit_loading.value = true
 
     // Fetch exam information
-    const response = await useApiService.get(`/api/v1/exams/info/${examId}`)
+    const response = await examBuilder.getExam(examId)
 
-    if (!response || !response.data) {
-      throw new Error('Failed to load exam information')
+    if (!response?.succeeded || !response.data) {
+      throw new Error(response?.message || 'Failed to load exam information')
     }
 
-    // Set exam code if available
-    if (response.data.code) {
-      exam_code.value = response.data.code
-    }
+    exam_code.value = String(examId)
 
     // FIXED: Ensure tests array is properly populated and all IDs are strings
     if (response.data.tests && Array.isArray(response.data.tests)) {
@@ -3520,36 +3135,16 @@ const updateQuestion = async () => {
   submit_loading.value = true
 
   if (!validateForm()) {
-    // Assuming validateForm is defined elsewhere or you mean validateHeaderForm
     submit_loading.value = false
     return
   }
 
-  const submissionForm = new FormData()
-  for (const key in form) {
-    if (key === 'topics') {
-      form.topics.forEach(topicId =>
-        submissionForm.append('topics[]', String(topicId)),
-      )
-    }
-    else if (form[key] !== null && form[key] !== undefined) {
-      // Append only if value exists
-      submissionForm.append(key, form[key])
-    }
-  }
-  // File might need special handling if it's a new file vs existing path
-  // For now, assuming form.file_original is managed correctly (e.g., path or new file object)
-
   try {
-    await useApiService.put(
-      `/api/v1/exams/${exam_id.value}`,
-      urlencodeFormData(submissionForm),
-      {
-        headers: {
-          'Content-Type': 'application/x-www-form-urlencoded',
-        },
-      },
-    )
+    const response = await examBuilder.saveExam(exam_id.value, form)
+    if (!response.succeeded) {
+      nuxtApp.$toast.error(response.message || 'Error updating exam')
+      return
+    }
 
     nuxtApp.$toast.success('Exam updated successfully')
     test_step.value = 2 // Move to tests step
@@ -3622,23 +3217,6 @@ const removeErrorTest = (testId) => {
   // Show a toast message
   nuxtApp.$toast.success(`Removed test ${testId} from exam`)
 }
-
-// Watch for changes in filter.testsHasVideo
-watch(
-  () => filter.testsHasVideo,
-  (val) => {
-    // If the value is cleared (null or undefined), set it to 0
-    if (val === null || val === undefined) {
-      filter.testsHasVideo = 0
-    }
-
-    // Reset pagination and test list before loading new data
-    filter.page = 1
-    test_list.value = []
-    all_tests_loaded.value = false
-    getExamTests()
-  },
-)
 
 onUpdated(async () => {
   if (test_step.value === 2 && testListSwitch.value) {

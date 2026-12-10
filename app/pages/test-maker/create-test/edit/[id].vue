@@ -3,12 +3,6 @@
     id="create-test"
     class="create-test-container my-md-16"
   >
-    <embed
-      v-if="file_original_path"
-      :src="file_original_path"
-      width="100%"
-      height="200px;"
-    >
     <v-card
       flat
       class="mt-3"
@@ -846,6 +840,7 @@ useHead({
 
 // Services and utilities
 const { $toast } = useNuxtApp()
+const examBuilder = useExamBuilder()
 const { normalizeApiCatchError } = useApiErrorHandler()
 const router = useRouter()
 const route = useRoute()
@@ -867,7 +862,6 @@ const delete_loading = ref(false)
 const confirmDeleteDialog = ref(false)
 const text_answer = ref(true)
 const photo_answer = ref(false)
-const file_original_path = ref('')
 
 // Cropper related state
 const crop_file_url = ref('')
@@ -997,9 +991,9 @@ const fetchTestData = async () => {
     const testId = route.params.id
 
     // Fetch test data
-    const response = await useApiService.get(`/api/v1/examTests/${testId}`)
+    const response = await examBuilder.getQuestion(testId)
 
-    if (response && response.data) {
+    if (response.succeeded && response.data) {
       const data = response.data
 
       // Update form with test data
@@ -1008,6 +1002,8 @@ const fetchTestData = async () => {
       form.base = data.base
       form.lesson = data.lesson
       form.topic = data.topic
+      // Not on this form, but kept so saving doesn't clear the question's difficulty
+      form.level = data.level
       form.type = data.type
       form.question = data.question
       form.true_answer = data.true_answer
@@ -1019,47 +1015,19 @@ const fetchTestData = async () => {
       form.testImgAnswers = data.testImgAnswers
       form.answer_type = data.testImgAnswers ? 'photo' : 'text'
 
-      // Set image paths if available
-      if (data.file_original) {
-        file_original_path.value = data.file_original
-      }
-
-      if (data.q_file) {
-        form.q_file_base64 = data.q_file
-      }
-
-      if (data.answer_full_file) {
-        form.answer_full_file_base64 = data.answer_full_file
-      }
-
-      if (data.a_file) {
-        form.a_file_base64 = data.a_file
-        form.a_file = data.a_file_name || data.a_file || ''
-      }
-      else {
-        form.a_file = ''
-      }
-      if (data.b_file) {
-        form.b_file_base64 = data.b_file
-        form.b_file = data.b_file_name || data.b_file || ''
-      }
-      else {
-        form.b_file = ''
-      }
-      if (data.c_file) {
-        form.c_file_base64 = data.c_file
-        form.c_file = data.c_file_name || data.c_file || ''
-      }
-      else {
-        form.c_file = ''
-      }
-      if (data.d_file) {
-        form.d_file_base64 = data.d_file
-        form.d_file = data.d_file_name || data.d_file || ''
-      }
-      else {
-        form.d_file = ''
-      }
+      // Previews show the image links; the fields keep the stored keys
+      form.q_file = data.q_file
+      form.q_file_base64 = data.q_file_url
+      form.answer_full_file = data.answer_full_file
+      form.answer_full_file_base64 = data.answer_full_file_url
+      form.a_file = data.a_file
+      form.a_file_base64 = data.a_file_url
+      form.b_file = data.b_file
+      form.b_file_base64 = data.b_file_url
+      form.c_file = data.c_file
+      form.c_file_base64 = data.c_file_url
+      form.d_file = data.d_file
+      form.d_file_base64 = data.d_file_url
 
       // Update UI state based on answer type
       if (data.testImgAnswers) {
@@ -1116,47 +1084,7 @@ const updateQuestion = async () => {
       return
     }
 
-    // Create FormData for the request
-    const formData = new URLSearchParams()
-    formData.append('section', form.section.toString())
-    formData.append('base', form.base.toString())
-    formData.append('lesson', form.lesson.toString())
-    formData.append('topic', form.topic.toString())
-    formData.append('type', form.type)
-    formData.append('direction', form.direction || 'ltr')
-    formData.append('question', form.question)
-    formData.append('true_answer', form.true_answer)
-    formData.append('testImgAnswers', form.testImgAnswers ? '1' : '0')
-    formData.append('testingAnswers', '0')
-    formData.append('answer_full', form.answer_full || '')
-
-    // Add answers based on question type
-    if (['fourchoice', 'twochoice', 'tf'].includes(form.type)) {
-      formData.append('answer_a', form.answer_a || '')
-      formData.append('answer_b', form.answer_b || '')
-
-      if (form.type === 'fourchoice') {
-        formData.append('answer_c', form.answer_c || '')
-        formData.append('answer_d', form.answer_d || '')
-      }
-    }
-
-    // Add file fields for all options, always
-    formData.append('a_file', form.a_file || '')
-    formData.append('b_file', form.b_file || '')
-    formData.append('c_file', form.c_file || '')
-    formData.append('d_file', form.d_file || '')
-
-    // Send update request
-    const response = await useApiService.put(
-      `/api/v1/examTests/${form.id}`,
-      formData,
-      {
-        headers: {
-          'Content-Type': 'application/x-www-form-urlencoded',
-        },
-      },
-    )
+    const response = await examBuilder.saveQuestion(form.id, form)
 
     if (response && response.status === 1) {
       $toast.success('Test updated successfully')
@@ -1181,7 +1109,7 @@ const deleteTest = async () => {
     delete_loading.value = true
 
     // Send delete request
-    const response = await useApiService.remove(`/api/v1/examTests/${form.id}`)
+    const response = await examBuilder.deleteQuestion(form.id)
 
     if (response.status === 1) {
       $toast.success('Test deleted successfully')
@@ -1389,16 +1317,11 @@ const submitCrop = async (blobData, canvas) => {
     }
 
     if (file) {
-      // Create a FormData object
-      const formData = new FormData()
-      formData.append('file', file)
+      const response = await examBuilder.uploadImage(file, current_crop_file.value)
 
-      // Send API request
-      const response = await useApiService.post('/api/v1/upload', formData)
-
-      if (response?.data?.[0]?.file?.name) {
-        // Get the file name from the response
-        const fileName = response.data[0].file.name
+      if (response.succeeded && response.data) {
+        // The stored image's key, which the question's image field takes
+        const fileName = response.data
 
         // Update the corresponding form field
         if (current_crop_file.value === 'q_file') {

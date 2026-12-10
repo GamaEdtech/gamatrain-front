@@ -1,11 +1,5 @@
 <template>
   <div id="create-test">
-    <embed
-      v-if="file_original_path"
-      :src="file_original_path"
-      width="100%"
-      height="200px;"
-    >
     <v-card
       flat
       class="mt-3"
@@ -873,6 +867,7 @@ const emit = defineEmits([
  * Get Nuxt app services and utilities
  */
 const { $toast } = useNuxtApp()
+const examBuilder = useExamBuilder()
 const { normalizeApiCatchError } = useApiErrorHandler()
 const router = useRouter()
 const route = useRoute()
@@ -917,7 +912,6 @@ const photo_answer_rules = ref((value) => {
   return true
 })
 const answerType = ref('text') // Default to text answers
-const file_original_path = ref('')
 
 /**
  * Cropper related state
@@ -1412,47 +1406,8 @@ const submitQuestion = async () => {
       return
     }
 
-    // Create a URLSearchParams object
-    const formData = new URLSearchParams()
-
-    // Add all required fields
-    formData.append('section', form.section.toString())
-    formData.append('base', form.base.toString())
-    formData.append('lesson', form.lesson.toString())
-    formData.append('topic', form.topic.toString())
-    formData.append('type', form.type)
-    formData.append('direction', form.direction || 'ltr')
-    formData.append('question', form.question)
-    formData.append('true_answer', form.true_answer)
-    formData.append('testImgAnswers', form.testImgAnswers ? '1' : '0')
-    formData.append('testingAnswers', '0')
-    formData.append('answer_full', form.answer_full || '')
-
-    // Add answers based on question type
-    if (['fourchoice', 'twochoice', 'tf'].includes(form.type)) {
-      formData.append('answer_a', form.answer_a || '')
-      formData.append('answer_b', form.answer_b || '')
-
-      if (form.type === 'fourchoice') {
-        formData.append('answer_c', form.answer_c || '')
-        formData.append('answer_d', form.answer_d || '')
-      }
-    }
-
-    // Add file fields if they exist
-    if (form.q_file) formData.append('q_file', form.q_file)
-    if (form.answer_full_file)
-      formData.append('answer_full_file', form.answer_full_file)
-    if (form.a_file) formData.append('a_file', form.a_file)
-    if (form.b_file) formData.append('b_file', form.b_file)
-    if (form.c_file) formData.append('c_file', form.c_file)
-    if (form.d_file) formData.append('d_file', form.d_file)
-
-    const response = await useApiService.post('/api/v1/examTests', formData, {
-      headers: {
-        'Content-Type': 'application/x-www-form-urlencoded',
-      },
-    })
+    const response = await examBuilder.saveQuestion(null, form)
+    if (!response.succeeded && $toast) $toast.error(response.message || 'An error occurred, try again')
 
     if (response.status === 1) {
       path_panel_expand.value = false
@@ -1620,9 +1575,8 @@ const getCurrentExamInfo = async () => {
 
     if (currentExamId) {
       try {
-        const response = await useApiService.get(
-          `/api/v1/exams/info/${currentExamId}`,
-        )
+        const response = await examBuilder.getExam(currentExamId)
+        if (!response.succeeded) throw new Error(response.message)
 
         // Set form data from response - important to set in sequence
         if (response.data.section) {
@@ -1652,11 +1606,6 @@ const getCurrentExamInfo = async () => {
           }
         }
 
-        // Set file path if available
-        if (response.data.file_original) {
-          file_original_path.value = response.data.file_original
-        }
-
         // Set exam test list length
         if (response.data.tests && Array.isArray(response.data.tests)) {
           examTestListLength.value = response.data.tests.length
@@ -1676,49 +1625,6 @@ const getCurrentExamInfo = async () => {
         'Failed to initialize test form. Please try refreshing the page.',
       )
   }
-}
-
-/**
- * Get base64 from URL
- * @param {string} url - The URL to fetch
- */
-const _getBase64FromUrl = async (url) => {
-  try {
-    const response = await useApiService.get(
-      url.replace(process.env.FILE_BASE_URL, ''),
-      {
-        responseType: 'blob',
-      },
-    )
-    file_original_path.value = URL.createObjectURL(response)
-  }
-  catch (err) {
-    console.error(err)
-  }
-}
-
-/**
- * URL encode form data
- * @param {FormData} fd - Form data object
- * @returns {string} URL encoded string
- */
-const _urlencodeFormData = (fd) => {
-  let s = ''
-  for (const pair of fd.entries()) {
-    if (typeof pair[1] === 'string') {
-      s += (s ? '&' : '') + encode(pair[0]) + '=' + encode(pair[1])
-    }
-  }
-  return s
-}
-
-/**
- * URL encode string
- * @param {string} s - String to encode
- * @returns {string} Encoded string
- */
-const encode = (s) => {
-  return encodeURIComponent(s).replace(/%20/g, '+')
 }
 
 /**
@@ -2016,20 +1922,11 @@ const submitCrop = async (blobData, canvas) => {
     }
 
     if (fileBase64) {
-      // Create URLSearchParams for the request (similar to querystring in the old version)
-      const params = new URLSearchParams()
-      params.append('file_base64', fileBase64)
+      const response = await examBuilder.uploadImage(fileBase64, current_crop_file.value)
 
-      // Send API request
-      const response = await useApiService.post('/api/v1/upload', params, {
-        headers: {
-          'Content-Type': 'application/x-www-form-urlencoded',
-        },
-      })
-
-      if (response?.data?.[0]?.file?.name) {
-        // Get the file name from the response
-        const fileName = response.data[0].file.name
+      if (response.succeeded && response.data) {
+        // The stored image's key, which the question's image field takes
+        const fileName = response.data
 
         // Update the corresponding form field
         if (current_crop_file.value === 'q_file') {
@@ -2057,7 +1954,7 @@ const submitCrop = async (blobData, canvas) => {
         cropper_dialog.value = false
       }
       else {
-        if ($toast) $toast.error('Invalid response from server')
+        if ($toast) $toast.error(response.message || 'Failed to upload cropped image')
       }
     }
     else {
@@ -2179,138 +2076,6 @@ const validateQuestionField = (value) => {
     return 'Please enter a question'
   }
   return true
-}
-
-/**
- * Trigger form validation manually and submit
- */
-const _manualSubmit = async () => {
-  clearFieldValidationErrors()
-
-  if (
-    !form.topic
-    && selected_topics.value
-    && selected_topics.value.length > 0
-  ) {
-    form.topic = parseInt(selected_topics.value[0])
-  }
-
-  // Run our direct validation
-  if (!validateForm()) {
-    return
-  }
-
-  create_loading.value = true
-
-  // Create URLSearchParams object for the API request - similar to querystring.stringify in Vue 2
-  const formData = new URLSearchParams()
-
-  // Add all required fields
-  formData.append('section', form.section.toString())
-  formData.append('base', form.base.toString())
-  formData.append('lesson', form.lesson.toString())
-  formData.append('topic', form.topic.toString())
-  formData.append('type', form.type)
-  formData.append('direction', form.direction || 'ltr')
-  formData.append('question', form.question || '')
-  formData.append('true_answer', form.true_answer || '')
-  formData.append('testImgAnswers', form.testImgAnswers ? '1' : '0')
-  formData.append('testingAnswers', '0')
-  formData.append('answer_full', form.answer_full || '')
-
-  // Add answers based on question type
-  if (['fourchoice', 'twochoice', 'tf'].includes(form.type)) {
-    formData.append('answer_a', form.answer_a || '')
-    formData.append('answer_b', form.answer_b || '')
-
-    if (form.type === 'fourchoice') {
-      formData.append('answer_c', form.answer_c || '')
-      formData.append('answer_d', form.answer_d || '')
-    }
-  }
-
-  // Add file fields if they exist
-  if (form.q_file) formData.append('q_file', form.q_file)
-  if (form.answer_full_file)
-    formData.append('answer_full_file', form.answer_full_file)
-  if (form.a_file) formData.append('a_file', form.a_file)
-  if (form.b_file) formData.append('b_file', form.b_file)
-  if (form.c_file) formData.append('c_file', form.c_file)
-  if (form.d_file) formData.append('d_file', form.d_file)
-
-  try {
-    const response = await useApiService.post('/api/v1/examTests', formData, {
-      headers: {
-        'Content-Type': 'application/x-www-form-urlencoded',
-      },
-    })
-
-    if (response.status == 1) {
-      path_panel_expand.value = false
-
-      // Get the created test ID
-      const createdTestId = response.data.id
-
-      // Get current exam ID from state
-      const userState = useState('user').value
-      const currentExamId = userState?.currentExamId || route.params.id
-
-      if (currentExamId && props.examEditMode === true) {
-        try {
-          // STEP 2: Associate test with exam - PUT to /api/v1/exams/tests/{exam_id}
-          const examTestsFormData = new URLSearchParams()
-          examTestsFormData.append('tests[]', createdTestId)
-
-          const _associationResponse = await useApiService.put(
-            `/api/v1/exams/tests/${currentExamId}`,
-            examTestsFormData,
-            {
-              headers: {
-                'Content-Type': 'application/x-www-form-urlencoded',
-              },
-            },
-          )
-          emit('update:updateTestList', createdTestId)
-          examTestListLength.value++
-          emit('update:refreshTests')
-
-          if ($toast) $toast.success('Test added to exam successfully')
-        }
-        catch (err) {
-          console.error('Error associating test with exam:', err)
-          if ($toast)
-            $toast.error('Test created but couldn\'t be added to exam')
-        }
-      }
-      else {
-        // Not in exam edit mode, just emit the events
-        emit('update:updateTestList', createdTestId)
-        examTestListLength.value++
-      }
-
-      // Reset form fields
-      resetFormFields()
-    }
-    else {
-      if ($toast)
-        $toast.error(response.message || 'An error occurred, try again')
-    }
-  }
-  catch (err) {
-    if (err.response?.status == 400) {
-      if ($toast) $toast.error(err.response.data.message || 'Bad request')
-    }
-    else if (err.response?.status == 403) {
-      if ($toast) $toast.error('Authentication error')
-      router.push('/login')
-    }
-    else {
-      if ($toast) $toast.error(normalizeApiCatchError(err, 'An error occurred').message)
-    }
-  }
-  finally {
-    create_loading.value = false
-  }
 }
 
 // Expose methods to parent component
