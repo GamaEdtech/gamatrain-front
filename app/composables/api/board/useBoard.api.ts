@@ -243,8 +243,7 @@ export const useBoard = () => {
       const response = await useApiService.get<
         ApiResult<ExtraTypeFilePastPaperCreateDTO[]>
       >(
-        // The backend serves the lists it copies (a paper's extra file types); others (content_type) stay on gama-api.
-        type === 'test_extra_file' ? `/api/v2/search/types?type=${type}` : `/api/v1/types/list?type=${type}`,
+        `/api/v2/search/types?type=${type}`,
       )
 
       if (response.data && response.data.length > 0) {
