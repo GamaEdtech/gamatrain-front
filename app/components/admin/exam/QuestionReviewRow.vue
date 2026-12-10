@@ -166,7 +166,7 @@
                 v-if="file(detail.questionImage)"
                 :href="file(detail.questionImage)!"
                 target="_blank"
-                class="d-inline-block mt-3"
+                class="question-row__image-link d-block mt-3"
               >
                 <v-img
                   :src="file(detail.questionImage)!"
@@ -209,7 +209,7 @@
                       size="small"
                     />
                     <span class="font-weight-bold">{{ option.letter }}.</span>
-                    <div class="d-flex flex-column ga-1 question-row__option-text">
+                    <div class="d-flex flex-column flex-grow-1 ga-1 question-row__option-text">
                       <div
                         v-if="option.text"
                         class="question-html"
@@ -251,7 +251,7 @@
               />
               Worked answer
             </div>
-            <div class="d-flex flex-column ga-2 question-row__worked">
+            <div class="d-flex flex-column flex-grow-1 ga-2 question-row__worked">
               <div
                 v-if="detail.answerFull"
                 class="question-html text-body-2"
@@ -401,6 +401,7 @@ watch(() => [props.open, props.detail], async () => {
   border-color: rgb(var(--v-theme-success)) !important;
 }
 
+/* A v-img takes its width from its box, so these boxes must not shrink to their content: an image with no text beside it drew 0px wide. */
 .question-row__option-text,
 .question-row__worked {
   min-width: 0;
@@ -415,6 +416,10 @@ watch(() => [props.open, props.detail], async () => {
 .question-html :deep(img) {
   max-width: 100%;
   height: auto;
+}
+
+.question-row__image-link {
+  max-width: 420px;
 }
 
 .question-row__image {
