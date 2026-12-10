@@ -98,12 +98,12 @@
                           >{{ item.title }}</nuxt-link>
                           <span class="mt-2 d-block gtext-t5">
                             <span class="icong-student" />
-                            Participants: {{ item.participants.total }}
+                            Participants: {{ item.participantCount }}
                           </span>
                         </td>
                         <td class="text-right py-3">
                           <p>
-                            {{ item.subdate }}
+                            {{ formatDate(item.creationDate) }}
                           </p>
                           <div class="d-flex align-center">
                             <p class="gtext-t6">
@@ -291,17 +291,19 @@ const getExams = async () => {
   if (!all_files_loaded.value) {
     page_loading.value = true
     try {
-      const response = await useApiService.get('/api/v1/exams', {
-        perpage: 20,
+      // The backend's exam builder: the caller's own exams, newest first.
+      const response = await useApiService.get('/api/v2/examBuilder/exams', {
+        pageSize: 20,
         page: page.value,
-        section: filter.value.level,
-        base: filter.value.grade,
-        lesson: filter.value.lesson,
+        boardId: filter.value.level || undefined,
+        gradeId: filter.value.grade || undefined,
+        subjectId: filter.value.lesson || undefined,
       })
 
-      exam_list.value.push(...response.data.list)
+      const list = response.succeeded ? (response.data?.list ?? []) : []
+      exam_list.value.push(...list)
 
-      if (response.data.list.length === 0) {
+      if (list.length < 20) {
         all_files_loaded.value = true
       }
     }
@@ -340,10 +342,15 @@ const scroll = () => {
   }
 }
 
-const showStatus = (id) => {
-  if (id === '6') return 'Under construction'
-  else if (id === '7') return 'Published'
+const showStatus = (status) => {
+  if (status === 6) return 'Under construction'
+  if (status === 7 || status === 1) return 'Published'
+  return ''
 }
+
+const formatDate = value => (value
+  ? new Date(value).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })
+  : '')
 
 const openDeleteConfirmDialog = (item_id) => {
   delete_exam_id.value = item_id
@@ -353,7 +360,8 @@ const openDeleteConfirmDialog = (item_id) => {
 const deleteExam = async () => {
   delete_loading.value = true
   try {
-    await useApiService.remove(`/api/v1/exams/${delete_exam_id.value}`)
+    const response = await useApiService.remove(`/api/v2/examBuilder/exams/${delete_exam_id.value}`)
+    if (!response?.succeeded) $toast.error(response?.errors?.[0]?.message || 'The exam could not be deleted.')
 
     // Reset pagination and reload exams
     page.value = 1
