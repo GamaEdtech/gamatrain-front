@@ -30,11 +30,30 @@
       <v-data-table
         :headers="headers"
         :items="items"
+        :item-value="itemValue"
+        :expanded="expanded"
         :items-per-page="pageSize"
         class="elevation-1"
         :loading="loading"
         hide-default-footer
       >
+        <template
+          v-if="$slots['expanded-row']"
+          #expanded-row="{ item, columns }"
+        >
+          <tr>
+            <td
+              :colspan="columns.length"
+              class="pa-4 bg-grey100"
+            >
+              <slot
+                name="expanded-row"
+                :item="item"
+              />
+            </td>
+          </tr>
+        </template>
+
         <template #headers="{ columns }">
           <tr>
             <th
@@ -208,6 +227,8 @@ interface PageSizeOption {
 const props = withDefaults(defineProps<{
   headers: TableHeader[]
   items: TItem[]
+  itemValue?: string
+  expanded?: (number | string)[]
   loading?: boolean
   page?: number
   pageSize?: number
@@ -219,6 +240,8 @@ const props = withDefaults(defineProps<{
   showPageSizeSelector?: boolean
   pageSizeOptions?: PageSizeOption[]
 }>(), {
+  itemValue: 'id',
+  expanded: () => [],
   loading: false,
   page: 1,
   pageSize: 10,
@@ -241,7 +264,8 @@ const emit = defineEmits<{
 }>()
 
 defineSlots<{
-  actions?: () => unknown
+  'actions'?: () => unknown
+  'expanded-row'?: (props: { item: TItem }) => unknown
   [name: `item.${string}`]: (props: { item: TItem }) => unknown
 }>()
 
