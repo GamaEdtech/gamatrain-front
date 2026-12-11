@@ -57,7 +57,7 @@ export default {
         color: '#01579b',
         text: 'Past Papers',
         icon: 'icon-paper',
-        link: '/search/paper',
+        link: '/search/past-papers',
       },
       {
         class: 'exam',

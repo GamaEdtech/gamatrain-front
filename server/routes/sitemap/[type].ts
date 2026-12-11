@@ -1,3 +1,5 @@
+import { pastPapersSearchPath } from '../../../app/utils/searchPath'
+
 export default defineEventHandler(async (event) => {
   const { type } = event.context.params as { type: string }
 
@@ -27,7 +29,8 @@ export default defineEventHandler(async (event) => {
       'public, max-age=3600, s-maxage=3600',
     )
 
-    return xml
+    // The backend still produces search sitemaps with the old past-paper segment.
+    return xml.replace(/(<loc>\s*https?:\/\/[^/\s<]+)\/search\/paper(?=[/?<\s])/g, `$1${pastPapersSearchPath}`)
   }
   catch (err: unknown) {
     console.error(`[SITEMAP] Failed to fetch ${type}`, err)

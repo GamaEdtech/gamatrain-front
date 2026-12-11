@@ -5,7 +5,7 @@ import { normalizeSearchService } from '@/utils/searchServices'
 /*
  * The search's URLs: the list's type and curriculum in the path, the other filters in the query.
  *
- *   /search/paper/cambridge/igcse/0625-physics/2024-may-june?variant=7815
+ *   /search/past-papers/cambridge/igcse/0625-physics/2024-may-june?variant=7815
  *
  * - The path is `/search/{type}/{board}/{level}/{subject}`, by the slugs of the board, level and subject, and for papers of
  *   one subject `/{year}` or `/{year}-{session}`: the lists people search for ("0625 physics may june 2024").
@@ -22,14 +22,22 @@ export const DEFAULT_SEARCH_PAGE_SERVICE: SearchServiceId = 'quizhub'
 
 /** The URL segment of each search service (QuizHub's lists are exams). */
 export const SEARCH_PATH_SEGMENTS: Record<SearchServiceId, string> = {
-  'paper': 'paper',
+  'paper': 'past-papers',
   'study-materials': 'study-materials',
   'quizhub': 'exam',
   'tutorial': 'tutorial',
   'teacher': 'teacher',
 }
 
-const SERVICE_BY_SEGMENT = Object.fromEntries(Object.entries(SEARCH_PATH_SEGMENTS).map(([service, segment]) => [segment, service])) as Record<string, SearchServiceId>
+export const pastPapersSearchPath = `/search/${SEARCH_PATH_SEGMENTS.paper}`
+
+const SERVICE_BY_SEGMENT: Record<string, SearchServiceId> = {
+  ...Object.fromEntries(Object.entries(SEARCH_PATH_SEGMENTS).map(([service, segment]) => [segment, service])),
+  paper: 'paper',
+}
+
+export const redirectLegacyPastPapersPath = (path: string) =>
+  path.replace(/^\/search\/paper(?=\/|$)/i, pastPapersSearchPath)
 
 export const searchServiceOfSegment = (segment: string | undefined): SearchServiceId | undefined =>
   segment ? SERVICE_BY_SEGMENT[segment.toLowerCase()] : undefined

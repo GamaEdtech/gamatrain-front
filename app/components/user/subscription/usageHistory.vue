@@ -85,7 +85,7 @@
         <span class="text-body-1 font-weight-bold text-grey700">Nothing used in this period</span>
         <span class="text-caption font-weight-medium text-grey500">Premium downloads and exam analyses you use will show up here.</span>
         <v-btn
-          to="/search/paper"
+          to="/search/past-papers"
           rounded="pill"
           color="primary"
           variant="tonal"

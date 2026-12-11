@@ -1,6 +1,6 @@
 <template>
   <v-card
-    :to="createLinkCard(information)"
+    :to="getSearchResourceLink(legacyType, information)"
     color="grey25"
     elevation="1"
     rounded="lg"
@@ -189,10 +189,10 @@
 </template>
 
 <script setup lang="ts">
-import type { SearchCardItem, LegacySearchType } from '@/types/search'
+import type { SearchCardItem } from '@/types/search'
 import DifficultyIndicator from './difficultyIndicator.vue'
 import QualityIndicator from './qualityIndicator.vue'
-import { getLegacySearchType } from '@/utils/searchServices'
+import { getLegacySearchType, getSearchResourceDescription, getSearchResourceLink } from '@/utils/searchServices'
 
 const props = withDefaults(defineProps<{
   information?: SearchCardItem
@@ -238,10 +238,7 @@ const subjectTags = computed(() => [
   props.information.lesson_title,
 ].filter((tag): tag is string => Boolean(tag)))
 
-const description = computed(() => $stripHtmlTags(
-  String(props.information.description || props.information.summary || ''),
-  1200,
-))
+const description = computed(() => getSearchResourceDescription(props.information, $stripHtmlTags))
 
 const qualityScore = computed(() => {
   const score = Number(props.information.referee_score ?? props.information.ref_score ?? 0)
@@ -279,15 +276,6 @@ const formattedDate = computed(() => {
 const hasPdfAvailable = computed(() =>
   legacyType.value === 'azmoon' || Boolean(props.information.q_file),
 )
-
-const DETAIL_ROUTE_BY_TYPE: Partial<Record<LegacySearchType, string>> = {
-  test: 'paper',
-  dars: 'tutorial',
-  azmoon: 'exam',
-}
-
-const createLinkCard = (information: SearchCardItem) =>
-  `/${DETAIL_ROUTE_BY_TYPE[legacyType.value] ?? 'paper'}/${information.id}/${information.title_url}`
 </script>
 
 <style scoped lang="scss">

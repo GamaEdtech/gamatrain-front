@@ -6,7 +6,7 @@ export const CONTENT_TYPE_META = {
     singularTitle: 'Past Paper',
     icon: 'icon-paper',
     color: '#2e90fa',
-    searchLink: '/search/paper',
+    searchLink: '/search/past-papers',
     manageLink: '/user/paper',
     createLink: '/user/paper/create',
   },

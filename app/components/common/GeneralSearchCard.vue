@@ -190,7 +190,7 @@ const props = defineProps({
   },
 })
 
-// The board's, level's and subject's lists at their own URLs (/search/paper/cambridge/igcse/...).
+// The board's, level's and subject's lists at their own URLs (/search/past-papers/cambridge/igcse/...).
 const searchHref = useSearchHref()
 const searchType = computed(() =>
   props.category.searchType || props.category.typePaper || 'paper',
