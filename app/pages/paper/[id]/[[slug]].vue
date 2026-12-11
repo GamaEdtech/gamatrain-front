@@ -195,8 +195,6 @@
 </template>
 
 <script setup lang="ts">
-import { CAMBRIDGE_BOARD_ID } from '@/constants'
-import { removeCambridgePaperCodeSuffix } from '@/composables/useCambridgeSeo'
 import type { ApiResult, PastPaperDTO } from '@/types'
 
 // The page's own Download / Start quiz bar takes the bottom of the screen on a phone; the site menu under it
@@ -212,7 +210,7 @@ interface BreadCrumb {
 const route = useRoute()
 const { user } = useUser()
 const { isAuthenticatedUi } = useAuth()
-const { buildCambridgeDescription } = useCambridgeSeo()
+const { buildCambridgeMeta } = useCambridgeSeo()
 
 const { buildSchema } = useSeoSchema()
 
@@ -369,8 +367,15 @@ const setMetaData = () => {
 
   if (is_paper) {
     pageTitle.value = `${baseTitle} past paper`
-    pageDescribe.value = buildCambridgeDescription(dto)
-      ?? `Download ${baseTitle} past paper with mark scheme (MS). Access a full collection of past papers for study, revision, and exam practice.`
+    pageDescribe.value = `Download ${baseTitle} past paper with mark scheme (MS). Access a full collection of past papers for study, revision, and exam practice.`
+
+    // Cambridge papers keep their code (0580/12/M/J/24) in the title: it is how students search for a paper.
+    const cambridgeMeta = buildCambridgeMeta(dto)
+
+    if (cambridgeMeta) {
+      pageTitle.value = `${pageTitle.value} ${cambridgeMeta.titleSuffix}`
+      pageDescribe.value = cambridgeMeta.description
+    }
   }
   else {
     pageTitle.value = baseTitle
@@ -380,10 +385,6 @@ const setMetaData = () => {
   if (curriculumPaperSeo.value?.title) {
     pageTitle.value = curriculumPaperSeo.value.title
     pageDescribe.value = curriculumPaperSeo.value.description || pageDescribe.value
-  }
-
-  if (is_paper && String(dto.section) === String(CAMBRIDGE_BOARD_ID)) {
-    pageTitle.value = removeCambridgePaperCodeSuffix(pageTitle.value)
   }
 
   const ogImage = dto.thumb_pic
