@@ -180,6 +180,22 @@
       @update:page="changePageNumber"
       @update:page-size="changePageSize"
     >
+      <template #[`item.ref_score`]="{ item }">
+        <v-select
+          :model-value="Number(item.ref_score) || 0"
+          :items="SCORES"
+          item-title="title"
+          item-value="value"
+          :loading="savingScoreId === item.id"
+          :disabled="savingScoreId === item.id"
+          aria-label="Referee score"
+          density="compact"
+          variant="plain"
+          hide-details
+          class="score-select"
+          @update:model-value="(value: number) => changeScore(item, value)"
+        />
+      </template>
       <template #actions>
         <v-btn
           size="small"
@@ -472,14 +488,7 @@ const ORDERS = [
   { title: 'Most downloaded', value: 'downloadsdesc' },
   { title: 'Least downloaded', value: 'downloadsasc' },
 ]
-const SCORES = [
-  { title: 'None', value: 0 },
-  { title: 'D', value: 1 },
-  { title: 'C', value: 2 },
-  { title: 'B', value: 3 },
-  { title: 'A', value: 4 },
-  { title: 'A+', value: 5 },
-]
+const SCORES = REFEREE_SCORES
 
 const {
   data: list,
@@ -519,7 +528,8 @@ const headers: DataTableHeader<AdminPastPaperDTO>[] = [
   { title: 'Title', key: 'title', sortable: false, width: '25vw' },
   { title: 'Subject', key: 'lesson_title', sortable: false, width: '14vw' },
   { title: 'Owner', key: 'owner_name', sortable: false, width: '12vw', emptyText: '-' },
-  { title: 'Score', key: 'ref_score', sortable: false, width: '5vw' },
+  // Changed in place with a letter dropdown (see the #item.ref_score slot).
+  { title: 'Score', key: 'ref_score', sortable: false, width: '8vw' },
   {
     title: 'Downloads',
     key: 'downloads',
@@ -652,6 +662,20 @@ const changePageSize = async (value: number) => {
   pageSize.value = value
   page.value = 1
   await fetchPapers()
+}
+
+// The paper whose score is being saved from the list, so its dropdown waits for the answer.
+const savingScoreId = ref<AdminPastPaperDTO['id'] | null>(null)
+const changeScore = async (item: AdminPastPaperDTO, value: number) => {
+  if (value === (Number(item.ref_score) || 0)) return
+  savingScoreId.value = item.id
+  try {
+    // The row keeps its old letter when the save fails.
+    if (await setScore(item.id, value)) item.ref_score = String(value)
+  }
+  finally {
+    savingScoreId.value = null
+  }
 }
 
 const selected = ref<AdminPastPaperDTO | null>(null)
@@ -795,6 +819,10 @@ onMounted(async () => {
 </script>
 
 <style scoped>
+.score-select {
+  min-width: 72px;
+}
+
 .filter-field {
   min-width: 200px;
   max-width: 280px;
