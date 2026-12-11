@@ -236,6 +236,7 @@ const downloadIssueLink = ref('')
 
 const { getDownloadProgress, isDownloading, startDownload } = useDownloadWithProgress({
   contentType: 'PastPaper',
+  get allowGuestDownload() { return props.isPaper },
   id: props.id,
   trackPayload: () => ({
     file_type: 'past_paper',
@@ -244,7 +245,7 @@ const { getDownloadProgress, isDownloading, startDownload } = useDownloadWithPro
   }),
   onDownloaded: (data) => {
     // Just bought, so it is owned now.
-    if (pendingDownload.value?.fileId !== undefined) {
+    if (isAuthenticatedUi.value && pendingDownload.value?.fileId !== undefined) {
       owned.value = new Set([...owned.value, pendingDownload.value.fileId])
     }
     downloadIssueLink.value = data.url || ''

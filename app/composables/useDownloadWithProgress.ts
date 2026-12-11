@@ -15,6 +15,7 @@ interface DownloadTrackingPayload {
 interface UseDownloadWithProgressOptions {
   contentType: ContentTypeDownload
   id: string | number
+  allowGuestDownload?: boolean
   trackPayload: () => DownloadTrackingPayload
   onDownloaded?: (data: DownloadResponseDTO) => void
   onInsufficientBalance?: () => void
@@ -58,7 +59,7 @@ export const useDownloadWithProgress = (options: UseDownloadWithProgressOptions)
   const auth = useAuth()
   const router = useRouter()
   const { trackFileDownload } = useGtmEvents()
-  const { downloadFile } = useDownload()
+  const { downloadFile, downloadFreePaperFile } = useDownload()
 
   const downloadProgress = ref<Record<string, number>>({})
   const downloadingItems = ref<Set<string>>(new Set())
@@ -76,10 +77,10 @@ export const useDownloadWithProgress = (options: UseDownloadWithProgressOptions)
     downloadingItems.value.has(getDownloadKey(type, fileId))
 
   const redirectToLogin = () => {
-    router.push({})
-    setTimeout(() => {
-      router.push({ query: { auth_form: 'login', auth_noredirect: 'true' } })
-    }, 100)
+    router.push({
+      query: { ...router.currentRoute.value.query, auth_form: 'login', auth_noredirect: 'true' },
+      hash: router.currentRoute.value.hash,
+    })
   }
 
   const saveBlobWithProgress = (
@@ -126,13 +127,15 @@ export const useDownloadWithProgress = (options: UseDownloadWithProgressOptions)
     downloadingItems.value.add(downloadKey)
     downloadProgress.value[downloadKey] = 0
 
-    if (!auth.isAuthenticated.value) {
+    const isGuest = !auth.isAuthenticated.value
+    const paperFileId = options.contentType === 'PastPaper' && options.allowGuestDownload ? Number(fileId) : 0
+    if (isGuest && (!Number.isSafeInteger(paperFileId) || paperFileId <= 0)) {
       clearDownload(type, fileId)
       redirectToLogin()
       return
     }
 
-    trackFileDownload(options.trackPayload())
+    if (!isGuest) trackFileDownload(options.trackPayload())
 
     let progressInterval: ReturnType<typeof setInterval> | null = null
 
@@ -150,7 +153,9 @@ export const useDownloadWithProgress = (options: UseDownloadWithProgressOptions)
         // A past paper file goes by its id; other content needs no file.
         fileId: fileId ? Number(fileId) : undefined,
       }
-      const response = await downloadFile(request)
+      const response = isGuest
+        ? await downloadFreePaperFile(request.id, paperFileId)
+        : await downloadFile(request)
 
       downloadProgress.value[downloadKey] = 60
       clearInterval(progressInterval)
@@ -163,6 +168,7 @@ export const useDownloadWithProgress = (options: UseDownloadWithProgressOptions)
             downloadProgress.value[downloadKey] = progress
           })
 
+          if (isGuest) trackFileDownload(options.trackPayload())
           downloadProgress.value[downloadKey] = 100
           options.onDownloaded?.(response.data)
 
@@ -185,7 +191,11 @@ export const useDownloadWithProgress = (options: UseDownloadWithProgressOptions)
       }
 
       const message = response.errors?.[0]?.message
-      if (message === 'InsufficientBalance') {
+      if (isGuest) {
+        if (message === 'SignInRequired') redirectToLogin()
+        else $toast.error('This file could not be downloaded. Please try again.')
+      }
+      else if (message === 'InsufficientBalance') {
         options.onInsufficientBalance?.()
       }
       clearDownload(type, fileId)

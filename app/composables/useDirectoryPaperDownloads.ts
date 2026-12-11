@@ -20,6 +20,7 @@ export const useDirectoryPaperDownloads = () => {
 
   const { getDownloadProgress, startDownload } = useDownloadWithProgress({
     contentType: 'PastPaper',
+    allowGuestDownload: true,
     get id() { return active.value?.paper.id || 0 },
     trackPayload: () => ({
       file_type: 'past_paper',
