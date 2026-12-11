@@ -131,10 +131,11 @@ export default defineNuxtConfig({
         },
         { name: 'format-detection', content: 'telephone=no' },
         {
+          // The name under the icon on an iPhone home screen.
           name: 'apple-mobile-web-app-title',
-          content:
-            'GamaTrain: Smart K12 Learning with AI, Community, and Personalized Education',
+          content: 'Gamatrain',
         },
+        { name: 'theme-color', content: '#ffffff' },
         {
           property: 'og:title',
           content:
@@ -143,8 +144,10 @@ export default defineNuxtConfig({
         { property: 'og:site_name', content: 'GamaTrain' },
         { name: 'mobile-web-app-capable', content: 'yes' },
         {
+          // 'default', not 'black-translucent': the site doesn't pad its header for the status bar, so translucent put
+          // the header under the clock and battery on an installed iPhone app.
           name: 'apple-mobile-web-app-status-bar-style',
-          content: 'black-translucent',
+          content: 'default',
         },
       ],
       link: [
@@ -188,62 +191,100 @@ export default defineNuxtConfig({
       theme_color: '#ffffff',
       background_color: '#ffffff',
       display: 'standalone',
+      // The app's identity for the browser: the same value it had before (the start URL), so installs stay the same app.
+      id: '/',
       start_url: '/',
+      scope: '/',
       icons: [
-        {
-          src: '/favicon-16x16-light.png',
-          sizes: '16x16',
-          type: 'image/png',
-        },
-        {
-          src: '/favicon-32x32-light.png',
-          sizes: '32x32',
-          type: 'image/png',
-        },
         {
           src: '/android-chrome-192x192-light.png',
           sizes: '192x192',
           type: 'image/png',
+          purpose: 'any',
         },
         {
           src: '/android-chrome-512x512-light.png',
           sizes: '512x512',
           type: 'image/png',
+          purpose: 'any',
+        },
+        // Android crops installed app icons to its own shape; these keep the logo inside the safe zone on white,
+        // instead of the transparent icon shrunk onto a white circle.
+        {
+          src: '/maskable-192x192.png',
+          sizes: '192x192',
+          type: 'image/png',
+          purpose: 'maskable',
+        },
+        {
+          src: '/maskable-512x512.png',
+          sizes: '512x512',
+          type: 'image/png',
+          purpose: 'maskable',
         },
       ],
-      // No `screenshots`: the files never existed, and every install prompt that asked for them got a 404.
+      // Shown in Chrome's richer install dialog on phones. The same pictures as the Play listing.
+      screenshots: [
+        {
+          src: '/pwa/screenshot-home.webp',
+          sizes: '1080x1920',
+          type: 'image/webp',
+          form_factor: 'narrow',
+          label: 'Learn with the GAMA board',
+        },
+        {
+          src: '/pwa/screenshot-exams.webp',
+          sizes: '1080x1920',
+          type: 'image/webp',
+          form_factor: 'narrow',
+          label: 'Topical online exams',
+        },
+        {
+          src: '/pwa/screenshot-schools.webp',
+          sizes: '1080x1920',
+          type: 'image/webp',
+          form_factor: 'narrow',
+          label: 'Find and compare schools',
+        },
+      ],
       launch_handler: {
         client_mode: 'focus-existing',
       },
       lang: 'en',
       orientation: 'any',
-      categories: ['books', 'education', 'games', 'productivity'],
+      categories: ['education'],
       dir: 'ltr',
+      // The Play app is the same site: the browser may still offer to install the web app.
       prefer_related_applications: false,
-      // related_applications: [
-      //   {
-      //     platform: "play",
-      //     url: "https://play.google.com/store/apps/details?id=com.example.app",
-      //     id: "com.example.app"
-      //   }
-      // ],
-      display_override: ['window-controls-overlay', 'standalone', 'fullscreen'],
-      window_controls_overlay: true,
-    },
-    meta: {
-      theme_color: '#ffffff',
-      mobileAppIOS: true,
-      appleStatusBarStyle: 'black-translucent',
-      name: 'Gamatrain',
+      related_applications: [
+        {
+          platform: 'play',
+          url: 'https://play.google.com/store/apps/details?id=com.gamatrain.app',
+          id: 'com.gamatrain.app',
+        },
+      ],
+      // No 'window-controls-overlay': it hid the desktop app's title bar and put the window buttons over the site's
+      // header, which doesn't leave room for them.
     },
     workbox: {
-      globPatterns: [],
+      // Pages are never cached (caching them broke routing before); only the offline page is, so a navigation with no
+      // network shows it instead of the browser's own error page.
+      globPatterns: ['offline.html', 'maskable-192x192.png'],
       globIgnores: [
         '**/_payload.json',
         '_nuxt/builds/**/*.json',
         '**/node_modules/**/*',
       ],
       navigateFallback: undefined,
+      runtimeCaching: [
+        {
+          urlPattern: ({ request }) => request.mode === 'navigate',
+          handler: 'NetworkOnly',
+          options: {
+            precacheFallback: { fallbackURL: '/offline.html' },
+          },
+        },
+      ],
     },
     devOptions: {
       enabled: false,
