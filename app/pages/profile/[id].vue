@@ -28,8 +28,18 @@
       @delete="deleteExperience"
       @edit="editExperience"
     />
-    <!-- <profile-register-content class="box-shadow-div" /> -->
+    <profile-published-content
+      v-if="publishedContentData && publishedContentData.totalRecordsCount > 0"
+      :data="publishedContentData"
+      class="box-shadow-div rounded-lg"
+    />
     <!-- <profile-education class="box-shadow-div" /> -->
+
+    <profile-related-teachers
+      v-if="relatedTeachersData?.teachers.length"
+      :teachers="relatedTeachersData.teachers"
+      class="box-shadow-div rounded-lg mb-8"
+    />
 
     <lazy-common-modal-base
       v-model:show-dialog="showBioModal"
@@ -126,6 +136,8 @@ const route = useRoute()
 const router = useRouter()
 const requestURL = useRequestURL()
 const { getItemById } = useProfile()
+const { getData: getProfileContent } = useProfileContent()
+const { getData: getRelatedTeachers } = useRelatedTeachers()
 const { user, setUser } = useUser()
 
 const { data: contentData } = await useAsyncData(
@@ -170,6 +182,35 @@ if (
 ) {
   await navigateTo({ path: `/profile/${canonicalHandle}`, hash: route.hash }, { redirectCode: 301, replace: true })
 }
+
+const { data: profileSectionsData } = await useAsyncData(
+  `profile-sections-${canonicalHandle}`,
+  async () => {
+    if (!contentData.value) {
+      return {
+        publishedContent: null,
+        relatedTeachers: null,
+      }
+    }
+
+    const [contentResult, teachersResult] = await Promise.allSettled([
+      getProfileContent(canonicalHandle),
+      getRelatedTeachers(canonicalHandle),
+    ])
+
+    return {
+      publishedContent: contentResult.status === 'fulfilled' && contentResult.value.succeeded
+        ? contentResult.value.data
+        : null,
+      relatedTeachers: teachersResult.status === 'fulfilled' && teachersResult.value.succeeded
+        ? teachersResult.value.data
+        : null,
+    }
+  },
+)
+
+const publishedContentData = computed(() => profileSectionsData.value?.publishedContent ?? null)
+const relatedTeachersData = computed(() => profileSectionsData.value?.relatedTeachers ?? null)
 
 const isEditable = computed(() => {
   return user.value?.handle === route.params.id
