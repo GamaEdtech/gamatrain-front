@@ -270,6 +270,10 @@ export default defineNuxtConfig({
       // Pages are never cached (caching them broke routing before); only the offline page is, so a navigation with no
       // network shows it instead of the browser's own error page.
       globPatterns: ['offline.html', 'maskable-192x192.png'],
+      // No transform: the module's default one renames a precached .html file to its clean URL (offline.html becomes
+      // /offline), which only a prerendered page answers. /offline is a 404, so the service worker failed to install.
+      // Its other job, Nuxt's build manifests, doesn't apply: those are never precached.
+      manifestTransforms: [],
       globIgnores: [
         '**/_payload.json',
         '_nuxt/builds/**/*.json',
