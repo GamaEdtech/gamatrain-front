@@ -1,4 +1,4 @@
-import type { ApiResult, ExamReviewDTO, ExamReviewsDTO } from '@/types'
+import type { ApiResult, ExamReviewDTO, ExamReviewPromptDTO, ExamReviewsDTO } from '@/types'
 
 /** An exam's reviews (rating and comments): reading them, and the signed-in participant's own one. */
 export const useExamReviews = () => {
@@ -37,5 +37,37 @@ export const useExamReviews = () => {
     return null
   }
 
-  return { getReviews, saveReview, saving }
+  /** Whether to show the "how was this exam?" step before the result. Any failure means no: the result never waits on it. */
+  const getPrompt = async (examId: string | number) => {
+    try {
+      const response = await useApiService.get<ApiResult<ExamReviewPromptDTO>>(`/api/v2/exams/${examId}/reviews/prompt`)
+      return response.succeeded ? response.data : null
+    }
+    catch {
+      return null
+    }
+  }
+
+  /** The user went on to the result without rating: that exam isn't asked about again. Best effort, never shown as an error. */
+  const skipPrompt = async (examId: string | number) => {
+    try {
+      await useApiService.post<ApiResult<boolean>>(`/api/v2/exams/${examId}/reviews/skip`, {})
+    }
+    catch {
+      // Nothing to tell the user: the worst case is being asked about this exam once more.
+    }
+  }
+
+  /** Saves a review without the page's error toasts (the review step moves on to the result either way). */
+  const saveReviewQuietly = async (examId: string | number, rating: number, comment: string) => {
+    try {
+      const response = await useApiService.post<ApiResult<ExamReviewDTO>>(`/api/v2/exams/${examId}/reviews`, { rating, comment })
+      return response.succeeded ? response.data : null
+    }
+    catch {
+      return null
+    }
+  }
+
+  return { getReviews, saveReview, saving, getPrompt, skipPrompt, saveReviewQuietly }
 }

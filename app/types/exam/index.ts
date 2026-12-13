@@ -353,6 +353,13 @@ export interface ExamAnalyzeDetailResponseDTO extends DownloadResponseDTO {
 }
 
 /** A review of an exam by someone who finished it (GET/POST exams/{id}/reviews). */
+/** Whether to show the "how was this exam?" step between finishing an exam and its result. */
+export interface ExamReviewPromptDTO {
+  show: boolean
+  /** Why not: notParticipated, noResult, reviewed, skipped, paused or dailyLimit. */
+  reason: string | null
+}
+
 export interface ExamReviewDTO {
   id: number
   /** First name and last initial ("Ana L."). */
