@@ -33,6 +33,15 @@ export const ADMIN_PERMISSIONS = {
     remove: 'Admin.Tutorials.DeleteTutorial',
     keywords: 'Admin.Tutorials.GenerateKeywords',
   },
+  tutorialVideos: {
+    list: 'Admin.TutorialVideos.GetVideos',
+    detail: 'Admin.TutorialVideos.GetVideo',
+    update: 'Admin.TutorialVideos.UpdateVideo',
+    approve: 'Admin.TutorialVideos.ApproveVideo',
+    reject: 'Admin.TutorialVideos.RejectVideo',
+    retry: 'Admin.TutorialVideos.RetryVideo',
+    remove: 'Admin.TutorialVideos.DeleteVideo',
+  },
   exams: {
     list: 'Admin.Exams.GetExams',
     detail: 'Admin.Exams.GetExam',
@@ -119,6 +128,7 @@ export const ADMIN_PAGE_ACCESS: { path: string, permissions: string[] | null, la
   { path: '/admin/past-papers/download-reports', permissions: null },
   { path: '/admin/past-papers', permissions: [ADMIN_PERMISSIONS.pastPapers.list], landing: true },
   { path: '/admin/curriculum', permissions: [ADMIN_PERMISSIONS.curriculum.list], landing: true },
+  { path: '/admin/tutorial-videos', permissions: [ADMIN_PERMISSIONS.tutorialVideos.list, ADMIN_PERMISSIONS.tutorialVideos.detail], landing: true },
   { path: '/admin/tutorials/edit', permissions: [ADMIN_PERMISSIONS.tutorials.detail] },
   { path: '/admin/tutorials', permissions: [ADMIN_PERMISSIONS.tutorials.list], landing: true },
   { path: '/admin/exam-questions/edit', permissions: [ADMIN_PERMISSIONS.examQuestions.detail] },

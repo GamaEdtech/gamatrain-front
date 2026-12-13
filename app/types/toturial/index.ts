@@ -27,6 +27,19 @@ export interface TutorialDTO {
   base_title: string
   section_title: string
   lesson_title: string
+  // The tutorial's YouTube video (approved by an admin), null when it has none.
+  video?: TutorialVideoDTO | null
+}
+
+export interface TutorialVideoDTO {
+  youtubeId: string
+  title: string
+  description?: string | null
+  // ISO 8601, e.g. PT3M27S
+  duration: string
+  uploadDate: string
+  embedUrl: string
+  thumbnailUrl: string
 }
 
 export interface ChapterDTO {

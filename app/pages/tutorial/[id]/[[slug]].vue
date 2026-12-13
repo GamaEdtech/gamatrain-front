@@ -109,6 +109,12 @@
               v-html="contentData.content"
             />
           </div>
+
+          <tutorial-video
+            v-if="contentData.video"
+            :video="contentData.video"
+            class="mt-6"
+          />
         </v-row>
       </v-col>
     </v-row>
@@ -372,6 +378,16 @@ const schema = computed(() => {
     description,
     body,
     breadcrumbs: breads.value,
+    video: dto.video
+      ? {
+          name: dto.video.title,
+          description: dto.video.description,
+          thumbnailUrl: dto.video.thumbnailUrl,
+          uploadDate: dto.video.uploadDate,
+          duration: dto.video.duration,
+          embedUrl: dto.video.embedUrl,
+        }
+      : null,
     types: ['webpage', 'article-learning', 'breadcrumb'],
   })
 })

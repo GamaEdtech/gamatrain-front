@@ -416,6 +416,7 @@ const items = computed(() => [
     value: 'tutorials',
     subMenuList: [
       { title: 'Tutorials', link: '/admin/tutorials', icon: 'md:library_books_outlined', badgeKey: 'Tutorials' },
+      { title: 'Videos', link: '/admin/tutorial-videos', icon: 'md:smart_display_outlined' },
       { title: 'Topic matching', link: '/admin/topic-matches', icon: 'md:link_outlined' },
     ],
   },
