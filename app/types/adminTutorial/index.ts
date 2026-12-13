@@ -113,3 +113,54 @@ export interface TopicMatchSuggestDTO {
   items: TopicMatchDTO[]
   errors: string[]
 }
+
+/** A tutorial video's way to YouTube: the bot's upload waits (Pending) for an admin; Approved ones are uploaded by a job. */
+export type TutorialVideoStatus = 'Pending' | 'Approved' | 'Uploading' | 'Published' | 'Rejected' | 'Failed'
+
+/** Who can watch it on YouTube; only Public and Unlisted videos are shown on the tutorial page. */
+export type VideoPrivacy = 'Public' | 'Unlisted' | 'Private'
+
+export interface AdminTutorialVideoDTO {
+  id: number
+  tutorialId: number
+  tutorialTitle: string | null
+  tutorialUrl: string | null
+  tutorialStatus: TutorialStatus | null
+  status: TutorialVideoStatus
+  title: string
+  description: string | null
+  tags: string[]
+  categoryId: string
+  privacy: VideoPrivacy
+  madeForKids: boolean
+  language: string
+  durationSeconds: number
+  fileSize: number | null
+  reviewNote: string | null
+  youTubeVideoId: string | null
+  youTubeUrl: string | null
+  publishError: string | null
+  creationDate: string
+  reviewDate: string | null
+  publishDate: string | null
+  /** A short signed link to watch the stored file (one video only, until it is on YouTube). */
+  previewUrl: string | null
+}
+
+/** The YouTube fields the admin reviews; what is sent to YouTube on approval (or on save, once published). */
+export type AdminTutorialVideoEditDTO = {
+  title: string
+  description: string
+  tags: string[]
+  categoryId: string
+  privacy: VideoPrivacy
+  madeForKids: boolean
+  language: string
+}
+
+export interface GetAdminTutorialVideoParams {
+  page: number
+  pageSize: number
+  status?: TutorialVideoStatus | null
+  tutorialId?: number | null
+}

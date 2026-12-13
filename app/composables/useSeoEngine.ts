@@ -305,6 +305,31 @@ export function useSeoSchema() {
 
   /**
    * ---------------------------
+   * Video (VideoObject)
+   * ---------------------------
+   */
+  const videoFragment = <TDto>(
+    video: { name: string, description?: string | null, thumbnailUrl: string, uploadDate: string, duration?: string, embedUrl: string } | null | undefined,
+    ctx: SchemaContext<TDto>,
+  ) => {
+    if (!video) return {}
+
+    return {
+      video: {
+        '@type': 'VideoObject',
+        '@id': `${ctx.url}#video`,
+        'name': video.name,
+        'description': video.description || ctx.description,
+        'thumbnailUrl': [video.thumbnailUrl],
+        'uploadDate': video.uploadDate,
+        ...(video.duration ? { duration: video.duration } : {}),
+        'embedUrl': video.embedUrl,
+      },
+    }
+  }
+
+  /**
+   * ---------------------------
    * SAFE GRAPH BUILDER
    * ---------------------------
    */
@@ -330,6 +355,15 @@ export function useSeoSchema() {
     // Merged over the 'learning' node, for pages that are a more specific kind of resource (an exam is a
     // Quiz) or know more about it (image, author, level, duration).
     learning?: Record<string, unknown>
+    // A video on the page (schema.org VideoObject), set as the main node's `video`.
+    video?: {
+      name: string
+      description?: string | null
+      thumbnailUrl: string
+      uploadDate: string
+      duration?: string
+      embedUrl: string
+    } | null
     types: Array<
       | 'webpage'
       | 'article'
@@ -364,7 +398,7 @@ export function useSeoSchema() {
     }
 
     if (options.types.includes('article-learning')) {
-      schemas.push(createArticleLearningResourceSchema(options.dto, ctx))
+      schemas.push({ ...createArticleLearningResourceSchema(options.dto, ctx), ...videoFragment(options.video, ctx) })
     }
 
     if (options.types.includes('breadcrumb')) {
