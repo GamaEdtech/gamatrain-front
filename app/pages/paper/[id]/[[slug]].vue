@@ -272,7 +272,7 @@ const answersInFile = computed(() =>
 )
 
 // The paper's lists (a study material's: the study materials lists): its board's, level's, subject's, and its subject's
-// papers of its year and of its session, each at its own URL (/search/paper/cambridge/igcse/0625-physics/2024-may-june),
+// papers of its year and of its session, each at its own URL (/search/past-papers/cambridge/igcse/0625-physics/2024-may-june),
 // worked out in the server's render.
 const { links: searchLinks, ready: searchLinksReady } = useSearchLinks(() => {
   const dto = contentData.value
@@ -457,7 +457,7 @@ const initBreadCrumb = () => {
   const dto = contentData.value
   if (!dto) return
   // A study material's crumbs open the study materials lists, a paper's the paper lists (searchLinks uses the same type).
-  const list = dto.is_paper ? '/search/paper' : '/search/study-materials'
+  const list = dto.is_paper ? '/search/past-papers' : '/search/study-materials'
   breads.value = [
     { text: dto.is_paper ? 'Paper' : 'Study Materials', disabled: false, href: list },
     { text: dto.section_title, disabled: false, href: searchLinks.value.board ?? list },

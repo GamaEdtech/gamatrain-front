@@ -250,7 +250,7 @@ const chips = computed<TestDetailChip[]>(() => {
   ].filter(chip => chip.title)
 })
 
-// Each chip opens its past paper list at the list's own URL (/search/paper/cambridge/igcse/...), worked out in the server's render.
+// Each chip opens its past paper list at the list's own URL (/search/past-papers/cambridge/igcse/...), worked out in the server's render.
 const { links: chipLinks } = useSearchLinks<string>(() => Object.fromEntries(chips.value.map((chip, index) => [String(index), chip.params])))
 
 const completeSuccessCoinAnimation = () => {

@@ -77,6 +77,8 @@
 
 <script setup>
 import ServicesFilterContainer from '~/components/search/servicesFilterContainer.vue'
+import { serializeJsonLd } from '@/utils/jsonLd'
+import { getSearchStructuredData } from '@/utils/searchSeo'
 import {
   getLegacySearchType,
   normalizeSearchService,
@@ -84,7 +86,7 @@ import {
 
 // `/search/{type}/{board}/{level}/{subject}/{year-session}` (utils/searchPath.ts): the middleware resolves the URL to the
 // filters' ids (searchQuery) and redirects any other URL of the same list.
-// One page for every search URL: a tab or filter changes the path (/search/paper -> /search/exam), and by default a new
+// One page for every search URL: a tab or filter changes the path (/search/past-papers → /search/exam), and by default a new
 // path mounts a new page, which reused the old list's results under the new tab's links (/exam/{paper id}). The page
 // reloads its own list when its filters change (useSearchResults), as it did when they were the query.
 definePageMeta({
@@ -95,6 +97,8 @@ definePageMeta({
 
 const route = useRoute()
 const searchQuery = useSearchQuery()
+const searchState = useSearchState()
+const { $stripHtmlTags } = useNuxtApp()
 
 const activeService = computed(() => normalizeSearchService(searchQuery.value.type))
 
@@ -135,7 +139,7 @@ const {
 
 // Before the title is worked out, so the server-rendered page names the chosen board, not the first result's.
 await curriculumNames.ready
-const { metadata, curriculumSeoReady, setAppliedFilterTitles } = useSearchMetadata({
+const { metadata, canonicalUrl, curriculumSeoReady, setAppliedFilterTitles } = useSearchMetadata({
   activeService,
   data,
   names: curriculumNames.names,
@@ -179,10 +183,26 @@ const createLinkAddConent = () => {
   }
 }
 
-// A list with nothing in it isn't a page to index (a year or session a subject has no papers for).
-useHead(() => (!isInitialDataLoading.value && Number(totalDataFind.value) === 0
-  ? { meta: [{ name: 'robots', content: 'noindex, follow' }] }
-  : {}))
+const isEmpty = computed(() => !isInitialDataLoading.value && Number(totalDataFind.value) === 0)
+
+const schema = computed(() => {
+  if (isInitialDataLoading.value || isEmpty.value || searchState.value?.path !== route.path
+    || Object.keys(route.query).length) return null
+
+  return getSearchStructuredData(
+    { url: canonicalUrl.value, ...metadata.value },
+    activeService.value,
+    data.value,
+    $stripHtmlTags,
+  )
+})
+
+useHead(() => ({
+  meta: isEmpty.value ? [{ name: 'robots', content: 'noindex, follow' }] : [],
+  script: schema.value
+    ? [{ key: 'search-structured-data', type: 'application/ld+json', innerHTML: serializeJsonLd(schema.value) }]
+    : [],
+}))
 </script>
 
 <style scoped lang="scss">

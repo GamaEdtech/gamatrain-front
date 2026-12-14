@@ -215,6 +215,7 @@ export const useSearchMetadata = ({
 
   return {
     metadata: shown,
+    canonicalUrl,
     curriculumSeoReady,
     setAppliedFilterTitles,
   }

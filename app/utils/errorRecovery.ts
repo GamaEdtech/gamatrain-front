@@ -6,8 +6,8 @@ export interface ErrorRecoveryLink {
 // A missing or private detail page sends the user to the listing it belongs to, where they can find
 // something close, instead of dropping them on the home page. Keyed by the route's first path segment.
 const LISTING_BY_SECTION: Record<string, ErrorRecoveryLink> = {
-  paper: { label: 'Browse past papers', to: '/search/paper' },
-  test: { label: 'Browse past papers', to: '/search/paper' },
+  paper: { label: 'Browse past papers', to: '/search/past-papers' },
+  test: { label: 'Browse past papers', to: '/search/past-papers' },
   exam: { label: 'Browse exams', to: '/search/exam' },
   tutorial: { label: 'Browse tutorials', to: '/search/tutorial' },
   post: { label: 'Read latest posts', to: '/post' },

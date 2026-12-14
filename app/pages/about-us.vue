@@ -466,7 +466,7 @@ const changeSlider = (index) => {
 const services = [
   {
     icon: 'icon-paper',
-    link: '/search/paper',
+    link: '/search/past-papers',
     title: 'Paper',
   },
   {

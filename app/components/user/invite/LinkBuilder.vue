@@ -158,7 +158,7 @@ type Target = 'home' | 'papers' | 'blog' | 'custom'
 
 const targets: { value: Target, label: string, icon: string, path?: string }[] = [
   { value: 'home', label: 'Home page', icon: 'md:home', path: '/' },
-  { value: 'papers', label: 'Past papers', icon: 'md:description', path: '/search/paper' },
+  { value: 'papers', label: 'Past papers', icon: 'md:description', path: '/search/past-papers' },
   { value: 'blog', label: 'Blog', icon: 'md:article', path: '/post' },
   { value: 'custom', label: 'Any page', icon: 'md:link' },
 ]

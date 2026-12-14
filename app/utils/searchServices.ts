@@ -1,11 +1,28 @@
 import type {
   LegacySearchType,
+  SearchCardItem,
   SearchQuery,
   SearchQueryValue,
   SearchRequestParams,
   SearchServiceId,
   SearchTypeAlias,
 } from '@/types/search'
+import { contentPath } from './contentPath'
+import type { SlugContentType } from './contentPath'
+
+const DETAIL_ROUTE_BY_TYPE: Partial<Record<LegacySearchType, SlugContentType>> = {
+  test: 'paper',
+  dars: 'tutorial',
+  azmoon: 'exam',
+}
+
+export const getSearchResourceLink = (type: LegacySearchType, item: Pick<SearchCardItem, 'id' | 'title_url'>) =>
+  contentPath(DETAIL_ROUTE_BY_TYPE[type] ?? 'paper', item.id, item.title_url)
+
+export const getSearchProfileLink = (handle: string) => `/profile/${handle}`
+
+export const getSearchResourceDescription = (item: Pick<SearchCardItem, 'description' | 'summary'>, stripHtmlTags: (value: string, length: number) => string) =>
+  stripHtmlTags(String(item.description || item.summary || ''), 1200)
 
 const SEARCH_SERVICE_BY_TYPE = {
   'test': 'paper',

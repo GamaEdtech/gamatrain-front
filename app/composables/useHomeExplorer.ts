@@ -14,7 +14,7 @@ export const useHomeExplorer = () => {
     title: title || undefined,
   })
 
-  // The search list of a type for the picked board and grade (/search/paper/cambridge/igcse): a link's address...
+  // The search list of a type for the picked board and grade (/search/past-papers/cambridge/igcse): a link's address...
   const searchLink = (type: string, title?: string) => searchHref(queryOf(type, title))
   // ... and, to go there at once, the address looked up first.
   const searchUrl = (type: string, title?: string) => searchUrlOf(queryOf(type, title), nuxtApp)
