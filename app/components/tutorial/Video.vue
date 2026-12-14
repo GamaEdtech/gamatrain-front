@@ -47,9 +47,23 @@
       </v-img>
     </v-responsive>
 
-    <v-card-subtitle class="px-0 pt-2 text-wrap">
-      {{ video.title }}
-    </v-card-subtitle>
+    <div class="d-flex align-center flex-wrap ga-2 pt-2">
+      <v-card-subtitle class="px-0 text-wrap flex-grow-1">
+        {{ video.title }}
+      </v-card-subtitle>
+      <!-- YouTube sometimes asks viewers on a VPN or shared network to sign in before an embed plays; this always works. -->
+      <v-btn
+        :href="watchUrl"
+        target="_blank"
+        rel="noopener"
+        variant="text"
+        color="error"
+        size="small"
+        prepend-icon="md:open_in_new"
+      >
+        Watch on YouTube
+      </v-btn>
+    </div>
   </v-card>
 </template>
 
@@ -60,7 +74,11 @@ const props = defineProps<{ video: TutorialVideoDTO }>()
 
 const playing = ref(false)
 
-const playerUrl = computed(() => `https://www.youtube-nocookie.com/embed/${encodeURIComponent(props.video.youtubeId)}?autoplay=1&rel=0`)
+const videoId = computed(() => encodeURIComponent(props.video.youtubeId))
+// The normal embed, not youtube-nocookie: nocookie never sends the viewer's YouTube sign-in, so YouTube shows its
+// "confirm you're not a bot" wall far more often. The player still loads only after the click.
+const playerUrl = computed(() => `https://www.youtube.com/embed/${videoId.value}?autoplay=1&rel=0`)
+const watchUrl = computed(() => `https://www.youtube.com/watch?v=${videoId.value}`)
 </script>
 
 <style scoped>
