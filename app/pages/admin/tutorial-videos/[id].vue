@@ -47,7 +47,7 @@
           >
             <iframe
               v-if="video.status === 'Published' && video.youTubeVideoId"
-              :src="`https://www.youtube-nocookie.com/embed/${video.youTubeVideoId}?rel=0`"
+              :src="`https://www.youtube.com/embed/${video.youTubeVideoId}?rel=0`"
               :title="video.title"
               class="review-frame"
               allow="encrypted-media; picture-in-picture"
