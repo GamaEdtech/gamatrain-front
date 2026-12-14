@@ -140,11 +140,15 @@ export interface AdminTutorialVideoDTO {
   youTubeVideoId: string | null
   youTubeUrl: string | null
   publishError: string | null
+  /** Why YouTube refused the cover (e.g. a channel that is not verified); the video stays published. */
+  thumbnailError: string | null
   creationDate: string
   reviewDate: string | null
   publishDate: string | null
   /** A short signed link to watch the stored file (one video only, until it is on YouTube). */
   previewUrl: string | null
+  /** A short signed link to the cover (the YouTube thumbnail). */
+  thumbnailUrl: string | null
 }
 
 /** The YouTube fields the admin reviews; what is sent to YouTube on approval (or on save, once published). */
