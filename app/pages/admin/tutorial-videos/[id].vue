@@ -136,6 +136,18 @@
                   <td>On YouTube since</td>
                   <td>{{ formatDate(video.publishDate) }}</td>
                 </tr>
+                <tr v-if="playlistStatus">
+                  <td>Playlist</td>
+                  <td>
+                    <v-chip
+                      size="x-small"
+                      :color="playlistStatus.color"
+                      :prepend-icon="playlistStatus.icon"
+                    >
+                      {{ playlistStatus.text }}
+                    </v-chip>
+                  </td>
+                </tr>
               </tbody>
             </v-table>
 
@@ -145,6 +157,13 @@
               variant="tonal"
               density="compact"
               :text="`YouTube did not take the cover: ${video.thumbnailError}`"
+            />
+            <v-alert
+              v-if="video.status === 'Published' && video.playlistError"
+              type="warning"
+              variant="tonal"
+              density="compact"
+              :text="`Not in its YouTube playlist yet: ${video.playlistError} It is tried again a day later.`"
             />
             <v-alert
               v-if="video.publishError"
@@ -465,6 +484,15 @@ const edit = reactive<AdminTutorialVideoEditDTO>({
   language: 'en',
 })
 
+// The subject playlist (backend job, every 10 minutes): only public published videos of a placed tutorial go in.
+const playlistStatus = computed(() => {
+  const v = video.value
+  if (!v || v.status !== 'Published' || v.inPlaylist === undefined) return null
+  if (v.inPlaylist) return { text: 'In its subject\'s playlist', color: 'success', icon: 'md:playlist_add_check' }
+  if (v.privacy !== 'Public') return { text: 'Only public videos go into playlists', color: undefined, icon: 'md:playlist_remove' }
+  if (v.playlistError) return { text: 'Not added yet', color: 'warning', icon: 'md:playlist_remove' }
+  return { text: 'Waiting to be added', color: 'info', icon: 'md:schedule' }
+})
 const canApprove = computed(() => (video.value?.status === 'Pending' || video.value?.status === 'Rejected') && can(ADMIN_PERMISSIONS.tutorialVideos.approve))
 const canEdit = computed(() => video.value && video.value.status !== 'Uploading' && can(ADMIN_PERMISSIONS.tutorialVideos.update))
 

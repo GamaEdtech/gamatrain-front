@@ -142,6 +142,10 @@ export interface AdminTutorialVideoDTO {
   publishError: string | null
   /** Why YouTube refused the cover (e.g. a channel that is not verified); the video stays published. */
   thumbnailError: string | null
+  /** Whether the video is in its subject's YouTube playlist (absent before the backend has playlists). */
+  inPlaylist?: boolean
+  /** Why it is not in its playlist yet; the backend tries again a day later. */
+  playlistError?: string | null
   creationDate: string
   reviewDate: string | null
   publishDate: string | null
