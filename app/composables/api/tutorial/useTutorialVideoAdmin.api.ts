@@ -90,8 +90,15 @@ export const useTutorialVideoAdmin = () => {
   const retry = (id: number) =>
     call(() => useApiService.put<ApiResult<boolean>>(`${BASE}/${id}/retry`, {}), 'Queued again for YouTube.')
 
+  /** A JPEG or PNG of at most 2 MB; a published video's YouTube thumbnail is replaced too. */
+  const replaceCover = (id: number, file: File, published: boolean) => {
+    const form = new FormData()
+    form.append('file', file)
+    return call(() => useApiService.put<ApiResult<boolean>>(`${BASE}/${id}/thumbnail`, form), published ? 'Cover replaced on YouTube.' : 'Cover replaced.')
+  }
+
   const remove = (id: number) =>
     call(() => useApiService.remove<ApiResult<boolean>>(`${BASE}/${id}`), 'Video deleted.')
 
-  return { list, totalCount, pageCount, loadingList, loadingAction, getList, getVideo, save, approve, reject, retry, remove }
+  return { list, totalCount, pageCount, loadingList, loadingAction, getList, getVideo, save, approve, reject, retry, replaceCover, remove }
 }

@@ -40,6 +40,7 @@ export const ADMIN_PERMISSIONS = {
     approve: 'Admin.TutorialVideos.ApproveVideo',
     reject: 'Admin.TutorialVideos.RejectVideo',
     retry: 'Admin.TutorialVideos.RetryVideo',
+    cover: 'Admin.TutorialVideos.UpdateThumbnail',
     remove: 'Admin.TutorialVideos.DeleteVideo',
   },
   exams: {

@@ -140,6 +140,13 @@
             </v-table>
 
             <v-alert
+              v-if="video.thumbnailError"
+              type="warning"
+              variant="tonal"
+              density="compact"
+              :text="`YouTube did not take the cover: ${video.thumbnailError}`"
+            />
+            <v-alert
               v-if="video.publishError"
               type="error"
               variant="tonal"
@@ -159,6 +166,49 @@
               variant="tonal"
               density="compact"
               text="Private on YouTube: it is not shown on the tutorial page or posted to Telegram."
+            />
+          </v-card-text>
+        </v-card>
+
+        <v-card
+          variant="outlined"
+          rounded="lg"
+          class="mt-4"
+        >
+          <v-card-title class="text-subtitle-1 font-weight-bold">
+            Cover
+          </v-card-title>
+          <v-card-subtitle class="text-wrap">
+            Shown on YouTube before anyone clicks; set as the video's thumbnail when it is published.
+          </v-card-subtitle>
+          <v-card-text>
+            <v-img
+              v-if="video.thumbnailUrl"
+              :src="video.thumbnailUrl"
+              :aspect-ratio="16 / 9"
+              rounded="lg"
+              cover
+              alt="The video's cover"
+            />
+            <div
+              v-else
+              class="text-body-2 text-medium-emphasis"
+            >
+              No cover: YouTube picks a frame of the video.
+            </div>
+            <v-file-input
+              v-if="can(ADMIN_PERMISSIONS.tutorialVideos.cover) && video.status !== 'Uploading'"
+              v-model="coverFile"
+              class="mt-3"
+              label="Replace the cover (JPEG or PNG, 1280x720, up to 2 MB)"
+              accept="image/jpeg,image/png"
+              prepend-icon="md:image"
+              density="compact"
+              variant="outlined"
+              :loading="loadingAction"
+              :rules="[coverRule]"
+              hide-details="auto"
+              @update:model-value="uploadCover"
             />
           </v-card-text>
         </v-card>
@@ -381,7 +431,20 @@ const PRIVACY_ITEMS: { title: string, value: VideoPrivacy }[] = [
 const route = useRoute()
 const router = useRouter()
 const { can } = useAdminAccess()
-const { loadingAction, getVideo, save, approve, reject, retry, remove } = useTutorialVideoAdmin()
+const { loadingAction, getVideo, save, approve, reject, retry, replaceCover, remove } = useTutorialVideoAdmin()
+
+const MAX_COVER_BYTES = 2 * 1024 * 1024
+const coverFile = ref<File | null>(null)
+const coverRule = (value: File | File[] | null) => {
+  const file = Array.isArray(value) ? value[0] : value
+  return !file || file.size <= MAX_COVER_BYTES || 'The cover must be at most 2 MB.'
+}
+const uploadCover = async (value: File | File[] | null) => {
+  const file = Array.isArray(value) ? value[0] : value
+  if (!file || !video.value || file.size > MAX_COVER_BYTES) return
+  if (await replaceCover(id, file, video.value.status === 'Published')) await load()
+  coverFile.value = null
+}
 
 const id = Number(route.params.id)
 const video = ref<AdminTutorialVideoDTO | null>(null)
