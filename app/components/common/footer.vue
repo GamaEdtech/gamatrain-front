@@ -48,6 +48,7 @@
             </a>
           </div>
           <a
+            v-if="!isAndroidApp"
             :href="playStoreLink"
             target="_blank"
             rel="noopener noreferrer"
@@ -183,6 +184,8 @@ import googlePlayBadge from '@/assets/images/google-play-badge.png'
 
 const { $dayjs } = useNuxtApp()
 const { isDark } = useThemeMode()
+// Inside the Android app the Play Store badge would only point back to the app itself.
+const { isAndroidApp } = useAndroidApp()
 
 const playStoreLink = 'https://play.google.com/store/apps/details?id=com.gamatrain.app'
 
