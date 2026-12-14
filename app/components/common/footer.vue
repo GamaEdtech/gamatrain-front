@@ -47,6 +47,21 @@
               >
             </a>
           </div>
+          <a
+            v-if="!isAndroidApp"
+            :href="playStoreLink"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="mt-4 d-inline-flex"
+            aria-label="Get the Gamatrain app on Google Play"
+          >
+            <img
+              :src="googlePlayBadge"
+              alt="Get it on Google Play"
+              width="160"
+              height="48"
+            >
+          </a>
         </v-col>
         <v-col
           v-for="(item, i) in footerLinks"
@@ -165,9 +180,14 @@ import xIcon from '@/assets/images/x-icon.svg'
 import youtubeIcon from '@/assets/images/youtube-icon.svg'
 import discordIcon from '@/assets/images/discord-icon.svg'
 import tlgIcon from '@/assets/images/telegram-icon.svg'
+import googlePlayBadge from '@/assets/images/google-play-badge.png'
 
 const { $dayjs } = useNuxtApp()
 const { isDark } = useThemeMode()
+// Inside the Android app the Play Store badge would only point back to the app itself.
+const { isAndroidApp } = useAndroidApp()
+
+const playStoreLink = 'https://play.google.com/store/apps/details?id=com.gamatrain.app'
 
 const socialMedias = [
   {
