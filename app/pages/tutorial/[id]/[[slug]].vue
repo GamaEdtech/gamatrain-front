@@ -106,7 +106,7 @@
           >
             <div
               class="bookText e-mathjax"
-              v-html="contentData.content"
+              v-html="contentHtml"
             />
           </div>
 
@@ -283,6 +283,9 @@ const { data: lessonTree } = await useAsyncData(
 const { links: searchLinks, ready: searchLinksReady } = useContentSearchLinks('tutorial', () => contentData.value)
 await searchLinksReady
 
+// Content images below the first two load as they come near the screen (a tutorial can carry 25+ of them).
+const contentHtml = computed(() => lazyContentImages(contentData.value?.content))
+
 const initBreadCrumb = () => {
   if (!contentData.value) return
   breads.value = []
@@ -337,7 +340,8 @@ onMounted(() => {
   if (mdAndUp.value) {
     showLessonTree.value = true
   }
-  if (bookContentRef.value) {
+  // MathJax is ~85 KB of script plus a typeset pass: only for a tutorial that has formulas.
+  if (bookContentRef.value && hasMathMarkup(contentData.value?.content)) {
     typesetMathInSpecificContainer(bookContentRef)
   }
 })
