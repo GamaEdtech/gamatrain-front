@@ -39,11 +39,12 @@
       />
       <v-img
         v-else
-        :src="video.thumbnailUrl"
+        :src="poster"
         :alt="video.title"
         cover
         class="h-100 cursor-pointer"
         @click="play"
+        @error="posterFailed = true"
       >
         <div class="d-flex align-center justify-center h-100">
           <v-btn
@@ -121,6 +122,11 @@ const videoId = computed(() => encodeURIComponent(props.video.youtubeId))
 // "confirm you're not a bot" wall far more often. The player still loads only after the click.
 const playerUrl = computed(() => `https://www.youtube.com/embed/${videoId.value}?autoplay=1&rel=0`)
 const watchUrl = computed(() => `https://www.youtube.com/watch?v=${videoId.value}`)
+
+// YouTube's 16:9 picture: hqdefault (the API's thumbnail) is 4:3 with black bars above and below the frame. hq720 exists
+// for nearly every video; mqdefault (small, 16:9) when it doesn't.
+const posterFailed = ref(false)
+const poster = computed(() => `https://i.ytimg.com/vi/${videoId.value}/${posterFailed.value ? 'mqdefault' : 'hq720'}.jpg`)
 
 const play = () => {
   playing.value = true
