@@ -308,24 +308,28 @@ export function useSeoSchema() {
    * Video (VideoObject)
    * ---------------------------
    */
+  type VideoInput = { name: string, description?: string | null, thumbnailUrl: string, uploadDate: string, duration?: string, embedUrl: string }
+
+  // One video, or several (the parts of a series): each a VideoObject with its own @id.
   const videoFragment = <TDto>(
-    video: { name: string, description?: string | null, thumbnailUrl: string, uploadDate: string, duration?: string, embedUrl: string } | null | undefined,
+    video: VideoInput | VideoInput[] | null | undefined,
     ctx: SchemaContext<TDto>,
   ) => {
-    if (!video) return {}
+    const list = (Array.isArray(video) ? video : [video]).filter((v): v is VideoInput => Boolean(v))
+    if (!list.length) return {}
 
-    return {
-      video: {
-        '@type': 'VideoObject',
-        '@id': `${ctx.url}#video`,
-        'name': video.name,
-        'description': video.description || ctx.description,
-        'thumbnailUrl': [video.thumbnailUrl],
-        'uploadDate': video.uploadDate,
-        ...(video.duration ? { duration: video.duration } : {}),
-        'embedUrl': video.embedUrl,
-      },
-    }
+    const nodes = list.map((v, i) => ({
+      '@type': 'VideoObject',
+      '@id': list.length > 1 ? `${ctx.url}#video-${i + 1}` : `${ctx.url}#video`,
+      'name': v.name,
+      'description': v.description || ctx.description,
+      'thumbnailUrl': [v.thumbnailUrl],
+      'uploadDate': v.uploadDate,
+      ...(v.duration ? { duration: v.duration } : {}),
+      'embedUrl': v.embedUrl,
+    }))
+
+    return { video: nodes.length > 1 ? nodes : nodes[0] }
   }
 
   /**
@@ -355,15 +359,8 @@ export function useSeoSchema() {
     // Merged over the 'learning' node, for pages that are a more specific kind of resource (an exam is a
     // Quiz) or know more about it (image, author, level, duration).
     learning?: Record<string, unknown>
-    // A video on the page (schema.org VideoObject), set as the main node's `video`.
-    video?: {
-      name: string
-      description?: string | null
-      thumbnailUrl: string
-      uploadDate: string
-      duration?: string
-      embedUrl: string
-    } | null
+    // The page's video or videos (schema.org VideoObject; a series' parts), set as the main node's `video`.
+    video?: VideoInput | VideoInput[] | null
     types: Array<
       | 'webpage'
       | 'article'

@@ -100,20 +100,43 @@
           </v-chip>
         </div> -->
 
+          <!-- A long tutorial's video series: its parts at the top, each video after the section it covers. -->
+          <tutorial-video-series
+            v-if="seriesVideos.length"
+            :videos="seriesVideos"
+            class="mt-6 mx-4"
+          />
+
           <div
             ref="bookContentRef"
             class="book-content w-100 mt-4"
           >
-            <div
-              class="bookText e-mathjax"
-              v-html="contentHtml"
-            />
+            <template
+              v-for="(chunk, i) in contentChunks"
+              :key="i"
+            >
+              <div
+                class="bookText e-mathjax"
+                v-html="chunk.html"
+              />
+              <tutorial-video
+                v-if="chunk.video"
+                :video="chunk.video"
+                :next="nextPart(chunk.video)"
+                class="my-6"
+                @play="markWatched"
+              />
+            </template>
           </div>
 
+          <!-- A single video, or parts whose section isn't in the text any more. -->
           <tutorial-video
-            v-if="contentData.video"
-            :video="contentData.video"
+            v-for="video in videosBelow"
+            :key="video.youtubeId"
+            :video="video"
+            :next="nextPart(video)"
             class="mt-6"
+            @play="markWatched"
           />
         </v-row>
       </v-col>
@@ -212,7 +235,7 @@
 
 <script setup lang="ts">
 import { useDisplay } from 'vuetify'
-import type { ApiResult, TutorialDTO, LessonTreeDTO } from '@/types'
+import type { ApiResult, TutorialDTO, LessonTreeDTO, TutorialVideoDTO } from '@/types'
 
 interface BreadCrumb {
   text: string
@@ -285,6 +308,17 @@ await searchLinksReady
 
 // Content images below the first two load as they come near the screen (a tutorial can carry 25+ of them).
 const contentHtml = computed(() => lazyContentImages(contentData.value?.content))
+
+// Its videos: a series' parts (each shown after the section it covers) or one video below the text. An older backend
+// sends only `video`.
+const allVideos = computed<TutorialVideoDTO[]>(() => contentData.value?.videos ?? (contentData.value?.video ? [contentData.value.video] : []))
+const seriesVideos = computed(() => (isVideoSeries(allVideos.value) ? allVideos.value : []))
+const contentSplit = computed(() => splitContentAtParts(contentHtml.value, seriesVideos.value))
+const contentChunks = computed(() => contentSplit.value.chunks)
+const videosBelow = computed(() => (seriesVideos.value.length ? contentSplit.value.unplaced : allVideos.value))
+const nextPart = (video: TutorialVideoDTO) =>
+  video.part == null ? null : seriesVideos.value.find(v => v.part === (video.part ?? 0) + 1) ?? null
+const { markWatched } = useWatchedVideos()
 
 const initBreadCrumb = () => {
   if (!contentData.value) return
@@ -382,16 +416,15 @@ const schema = computed(() => {
     description,
     body,
     breadcrumbs: breads.value,
-    video: dto.video
-      ? {
-          name: dto.video.title,
-          description: dto.video.description,
-          thumbnailUrl: dto.video.thumbnailUrl,
-          uploadDate: dto.video.uploadDate,
-          duration: dto.video.duration,
-          embedUrl: dto.video.embedUrl,
-        }
-      : null,
+    // One VideoObject per video (each part of a series).
+    video: allVideos.value.map(v => ({
+      name: v.title,
+      description: v.description,
+      thumbnailUrl: v.thumbnailUrl,
+      uploadDate: v.uploadDate,
+      duration: v.duration,
+      embedUrl: v.embedUrl,
+    })),
     types: ['webpage', 'article-learning', 'breadcrumb'],
   })
 })

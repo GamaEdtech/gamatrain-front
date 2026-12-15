@@ -1,10 +1,25 @@
 <template>
   <v-card
+    :id="anchorId"
     class="tutorial-video w-100"
     variant="flat"
     rounded="lg"
   >
-    <v-card-title class="px-0 text-h6 font-weight-bold">
+    <!-- A part of a series sits after the section it covers: "watch to review". -->
+    <div
+      v-if="isPart"
+      class="d-flex align-center ga-2 text-primary text-body-2 font-weight-bold mb-2"
+    >
+      <v-icon size="18">
+        md:smart_display
+      </v-icon>
+      End of part {{ video.part }} · watch to review
+      <v-divider class="flex-grow-1" />
+    </div>
+    <v-card-title
+      v-else
+      class="px-0 text-h6 font-weight-bold"
+    >
       Watch the lesson
     </v-card-title>
 
@@ -28,7 +43,7 @@
         :alt="video.title"
         cover
         class="h-100 cursor-pointer"
-        @click="playing = true"
+        @click="play"
       >
         <div class="d-flex align-center justify-center h-100">
           <v-btn
@@ -37,7 +52,7 @@
             color="error"
             elevation="4"
             :aria-label="`Play video: ${video.title}`"
-            @click.stop="playing = true"
+            @click.stop="play"
           >
             <v-icon size="40">
               md:play_arrow
@@ -48,9 +63,26 @@
     </v-responsive>
 
     <div class="d-flex align-center flex-wrap ga-2 pt-2">
-      <v-card-subtitle class="px-0 text-wrap flex-grow-1">
-        {{ video.title }}
-      </v-card-subtitle>
+      <div class="flex-grow-1">
+        <v-chip
+          v-if="isPart"
+          size="small"
+          color="primary"
+          variant="tonal"
+          class="mb-1"
+        >
+          Part {{ video.part }} of {{ video.partCount }}
+        </v-chip>
+        <v-card-subtitle class="px-0 text-wrap opacity-100 text-high-emphasis">
+          {{ isPart && video.partTitle ? video.partTitle : video.title }}
+        </v-card-subtitle>
+        <div
+          v-if="next"
+          class="text-caption text-medium-emphasis"
+        >
+          Next: Part {{ next.part }} · {{ next.partTitle || next.title }} ↓
+        </div>
+      </div>
       <!-- YouTube sometimes asks viewers on a VPN or shared network to sign in before an embed plays; this always works. -->
       <v-btn
         :href="watchUrl"
@@ -70,15 +102,30 @@
 <script setup lang="ts">
 import type { TutorialVideoDTO } from '@/types'
 
-const props = defineProps<{ video: TutorialVideoDTO }>()
+const props = defineProps<{
+  video: TutorialVideoDTO
+  // The series' next part, when this is a part and another one follows.
+  next?: TutorialVideoDTO | null
+}>()
+
+const emit = defineEmits<{ play: [youtubeId: string] }>()
 
 const playing = ref(false)
+const isPart = computed(() => props.video.part != null && props.video.partCount != null)
+
+// The series list at the top links here.
+const anchorId = computed(() => (isPart.value ? `video-part-${props.video.part}` : undefined))
 
 const videoId = computed(() => encodeURIComponent(props.video.youtubeId))
 // The normal embed, not youtube-nocookie: nocookie never sends the viewer's YouTube sign-in, so YouTube shows its
 // "confirm you're not a bot" wall far more often. The player still loads only after the click.
 const playerUrl = computed(() => `https://www.youtube.com/embed/${videoId.value}?autoplay=1&rel=0`)
 const watchUrl = computed(() => `https://www.youtube.com/watch?v=${videoId.value}`)
+
+const play = () => {
+  playing.value = true
+  emit('play', props.video.youtubeId)
+}
 </script>
 
 <style scoped>

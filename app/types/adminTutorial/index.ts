@@ -135,6 +135,8 @@ export interface AdminTutorialVideoDTO {
   madeForKids: boolean
   language: string
   durationSeconds: number
+  /** Its place in a series (a long tutorial as several short videos); null for a single video. */
+  part?: AdminTutorialVideoPartDTO | null
   fileSize: number | null
   reviewNote: string | null
   youTubeVideoId: string | null
@@ -153,6 +155,17 @@ export interface AdminTutorialVideoDTO {
   previewUrl: string | null
   /** A short signed link to the cover (the YouTube thumbnail). */
   thumbnailUrl: string | null
+}
+
+export interface AdminTutorialVideoPartDTO {
+  number: number
+  count: number
+  title: string | null
+  /** The heading of the tutorial's section the part ends with; the page shows the video after it. */
+  afterHeading: string | null
+  /** The series' YouTube playlist, once its first part is published. */
+  playlistUrl: string | null
+  inPlaylist: boolean
 }
 
 /** The YouTube fields the admin reviews; what is sent to YouTube on approval (or on save, once published). */
