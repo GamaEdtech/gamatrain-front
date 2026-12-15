@@ -13,7 +13,7 @@
         Study resources for {{ schoolName }} students
       </h2>
       <p class="gtext-t5 text-grey600 mt-1 mb-0">
-        Past papers, exams and lessons for the boards this school follows.
+        Exams, lessons, study materials and past papers for the boards this school follows.
       </p>
     </div>
 
@@ -205,7 +205,7 @@ watch(boards, (list) => {
   if (!list.some(board => board.code === activeCode.value)) activeCode.value = list[0]?.code
 }, { immediate: true })
 const activeTab = reactive<Record<number, SchoolResourceType | undefined>>({})
-// A board opens on its first tab.
+// A board opens on its first tab: the backend sends exams first.
 const activeTabOf = (board: { code: number, tabs: { type: SchoolResourceType }[] }) => activeTab[board.code] ?? board.tabs[0]?.type
 
 // Each tab's "See all" is its board's search list at its own URL (/search/paper/cambridge), resolved in the server's render.
