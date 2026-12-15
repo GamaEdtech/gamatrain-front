@@ -61,6 +61,12 @@
             ref="boardsRef"
             :school-boards="contentData.boards || []"
           />
+          <!-- Study resources of the school's boards: links from each school page to its boards' papers, exams and lessons. -->
+          <school-detail-study-resources
+            :school-id="contentData.id"
+            :school-name="contentData.name"
+            :school-boards="contentData.boards || []"
+          />
           <school-detail-school-description
             ref="descriptionRef"
             :content="contentData"
