@@ -103,6 +103,8 @@ const headers: DataTableHeader<AdminTutorialVideoDTO>[] = [
   { title: 'ID', key: 'id', sortable: false, width: '5vw' },
   { title: 'YouTube title', key: 'title', sortable: false, width: '22vw' },
   { title: 'Tutorial', key: 'tutorialTitle', sortable: false, width: '18vw', getText: item => `${item.tutorialId} · ${item.tutorialTitle ?? '-'}` },
+  // A long tutorial's series: one video per part, uploaded to YouTube in part order.
+  { title: 'Part', key: 'part', sortable: false, width: '6vw', getText: item => (item.part ? `${item.part.number}/${item.part.count}` : '-') },
   { title: 'Length', key: 'durationSeconds', sortable: false, width: '6vw', getText: item => formatVideoDuration(item.durationSeconds) },
   { title: 'Privacy', key: 'privacy', sortable: false, width: '7vw' },
   { title: 'Uploaded', key: 'creationDate', sortable: false, width: '10vw', type: 'date', dateFormat: 'DD/MM/YYYY HH:mm' },

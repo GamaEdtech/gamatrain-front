@@ -120,6 +120,28 @@
                   <td>Length</td>
                   <td>{{ formatVideoDuration(video.durationSeconds) }}</td>
                 </tr>
+                <template v-if="video.part">
+                  <!-- One part of a series: YouTube gets the parts in order, so a later part waits for the earlier ones. -->
+                  <tr>
+                    <td>Part</td>
+                    <td>{{ video.part.number }} of {{ video.part.count }} · {{ video.part.title ?? '-' }}</td>
+                  </tr>
+                  <tr v-if="video.part.afterHeading">
+                    <td>Shown after</td>
+                    <td>{{ video.part.afterHeading }}</td>
+                  </tr>
+                  <tr v-if="video.part.playlistUrl">
+                    <td>Series playlist</td>
+                    <td>
+                      <a
+                        :href="video.part.playlistUrl"
+                        target="_blank"
+                        rel="noopener"
+                      >All parts on YouTube</a>
+                      <span v-if="video.status === 'Published' && !video.part.inPlaylist"> (this part not added yet)</span>
+                    </td>
+                  </tr>
+                </template>
                 <tr v-if="video.fileSize">
                   <td>File</td>
                   <td>{{ (video.fileSize / 1024 / 1024).toFixed(1) }} MB</td>
