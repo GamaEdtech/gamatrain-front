@@ -830,7 +830,7 @@ const { boardItemProps, boardFilterKeys } = useBoardTitles()
 // Define layout and page metadata
 definePageMeta({
   layout: 'test-maker-layout',
-  middleware: ['auth', 'user-type'],
+  middleware: ['auth', 'user-type', 'exam-maker'],
 })
 
 useHead({

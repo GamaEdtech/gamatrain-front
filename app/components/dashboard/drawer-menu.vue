@@ -274,7 +274,7 @@ const { user } = useUser()
 const { mdAndDown } = useDisplay()
 const route = useRoute()
 const auth = useAuth()
-const { canAddEducationalContent } = useUserPermissions()
+const { canAddEducationalContent, canAddExam } = useUserPermissions()
 
 const items = computed(() => [
   {
@@ -318,6 +318,7 @@ const items = computed(() => [
         title: 'Exam maker',
         link: '/user/exam',
         icon: 'md:library_add',
+        status: !canAddExam.value,
       },
     ],
   },
