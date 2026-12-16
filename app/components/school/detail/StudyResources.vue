@@ -154,6 +154,7 @@
 <script setup lang="ts">
 import type { SchoolResourceItem, SchoolResourceType } from '~/composables/useSchoolStudyResources'
 import type { SlugContentType } from '~/utils/contentPath'
+import type { SearchServiceId } from '~/types/search'
 
 interface SchoolBoard {
   code?: number | string | null
@@ -208,10 +209,17 @@ const activeTab = reactive<Record<number, SchoolResourceType | undefined>>({})
 // A board opens on its first tab: the backend sends exams first.
 const activeTabOf = (board: { code: number, tabs: { type: SchoolResourceType }[] }) => activeTab[board.code] ?? board.tabs[0]?.type
 
-// Each tab's "See all" is its board's search list at its own URL (/search/paper/cambridge), resolved in the server's render.
+// Each tab's "See all" is its board's search list at its own URL (/search/past-papers/cambridge), resolved in the server's
+// render. The search names the exam list `quizhub`: an unknown type would fall back to the past papers.
+const searchTypes: Record<SchoolResourceType, SearchServiceId> = {
+  'exam': 'quizhub',
+  'tutorial': 'tutorial',
+  'study-materials': 'study-materials',
+  'paper': 'paper',
+}
 const linkKey = (code: number, type: SchoolResourceType) => `${code}:${type}`
 const { links: searchLinks, ready: searchLinksReady } = useSearchLinks(() => Object.fromEntries(boards.value.flatMap(board =>
-  board.tabs.map(tab => [linkKey(board.code, tab.type), { type: tab.type, section: board.code }]))))
+  board.tabs.map(tab => [linkKey(board.code, tab.type), { type: searchTypes[tab.type], section: board.code }]))))
 await searchLinksReady
 
 const itemType = (type: SchoolResourceType): SlugContentType => (type === 'exam' ? 'exam' : type === 'tutorial' ? 'tutorial' : 'paper')
