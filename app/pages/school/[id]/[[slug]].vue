@@ -11,6 +11,7 @@
           <school-detail-school-header
             :content="contentData"
             :rating-data="ratingData"
+            :view-count="viewCount"
             @leave-comment="openCommentDialog"
           />
           <school-detail-join-hint :school-id="contentData.id" />
@@ -410,6 +411,8 @@ if (!contentDataRaw.value?.data) {
     fatal: true,
   })
 }
+
+const { views: viewCount } = useSchoolViews(() => contentDataRaw.value?.data?.id, () => contentDataRaw.value?.data?.viewCount)
 
 const { url: canonicalUrl } = await useCanonicalContentPath('school', contentDataRaw.value.data.id, contentDataRaw.value.data.slug)
 
