@@ -3,12 +3,12 @@ import type { ApiResult } from '@/types'
 /** A tab of a school's study resources, by the search page's type names. */
 export type SchoolResourceType = 'paper' | 'study-materials' | 'exam' | 'tutorial'
 
-/** One item: the fields of the backend's "related" rows that the list shows. */
+/** One item: the fields of the backend's search rows (the board's own search list) that the list shows. */
 export interface SchoolResourceItem {
   id: string | number
   title: string
   title_url?: string | null
-  q_file_pages?: string | number | null
+  edu_year?: string | number | null
   tests_num?: string | number | null
 }
 
@@ -25,10 +25,10 @@ export interface SchoolResourceBoard {
 }
 
 /**
- * A school page's study resources (`search/schools/{id}/resources`): for each board the school follows, the tabs with at
- * least 5 published items and 5 of them picked for this school. The backend leaves out short tabs and empty boards. The
- * same for every visitor, so no token or cookie is sent and Cloudflare can cache it; loaded during SSR so the links are in
- * the HTML crawlers read. Only asked when the school has an enabled board; a failed request is just no section.
+ * A school page's study resources (`search/schools/{id}/resources`): for each board the school follows, the tabs whose
+ * board search list (the "See all" page's own) has at least 5 items, with that list's total and 5 of its rows picked for
+ * this school. The backend leaves out short tabs and empty boards. The same for every visitor, so no token or cookie is
+ * sent and the CDN can cache it; loaded during SSR so the links are in the HTML crawlers read. Only asked when the school has an enabled board; a failed request is just no section.
  */
 export const useSchoolStudyResources = (schoolId: MaybeRefOrGetter<string | number>, enabled: MaybeRefOrGetter<boolean>) =>
   useAsyncData(

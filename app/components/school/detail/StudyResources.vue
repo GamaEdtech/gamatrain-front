@@ -216,12 +216,20 @@ await searchLinksReady
 
 const itemType = (type: SchoolResourceType): SlugContentType => (type === 'exam' ? 'exam' : type === 'tutorial' ? 'tutorial' : 'paper')
 
+// The second line: what it is, with its year (papers; their titles already name the session) or question count (exams).
+const kindLabels: Record<SchoolResourceType, string> = {
+  'paper': 'Past paper',
+  'study-materials': 'Study material',
+  'exam': 'Exam',
+  'tutorial': 'Tutorial',
+}
 const detailOf = (type: SchoolResourceType, item: SchoolResourceItem) => {
-  const pages = Number(item.q_file_pages)
+  const year = Number(item.edu_year)
   const questions = Number(item.tests_num)
-  if ((type === 'paper' || type === 'study-materials') && pages > 0) return `${pages} ${pages === 1 ? 'page' : 'pages'}`
-  if (type === 'exam' && questions > 0) return `${questions} ${questions === 1 ? 'question' : 'questions'}`
-  return ''
+  const extra = type === 'exam'
+    ? (questions > 0 ? `${questions} ${questions === 1 ? 'question' : 'questions'}` : '')
+    : (type !== 'tutorial' && year > 0 ? String(year) : '')
+  return extra ? `${kindLabels[type]} · ${extra}` : kindLabels[type]
 }
 </script>
 
