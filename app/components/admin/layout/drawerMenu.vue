@@ -426,6 +426,11 @@ const items = computed(() => [
     value: 'school',
     subMenuList: [
       {
+        title: 'All schools',
+        link: '/admin/schools',
+        icon: 'md:list_alt_outlined',
+      },
+      {
         title: 'General ',
         link: '/admin/schools/contributions', badgeKey: 'SchoolContributions',
         icon: 'md:account_balance_outlined',

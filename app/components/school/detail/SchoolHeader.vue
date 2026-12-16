@@ -54,6 +54,18 @@
           Write the first review
         </v-btn>
       </template>
+      <span
+        v-if="viewCount"
+        class="d-inline-flex align-center ga-1 text-grey500"
+      >
+        <v-icon
+          size="18"
+          aria-hidden="true"
+        >
+          mdi-eye-outline
+        </v-icon>
+        {{ viewCountText }}
+      </span>
     </div>
 
     <school-detail-school-chips :content-data="content" />
@@ -99,6 +111,8 @@ interface QuickAction {
 const props = defineProps<{
   content: SchoolDetailDTO
   ratingData?: SchoolRatingDTO | null
+  /** People who opened this page (counted from their browsers). */
+  viewCount?: number
 }>()
 
 // Picks for the side-by-side comparison, shared with the school list.
@@ -129,6 +143,8 @@ const locationLine = computed(() => {
 
 const averageRate = computed(() => Number(props.ratingData?.averageRate) || 0)
 const reviewCount = computed(() => props.ratingData?.totalCount || 0)
+// The same digits in the server's render and the browser.
+const viewCountText = computed(() => `${(props.viewCount ?? 0).toLocaleString('en-US')} ${props.viewCount === 1 ? 'view' : 'views'}`)
 
 const firstPhone = computed(() =>
   (props.content.phoneNumber || '').split('/').map(p => p.trim()).find(Boolean) || '')
