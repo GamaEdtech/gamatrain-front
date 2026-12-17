@@ -32,43 +32,49 @@
       <user-dashboard-create-content-button-skeleton />
     </template>
     <template v-else-if="!loadingGetDashboardData && dashboardInfo">
-      <!-- A compact header (name, XP level, streak), your place this week, then the profile quests (collapsed, only while some are
-           left), school goal and streak; then the badges. The photo, name and school quests are edited on the profile page. -->
+      <!-- Daily things first: the compact header and your place, then badges, plan, stats and the role's own section. The setup
+           tasks (profile quests, school goal, streak) come last, inside the panel, and only for the roles they fit. -->
       <user-profile-progress-panel
         class="w-100"
-        @quest="openProfilePage"
-      />
-      <user-dashboard-badges-strip />
-      <user-dashboard-subscription-banner :subscription="dashboardInfo.user.subscription" />
-      <user-dashboard-statistics
-        :score="dashboardInfo.user.points || 0"
-        :unread-message="dashboardInfo.unreadMessages?.total || 0"
         :roles="dashboardInfo.user.roles || []"
-      />
-      <v-row class="w-100 ma-0">
-        <v-col
-          v-if="dashboardInfo.user.roles?.includes('Student')"
-          cols="12"
-          md="8"
-          class="pa-0 pr-0 pr-md-2"
+        @quest="openProfilePage"
+      >
+        <user-dashboard-badges-strip />
+        <user-dashboard-subscription-banner :subscription="dashboardInfo.user.subscription" />
+        <user-dashboard-statistics
+          :score="dashboardInfo.user.points || 0"
+          :unread-message="dashboardInfo.unreadMessages?.total || 0"
+          :roles="dashboardInfo.user.roles || []"
+        />
+        <v-row
+          v-if="isStudent"
+          class="w-100 ma-0"
         >
-          <user-dashboard-exam-section :exam-data="dashboardInfo.examSuggestions" />
-        </v-col>
-        <v-col
-          cols="12"
-          md="4"
-          class="pa-0 mt-4 mt-md-0"
-        >
-          <user-dashboard-support-widget />
-        </v-col>
-      </v-row>
+          <v-col
+            cols="12"
+            md="8"
+            class="pa-0 pr-0 pr-md-2"
+          >
+            <user-dashboard-exam-section :exam-data="dashboardInfo.examSuggestions" />
+          </v-col>
+          <v-col
+            cols="12"
+            md="4"
+            class="pa-0 mt-4 mt-md-0"
+          >
+            <user-dashboard-support-widget />
+          </v-col>
+        </v-row>
 
-      <template v-if="!dashboardInfo.user.roles?.includes('Student')">
-        <p class="text-body-1 text-sm-h6 font-weight-bold text-grey900 mb-1 w-100">
-          {{ dashboardInfo.user.roles?.includes('Teacher') ? 'Create & Share' : 'Get Involved' }}
-        </p>
-        <user-dashboard-create-content-button :data="dashboardInfo.stats" />
-      </template>
+        <template v-else>
+          <p class="text-body-1 text-sm-h6 font-weight-bold text-grey900 mb-n2 w-100">
+            {{ dashboardInfo.user.roles?.includes('Teacher') ? 'Create & Share' : 'Get Involved' }}
+          </p>
+          <user-dashboard-create-content-button :data="dashboardInfo.stats" />
+          <!-- Without the exam section beside it, support takes the full width instead of a third of an empty row. -->
+          <user-dashboard-support-widget />
+        </template>
+      </user-profile-progress-panel>
     </template>
   </div>
 </template>
@@ -88,6 +94,7 @@ useHead({
 const { getDashboardData, loadingGetDashboardData } = useProfile()
 
 const dashboardInfo = ref<GetDashboardDataDTO | null>()
+const isStudent = computed(() => !!dashboardInfo.value?.user.roles?.includes('Student'))
 
 /** The quests the panel can't open in place (photo, names, school) are fields of the profile page. */
 const openProfilePage = () => navigateTo('/user/profile')

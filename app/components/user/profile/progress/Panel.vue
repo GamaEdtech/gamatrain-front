@@ -15,6 +15,20 @@
         v-if="me?.ranked"
         :me="me"
       />
+    </template>
+
+    <v-skeleton-loader
+      v-else-if="loadingProgress"
+      type="image, list-item-two-line@3"
+      class="rounded-lg"
+    />
+
+    <!-- The rest of the dashboard (badges, plan, exams or content, support). -->
+    <slot />
+
+    <!-- Setup tasks last, and only those that fit the user: profile quests while some are left, the school goal for students and
+         teachers, the practice streak for students. They used to sit beside the header and left a big empty area. -->
+    <template v-if="progress">
       <!-- Profile quests stay out of the way: one collapsed row while something is left, gone once all are done. -->
       <v-expansion-panels
         v-if="questsLeft > 0"
@@ -45,26 +59,23 @@
           </v-expansion-panel-text>
         </v-expansion-panel>
       </v-expansion-panels>
-      <!-- Full-width rows, then the school goal and the streak side by side: a tall side column beside one short row left a
-           big empty area (2026-12-17). -->
-      <div class="d-flex flex-wrap ga-4 align-stretch">
+      <div
+        v-if="showSchoolGoal || showStreak"
+        class="d-flex flex-wrap ga-4 align-stretch"
+      >
         <user-profile-progress-school-goal
+          v-if="showSchoolGoal"
           :school="progress.school"
           class="progress-panel__half"
           @pick-school="emit('quest', 'school')"
         />
         <user-profile-progress-practice-streak
+          v-if="showStreak"
           :practice="progress.practice"
           class="progress-panel__half"
         />
       </div>
     </template>
-
-    <v-skeleton-loader
-      v-else-if="loadingProgress"
-      type="image, list-item-two-line@3"
-      class="rounded-lg"
-    />
 
     <lazy-common-modal-base
       v-if="mounted.currentStatusSentence"
@@ -142,7 +153,11 @@ import type { EditProfileDTO, ExperienceDTO, LeaderboardMeDTO, ProfileQuestCode,
 /** Quests the page itself handles (its photo picker and name fields), plus picking a school. */
 type PageQuest = 'avatar' | 'firstName' | 'lastName' | 'school'
 
+const props = withDefaults(defineProps<{ roles?: string[] }>(), { roles: () => [] })
 const emit = defineEmits<{ quest: [code: PageQuest] }>()
+
+const showSchoolGoal = computed(() => props.roles.includes('Student') || props.roles.includes('Teacher'))
+const showStreak = computed(() => props.roles.includes('Student'))
 
 const { progress, loadingProgress, getProgress } = useProfileProgress()
 const { getMe } = useLeaderboard()
