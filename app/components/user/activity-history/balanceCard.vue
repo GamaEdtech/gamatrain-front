@@ -4,7 +4,7 @@
       class="text-body-1 font-weight-regular text-grey400 cursor-pointer"
       @click="toggleBalanceVisibility"
     >
-      {{ commission ? 'Total commission' : 'Main balance' }}
+      {{ commission ? 'Total commission' : 'Your XP' }}
       <v-icon
         color="grey400"
         size="14"
@@ -13,7 +13,7 @@
     </span>
 
     <div
-      v-if="isLoading || (commission && loadingCommission)"
+      v-if="commission ? loadingCommission : loadingXp"
       class="d-flex align-center my-3"
     >
       <v-skeleton-loader
@@ -43,74 +43,45 @@
     </div>
     <div
       v-else
-      class="d-flex align-end position-relative my-3"
+      class="d-flex flex-column align-center my-2"
     >
-      <span class="text-caption font-weight-semibold text-primary mr-1">¢</span>
-      <span class="text-h4 font-weight-bold text-white">{{ $numberFormat((Math.floor(balance))) }}</span>
-      <img
-        class="sign-wallet-amount position-absolute"
-        src="@/assets/images/wallet/wallet-amount.png"
-        alt="Wallet Amount"
-      >
+      <span class="text-h4 font-weight-bold text-white">{{ $numberFormat(me?.xp ?? 0) }} <span class="text-body-1 text-primary">XP</span></span>
+      <span
+        v-if="me"
+        class="text-caption text-grey400"
+      >Level {{ me.level }} · {{ me.levelTitle }}</span>
     </div>
 
-    <div class="d-flex align-center justify-center">
-      <template v-if="!commission">
-        <div
-          class="d-flex flex-column align-center justify-center ga-1 opacity-60"
-        >
-          <v-icon
-            color="grey400"
-            size="20"
-          >
-            md:upload
-          </v-icon>
-          <span class="text-caption font-weight-regular text-primary">Top up</span>
-        </div>
-        <v-divider
-          :thickness="3"
-          color="grey900"
-          vertical
-          class="mx-3"
-        />
-      </template>
-      <div
-        class="d-flex flex-column align-center justify-center ga-1 cursor-pointer"
-        @click="commission ? (showPayoutModal = true) : (showWithdrawModal = true)"
+    <!-- Commission is money and can be paid out. XP is a score: it is never bought, spent or withdrawn. -->
+    <div
+      v-if="commission"
+      class="d-flex flex-column align-center justify-center ga-1 cursor-pointer"
+      @click="showPayoutModal = true"
+    >
+      <v-icon
+        color="grey400"
+        size="20"
       >
-        <v-icon
-          color="grey400"
-          size="20"
-        >
-          md:download
-        </v-icon>
-        <span class="text-caption font-weight-regular text-primary">Withdraw</span>
-      </div>
-      <v-divider
-        :thickness="3"
-        color="grey900"
-        vertical
-        class="mx-3"
-      />
-      <div class="d-flex flex-column align-center justify-center ga-1 opacity-60">
-        <v-icon
-          color="grey400"
-          size="20"
-        >
-          md:sync_alt
-        </v-icon>
-        <span class="text-caption font-weight-regular text-primary">Transfer</span>
-      </div>
+        md:download
+      </v-icon>
+      <span class="text-caption font-weight-regular text-primary">Withdraw</span>
     </div>
-
-    <modals-withdraw
-      v-if="!commission"
-      v-model:show-dialog="showWithdrawModal"
-      :user-balance="balance"
-      @update-balance="fetchBalance"
-    />
-    <user-commission-payout-modal
+    <nuxt-link
       v-else
+      to="/leader-board"
+      class="d-flex flex-column align-center justify-center ga-1 text-decoration-none"
+    >
+      <v-icon
+        color="grey400"
+        size="20"
+      >
+        md:leaderboard
+      </v-icon>
+      <span class="text-caption font-weight-regular text-primary">Leaderboard</span>
+    </nuxt-link>
+
+    <user-commission-payout-modal
+      v-if="commission"
       v-model:show-dialog="showPayoutModal"
       @requested="emit('payoutRequested')"
     />
@@ -119,6 +90,7 @@
 
 <script setup lang="ts">
 import { ref, onMounted } from 'vue'
+import type { LeaderboardMeDTO } from '@/types'
 
 interface IBalanceCard {
   commission?: { totalAmountUsd: number } | null
@@ -133,9 +105,10 @@ const props = withDefaults(defineProps<IBalanceCard>(), {
 const emit = defineEmits(['payoutRequested'])
 
 const { $numberFormat } = useNuxtApp()
-const { balance, isLoading, fetchBalance } = useCoinBalance()
+const { getMe } = useLeaderboard()
+const me = ref<LeaderboardMeDTO | null>(null)
+const loadingXp = ref(false)
 const showBalance = ref(true)
-const showWithdrawModal = ref(false)
 const showPayoutModal = ref(false)
 
 const toggleBalanceVisibility = () => {
@@ -145,15 +118,19 @@ const toggleBalanceVisibility = () => {
 const route = useRoute()
 const router = useRouter()
 
-onMounted(() => {
-  fetchBalance()
-
+onMounted(async () => {
   // Stripe onboarding sends the owner back here with ?stripe=return (finished or left) or ?stripe=refresh (link
   // expired): reopen the withdraw dialog, which re-reads the Stripe status, and drop the query so a reload doesn't.
   if (props.commission && route.query.stripe) {
     showPayoutModal.value = true
     const { stripe: _stripe, ...query } = route.query
     router.replace({ query })
+  }
+  if (!props.commission) {
+    loadingXp.value = true
+    const response = await getMe()
+    if (response.succeeded && response.data) me.value = response.data
+    loadingXp.value = false
   }
 })
 </script>
@@ -165,12 +142,6 @@ onMounted(() => {
    height: 190px;
    max-width : 340px;
    border-radius: 16px;
-}
-.sign-wallet-amount{
-  width: 14px;
-  height: 14px;
-  right: -14px;
-  top: 4px;
 }
 .dot {
   width: 10px;

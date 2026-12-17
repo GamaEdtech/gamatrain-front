@@ -289,7 +289,8 @@ const checkAndGetPointQuestion = async () => {
         directionWalletAniamtion.value = 1
         isStartSuccessAnimation.value = true
       }
-      else {
+      // A wrong answer costs nothing since points became XP (2026-12-17): no "coins lost" animation for a 0.
+      else if (response.data.points) {
         questionReward.value = Math.abs(response.data.points)
         directionWalletAniamtion.value = -1
         isStartFailCoinAnimation.value = true

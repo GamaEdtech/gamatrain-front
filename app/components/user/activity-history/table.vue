@@ -81,7 +81,7 @@
           <div
             class="text-grey700 text-caption d-flex justify-center align-center font-weight-bold text-center ga-1"
           >
-            {{ $numberFormat(item.points) }}<span class="text-caption text-grey500 font-weight-regular">{{ item.points > 1 ? 'GEMS' : 'GEM' }}</span>
+            {{ $numberFormat(item.points) }}<span class="text-caption text-grey500 font-weight-regular">XP</span>
           </div>
         </template>
         <template #[`item.isDebit`]="{ item }">
@@ -180,7 +180,7 @@
           <span
             class="text-grey700 text-caption d-flex align-center font-weight-bold text-center ga-1"
           >
-            {{ $numberFormat(item.points) }}<span class="text-caption text-grey500 font-weight-regular">Points</span>
+            {{ $numberFormat(item.points) }}<span class="text-caption text-grey500 font-weight-regular">XP</span>
           </span>
           <div class="w-100 d-flex align-center justify-space-between">
             <div

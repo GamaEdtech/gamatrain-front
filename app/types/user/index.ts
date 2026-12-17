@@ -14,6 +14,8 @@ export interface AdminUserDTO {
   registrationDate: string
   referralId: string
   roles?: Role[] | null
+  /** Taken off every leaderboard by an admin (content bots, staff). */
+  excludedFromLeaderboards?: boolean
 }
 export interface AdminTokenDTO {
   token: string
@@ -55,6 +57,7 @@ export interface GetUsersParams {
   email: string
   referralId: string
   role?: Role | null
+  excludedFromLeaderboards?: boolean | null
 }
 
 export interface SearchFilterUser {

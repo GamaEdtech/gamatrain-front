@@ -34,7 +34,7 @@
       </v-avatar>
       <div>
         <p class="text-body-1 font-weight-medium text-grey500 mb-0">
-          Score
+          XP
         </p>
         <p class="text-h6 font-weight-bold text-grey900 mb-0">
           {{ formatNumber(score || 0) }}
