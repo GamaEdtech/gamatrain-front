@@ -11,50 +11,52 @@
         @edit-handle="usernameOpen = true"
       />
 
-      <div class="d-flex flex-wrap ga-4 align-start">
-        <div class="d-flex flex-column ga-4 progress-panel__main">
-          <user-profile-progress-your-place
-            v-if="me?.ranked"
-            :me="me"
-          />
-          <!-- Profile quests stay out of the way: one collapsed row while something is left, gone once all are done. -->
-          <v-expansion-panels
-            v-if="questsLeft > 0"
-            flat
-            class="progress-panel__quests"
-          >
-            <v-expansion-panel rounded="lg">
-              <v-expansion-panel-title>
-                <div class="d-flex align-center ga-3 w-100 pr-2">
-                  <span class="text-body-1 font-weight-bold text-grey900">Complete your profile</span>
-                  <span class="text-body-2 text-grey600">{{ progress.quests.length - questsLeft }} of {{ progress.quests.length }}</span>
-                  <v-progress-linear
-                    :model-value="progress.percent"
-                    color="primary"
-                    bg-color="grey200"
-                    height="6"
-                    rounded
-                    class="progress-panel__quest-bar"
-                    aria-hidden="true"
-                  />
-                </div>
-              </v-expansion-panel-title>
-              <v-expansion-panel-text>
-                <user-profile-progress-quest-list
-                  :quests="progress.quests"
-                  @start="start"
-                />
-              </v-expansion-panel-text>
-            </v-expansion-panel>
-          </v-expansion-panels>
-        </div>
-        <div class="d-flex flex-column ga-4 progress-panel__side">
-          <user-profile-progress-school-goal
-            :school="progress.school"
-            @pick-school="emit('quest', 'school')"
-          />
-          <user-profile-progress-practice-streak :practice="progress.practice" />
-        </div>
+      <user-profile-progress-your-place
+        v-if="me?.ranked"
+        :me="me"
+      />
+      <!-- Profile quests stay out of the way: one collapsed row while something is left, gone once all are done. -->
+      <v-expansion-panels
+        v-if="questsLeft > 0"
+        flat
+        class="progress-panel__quests"
+      >
+        <v-expansion-panel rounded="lg">
+          <v-expansion-panel-title>
+            <div class="d-flex align-center ga-3 w-100 pr-2">
+              <span class="text-body-1 font-weight-bold text-grey900">Complete your profile</span>
+              <span class="text-body-2 text-grey600">{{ progress.quests.length - questsLeft }} of {{ progress.quests.length }}</span>
+              <v-progress-linear
+                :model-value="progress.percent"
+                color="primary"
+                bg-color="grey200"
+                height="6"
+                rounded
+                class="progress-panel__quest-bar"
+                aria-hidden="true"
+              />
+            </div>
+          </v-expansion-panel-title>
+          <v-expansion-panel-text>
+            <user-profile-progress-quest-list
+              :quests="progress.quests"
+              @start="start"
+            />
+          </v-expansion-panel-text>
+        </v-expansion-panel>
+      </v-expansion-panels>
+      <!-- Full-width rows, then the school goal and the streak side by side: a tall side column beside one short row left a
+           big empty area (2026-12-17). -->
+      <div class="d-flex flex-wrap ga-4 align-stretch">
+        <user-profile-progress-school-goal
+          :school="progress.school"
+          class="progress-panel__half"
+          @pick-school="emit('quest', 'school')"
+        />
+        <user-profile-progress-practice-streak
+          :practice="progress.practice"
+          class="progress-panel__half"
+        />
       </div>
     </template>
 
@@ -206,11 +208,6 @@ defineExpose({ refresh })
 </script>
 
 <style scoped>
-.progress-panel__main {
-  flex: 999 1 420px;
-  min-width: 0;
-}
-
 .progress-panel__quests :deep(.v-expansion-panel) {
   border: 1px solid rgb(var(--v-theme-borderSubtle));
 }
@@ -219,8 +216,8 @@ defineExpose({ refresh })
   max-width: 160px;
 }
 
-.progress-panel__side {
-  flex: 1 1 300px;
+.progress-panel__half {
+  flex: 1 1 320px;
   min-width: 0;
 }
 </style>
