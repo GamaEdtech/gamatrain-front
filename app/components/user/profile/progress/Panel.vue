@@ -3,6 +3,7 @@
     <template v-if="progress">
       <user-profile-progress-level-header
         :progress="progress"
+        :me="me"
         :first-name="user?.firstName"
         :last-name="user?.lastName"
         :avatar-uri="user?.avatarUri"
@@ -11,11 +12,42 @@
       />
 
       <div class="d-flex flex-wrap ga-4 align-start">
-        <user-profile-progress-quest-list
-          :quests="progress.quests"
-          class="progress-panel__main"
-          @start="start"
-        />
+        <div class="d-flex flex-column ga-4 progress-panel__main">
+          <user-profile-progress-your-place
+            v-if="me?.ranked"
+            :me="me"
+          />
+          <!-- Profile quests stay out of the way: one collapsed row while something is left, gone once all are done. -->
+          <v-expansion-panels
+            v-if="questsLeft > 0"
+            flat
+            class="progress-panel__quests"
+          >
+            <v-expansion-panel rounded="lg">
+              <v-expansion-panel-title>
+                <div class="d-flex align-center ga-3 w-100 pr-2">
+                  <span class="text-body-1 font-weight-bold text-grey900">Complete your profile</span>
+                  <span class="text-body-2 text-grey600">{{ progress.quests.length - questsLeft }} of {{ progress.quests.length }}</span>
+                  <v-progress-linear
+                    :model-value="progress.percent"
+                    color="primary"
+                    bg-color="grey200"
+                    height="6"
+                    rounded
+                    class="progress-panel__quest-bar"
+                    aria-hidden="true"
+                  />
+                </div>
+              </v-expansion-panel-title>
+              <v-expansion-panel-text>
+                <user-profile-progress-quest-list
+                  :quests="progress.quests"
+                  @start="start"
+                />
+              </v-expansion-panel-text>
+            </v-expansion-panel>
+          </v-expansion-panels>
+        </div>
         <div class="d-flex flex-column ga-4 progress-panel__side">
           <user-profile-progress-school-goal
             :school="progress.school"
@@ -103,7 +135,7 @@
 </template>
 
 <script setup lang="ts">
-import type { EditProfileDTO, ExperienceDTO, ProfileQuestCode, User } from '@/types'
+import type { EditProfileDTO, ExperienceDTO, LeaderboardMeDTO, ProfileQuestCode, User } from '@/types'
 
 /** Quests the page itself handles (its photo picker and name fields), plus picking a school. */
 type PageQuest = 'avatar' | 'firstName' | 'lastName' | 'school'
@@ -111,6 +143,10 @@ type PageQuest = 'avatar' | 'firstName' | 'lastName' | 'school'
 const emit = defineEmits<{ quest: [code: PageQuest] }>()
 
 const { progress, loadingProgress, getProgress } = useProfileProgress()
+const { getMe } = useLeaderboard()
+/** Level, this week and the weekly group, from the leaderboard; the header and "your place" read it. */
+const me = ref<LeaderboardMeDTO | null>(null)
+const questsLeft = computed(() => progress.value?.quests.filter(t => !t.done).length ?? 0)
 const { user, setUser } = useUser()
 
 /** The profile fields edited in their own dialog (the same dialogs as the public profile page). */
@@ -160,8 +196,10 @@ function experienceSaved(data: ExperienceDTO) {
   refresh()
 }
 
-onMounted(() => {
+onMounted(async () => {
   getProgress()
+  const response = await getMe()
+  if (response.succeeded && response.data) me.value = response.data
 })
 
 defineExpose({ refresh })
@@ -171,6 +209,14 @@ defineExpose({ refresh })
 .progress-panel__main {
   flex: 999 1 420px;
   min-width: 0;
+}
+
+.progress-panel__quests :deep(.v-expansion-panel) {
+  border: 1px solid rgb(var(--v-theme-borderSubtle));
+}
+
+.progress-panel__quest-bar {
+  max-width: 160px;
 }
 
 .progress-panel__side {

@@ -6,8 +6,8 @@
         height="180"
         class="w-100 rounded-lg"
       />
-      <user-dashboard-subscription-banner-skeleton />
       <user-dashboard-badges-strip-skeleton />
+      <user-dashboard-subscription-banner-skeleton />
       <user-dashboard-statistics-skeleton />
       <v-row class="w-100 ma-0">
         <v-col
@@ -32,15 +32,14 @@
       <user-dashboard-create-content-button-skeleton />
     </template>
     <template v-else-if="!loadingGetDashboardData && dashboardInfo">
-      <!-- One header (name, @username, profile level, points, streak, rank), then the quests, school goal and streak. It used to
-           follow a second header card with its own avatar, level and "next steps" (the same items as the quests). The photo, name
-           and school quests are edited on the profile page. -->
+      <!-- A compact header (name, XP level, streak), your place this week, then the profile quests (collapsed, only while some are
+           left), school goal and streak; then the badges. The photo, name and school quests are edited on the profile page. -->
       <user-profile-progress-panel
         class="w-100"
         @quest="openProfilePage"
       />
+      <user-dashboard-badges-strip />
       <user-dashboard-subscription-banner :subscription="dashboardInfo.user.subscription" />
-      <user-dashboard-badges-strip :earned-badge-ids="[]" />
       <user-dashboard-statistics
         :score="dashboardInfo.user.points || 0"
         :unread-message="dashboardInfo.unreadMessages?.total || 0"

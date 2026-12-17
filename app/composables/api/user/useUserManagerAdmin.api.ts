@@ -17,6 +17,7 @@ const totalCount = ref(0)
 const pageCount = ref(0)
 const loadingDeleteItem = ref(false)
 const loadingToggleStatus = ref(false)
+const loadingLeaderboardExcluded = ref(false)
 const loadingAddItem = ref(false)
 const loadingGetItemById = ref(false)
 const loadingEditItem = ref(false)
@@ -41,7 +42,7 @@ export const useUserManagerAdmin = () => {
   const { handleApiResponseError, handleApiCatchError, createApiFailure } = useApiErrorHandler()
 
   const getData = async (params: GetUsersParams) => {
-    const { page, pageSize, hasReferral, firstName, lastName, email, referralId, role } = params
+    const { page, pageSize, hasReferral, firstName, lastName, email, referralId, role, excludedFromLeaderboards } = params
     loadingGetData.value = true
     try {
       const query: Record<string, string | number | boolean | null> = {
@@ -54,6 +55,7 @@ export const useUserManagerAdmin = () => {
         'Email': email,
         'ReferralId': referralId,
         'Roles': role ?? null,
+        'ExcludedFromLeaderboards': excludedFromLeaderboards ?? null,
       }
       const response = await useApiService.get<
         ApiResult<ResponseListDTO<AdminUserDTO>>
@@ -159,6 +161,34 @@ export const useUserManagerAdmin = () => {
     }
     finally {
       loadingToggleStatus.value = false
+    }
+  }
+
+  // Takes an account (a content bot, staff) off every leaderboard and out of this week's group, or puts it back.
+  const setLeaderboardExcluded = async (id: string, excluded: boolean) => {
+    try {
+      loadingLeaderboardExcluded.value = true
+      const response = await useApiService.put<
+        ApiResult<boolean>
+      >(
+        `/api/v2/admin/leaderboard/accounts/${id}/excluded`,
+        { excluded },
+      )
+      if (response.succeeded) {
+        $toast.success(excluded ? 'Taken off the leaderboards' : 'Back on the leaderboards')
+      }
+      else {
+        handleApiResponseError(response)
+      }
+      return response
+    }
+    catch (err: unknown) {
+      handleApiCatchError(err)
+
+      return createApiFailure<boolean>(err, false)
+    }
+    finally {
+      loadingLeaderboardExcluded.value = false
     }
   }
 
@@ -405,7 +435,7 @@ export const useUserManagerAdmin = () => {
     }
   }
 
-  return { loadingGetData, data, getData, totalCount, pageCount, deleteItem, loadingDeleteItem, toggleStatus, loadingToggleStatus, addItem, loadingAddItem, getItemById, loadingGetItemById, editItem, loadingEditItem, editPassword, loadingEditPassword,
+  return { loadingGetData, data, getData, totalCount, pageCount, deleteItem, loadingDeleteItem, toggleStatus, loadingToggleStatus, setLeaderboardExcluded, loadingLeaderboardExcluded, addItem, loadingAddItem, getItemById, loadingGetItemById, editItem, loadingEditItem, editPassword, loadingEditPassword,
     loadingGetToken, loadingDeleteToken, loadingGenerateToken, getToken, deleteToken, generateToken, tokenInfo, loadingGetPermission, permission, getPermission, editPermission, loadingEditPermission,
   }
 }
