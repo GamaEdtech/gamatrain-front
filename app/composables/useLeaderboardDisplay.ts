@@ -67,5 +67,8 @@ export const useLeaderboardDisplay = () => {
 
   const xp = (n?: number | null) => `${(n ?? 0).toLocaleString('en-US')} XP`
 
-  return { animal, group, family, familyOf, tier, timeLeft, xp }
+  /** A group of one has no badge zone yet (size 0): it opens once someone else joins. */
+  const zone = (size: number) => (size > 0 ? `top ${size} earn${size === 1 ? 's' : ''} a badge` : 'badges open when more join')
+
+  return { animal, group, family, familyOf, tier, timeLeft, xp, zone }
 }

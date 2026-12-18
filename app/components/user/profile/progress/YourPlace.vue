@@ -31,7 +31,7 @@
             <template v-else-if="me.group.rank === 1">
               You lead the group ·
             </template>
-            top {{ me.group.zoneSize }} earn a badge · {{ display.timeLeft(me.endsAt) }} left
+            {{ display.zone(me.group.zoneSize) }} · {{ display.timeLeft(me.endsAt) }} left
           </p>
         </template>
         <template v-else>
