@@ -81,9 +81,35 @@
             </v-card>
 
             <v-skeleton-loader
-              v-else-if="loadingGroup && !group"
+              v-else-if="(loadingGroup && !group) || loadingMe"
               type="list-item-avatar@6"
             />
+
+            <!-- Teachers, parents and staff earn XP but aren't ranked, so there is no group to join. -->
+            <v-card
+              v-else-if="notRanked"
+              rounded="xl"
+              variant="outlined"
+              class="lb-card pa-6 text-center"
+            >
+              <div class="lb-big-emoji">
+                🎓
+              </div>
+              <div class="text-h6 font-weight-bold text-grey900 mt-2">
+                The leaderboard is for students
+              </div>
+              <div class="text-body-2 text-grey600 mt-1 mb-4">
+                You still earn XP, levels and badges for what you contribute. See how students are doing this week.
+              </div>
+              <v-btn
+                color="primary"
+                rounded="lg"
+                class="text-none font-weight-bold"
+                @click="tab = 'everyone'"
+              >
+                See the student board
+              </v-btn>
+            </v-card>
 
             <v-card
               v-else-if="group && !group.joined"
@@ -122,7 +148,7 @@
                     {{ group.name }} group
                   </div>
                   <div class="text-caption text-grey500">
-                    {{ group.members }} of {{ group.capacity }} learners · top {{ group.zoneSize }} earn a badge
+                    {{ group.members }} of {{ group.capacity }} learners · {{ display.zone(group.zoneSize) }}
                   </div>
                 </div>
               </div>
@@ -386,21 +412,23 @@
               You vs you, last 8 weeks
             </div>
 
-            <v-divider class="my-4" />
+            <template v-if="me.ranked">
+              <v-divider class="my-4" />
 
-            <v-switch
-              :model-value="me.hidden"
-              color="primary"
-              density="compact"
-              hide-details
-              inset
-              label="Hide me from boards"
-              :loading="savingHidden"
-              @update:model-value="toggleHidden"
-            />
-            <div class="text-caption text-grey500">
-              You keep earning XP and see your own place. Others don't see you.
-            </div>
+              <v-switch
+                :model-value="me.hidden"
+                color="primary"
+                density="compact"
+                hide-details
+                inset
+                label="Hide me from boards"
+                :loading="savingHidden"
+                @update:model-value="toggleHidden"
+              />
+              <div class="text-caption text-grey500">
+                You keep earning XP and see your own place. Others don't see you.
+              </div>
+            </template>
           </v-card>
 
           <leaderboard-earn-xp />
@@ -478,6 +506,8 @@ const me = ref<LeaderboardMeDTO | null>(null)
 const loadingBoard = ref(false)
 const loadingGroup = ref(false)
 const loadingSchools = ref(false)
+/** Until it's known whether the caller is ranked, the group tab waits, so a teacher never sees "join a group" flash by. */
+const loadingMe = ref(false)
 const savingHidden = ref(false)
 const now = ref(Date.now())
 
@@ -514,8 +544,10 @@ const loadSchools = async () => {
 
 const loadMe = async () => {
   if (!isAuthenticated.value) return
+  loadingMe.value = true
   const response = await api.getMe()
   if (response.succeeded && response.data) me.value = response.data
+  loadingMe.value = false
 }
 
 const loadTab = async () => {
@@ -547,8 +579,11 @@ onMounted(async () => {
 })
 onBeforeUnmount(() => clearInterval(timer))
 
+/** Signed in, but not on the boards: only students are ranked. */
+const notRanked = computed(() => me.value?.ranked === false)
+
 const podium = computed<LeaderboardPersonDTO[]>(() => {
-  if (tab.value === 'group') return group.value?.joined ? group.value.entries.slice(0, 3) : []
+  if (tab.value === 'group') return group.value?.joined && !notRanked.value ? group.value.entries.slice(0, 3) : []
   return board.value?.scopeAvailable ? board.value.entries.slice(0, 3) : []
 })
 

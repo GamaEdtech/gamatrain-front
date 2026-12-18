@@ -29,7 +29,7 @@
         v-if="next"
         class="ma-0 text-body-2 text-grey700"
       >
-        Next: <b>{{ next.name }} · {{ display.tier(next.tier).name }}</b>, {{ next.goal - next.value }} more {{ next.unit }}
+        Next: <b>{{ next.name }}</b>, {{ next.goal - next.value }} more {{ next.unit }}
       </p>
       <div class="d-flex flex-wrap ga-5">
         <div
@@ -81,7 +81,7 @@
             >{{ display.family(badge.family) }}</span>
           </template>
           <v-list-item-title class="text-body-2 font-weight-bold">
-            {{ badge.name }} · <span :style="{ color: display.tier(badge.tier).color }">{{ display.tier(badge.tier).name }}</span>
+            {{ titles[badge.family] ?? badge.family }} · <span :style="{ color: display.tier(badge.tier).color }">{{ display.tier(badge.tier).name }}</span>
           </v-list-item-title>
           <v-list-item-subtitle class="text-caption">
             {{ badge.earned ? 'Earned' : `${Math.min(badge.value, badge.goal)} of ${badge.goal} ${badge.unit}` }}
@@ -110,7 +110,7 @@
         <span class="badge-emoji">🎉</span>
         <div>
           <div class="text-body-1 font-weight-bold">
-            New badge: {{ unlocked?.name }} · {{ unlocked ? display.tier(unlocked.tier).name : '' }}
+            New badge: {{ unlocked?.name }}
           </div>
           <div class="text-caption">
             {{ unlockedMore > 0 ? `and ${unlockedMore} more · ` : '' }}Keep going!
