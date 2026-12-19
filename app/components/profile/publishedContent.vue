@@ -253,13 +253,7 @@ const props = defineProps<{
 
 const selectedType = ref<ContentFilter>('all')
 const { formatNumber } = useFormatNumber()
-const { $dayjs } = useNuxtApp()
-
-const formatUtcDate = (value: string) => {
-  const date = $dayjs.utc(value)
-
-  return date.isValid() ? date.format('MMM D, YYYY') : ''
-}
+const { formatUtc } = useDateTime()
 
 const paperCategory = GENERAL_SEARCH_CATEGORIES.find(category => category.value === 'Past Papers')!
 const examCategory = GENERAL_SEARCH_CATEGORIES.find(category => category.value === 'Exam Hub')!
@@ -303,7 +297,7 @@ const mapPaper = (item: PublicProfilePastPaperDTO): PublishedContentItem => ({
   description: `${formatNumber(item.viewCount)} views`,
   metric: `${formatNumber(item.downloadCount)} downloads`,
   metricIcon: 'md:download',
-  date: formatUtcDate(item.creationDate),
+  date: formatUtc(item.creationDate, 'MMM D, YYYY'),
   publishedAt: new Date(item.creationDate).getTime(),
   to: contentPath('paper', item.id, item.slug),
   imageUri: item.thumbnailUri,
@@ -316,7 +310,7 @@ const mapExam = (item: PublicProfileExamDTO): PublishedContentItem => ({
   description: `${formatNumber(item.questionCount)} questions${item.durationMinutes ? ` · ${item.durationMinutes} minutes` : ''}`,
   metric: `${formatNumber(item.participantCount)} attempts`,
   metricIcon: 'md:person_check',
-  date: formatUtcDate(item.creationDate),
+  date: formatUtc(item.creationDate, 'MMM D, YYYY'),
   publishedAt: new Date(item.creationDate).getTime(),
   to: contentPath('exam', item.id, item.slug),
   imageUri: item.thumbnailUri,
@@ -329,7 +323,7 @@ const mapPost = (item: PublicProfilePostDTO): PublishedContentItem => ({
   description: item.summary || `${formatNumber(item.likeCount)} likes`,
   metric: `${formatNumber(item.viewCount)} views`,
   metricIcon: 'md:visibility',
-  date: formatUtcDate(item.publishDate),
+  date: formatUtc(item.publishDate, 'MMM D, YYYY'),
   publishedAt: new Date(item.publishDate).getTime(),
   to: contentPath('post', item.id, item.slug),
   imageUri: item.imageUri,
