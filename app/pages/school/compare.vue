@@ -11,7 +11,7 @@
       </h1>
       <v-switch
         v-model="onlyDifferences"
-        color="primaryStrong"
+        color="primary"
         density="compact"
         hide-details
         inset
@@ -74,6 +74,15 @@
       border
       rounded="lg"
     >
+      <div
+        v-if="schools.length > 1"
+        class="compare-scroll-hint d-flex d-sm-none align-center justify-center ga-2 px-3 py-2 text-caption text-grey600"
+      >
+        <v-icon size="20">
+          md:swipe
+        </v-icon>
+        Swipe horizontally to compare schools
+      </div>
       <v-table
         class="compare-table"
         fixed-header
@@ -385,5 +394,22 @@ useHead({
 .compare-table__best {
   background: rgba(var(--v-theme-success), 0.1);
   font-weight: 600;
+}
+
+@media (max-width: 599.98px) {
+  .compare-table :deep(table) {
+    min-width: 0;
+  }
+
+  .compare-table__label {
+    width: 104px;
+    min-width: 104px;
+    max-width: 104px;
+  }
+
+  .compare-table__school {
+    width: 180px;
+    min-width: 180px;
+  }
 }
 </style>

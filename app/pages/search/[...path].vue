@@ -55,6 +55,7 @@
           >
             <span class="text-h6 font-weight-bold">Be the first to add content to this category.</span>
             <v-btn
+              v-if="canShowCreateAction"
               class="text-body-1 font-weight-bold"
               width="250"
               color="primaryStrong"
@@ -96,11 +97,16 @@ definePageMeta({
 })
 
 const route = useRoute()
+const auth = useAuth()
+const { canAddExam } = useUserPermissions()
 const searchQuery = useSearchQuery()
 const searchState = useSearchState()
 const { $stripHtmlTags } = useNuxtApp()
 
 const activeService = computed(() => normalizeSearchService(searchQuery.value.type))
+const canShowCreateAction = computed(() =>
+  activeService.value !== 'quizhub' || !auth.isAuthenticated.value || canAddExam.value,
+)
 
 const filters = useSearchFilters({
   activeService,
@@ -156,7 +162,6 @@ const changeFilter = async (query, titles) => {
 }
 
 const createLinkAddConent = () => {
-  const auth = useAuth()
   const router = useRouter()
   if (!auth.isAuthenticated.value)
 
@@ -169,6 +174,7 @@ const createLinkAddConent = () => {
         link = '/user/paper/create'
         break
       case 'azmoon':
+        if (!canAddExam.value) return
         link = '/test-maker/create'
         break
       case 'dars':

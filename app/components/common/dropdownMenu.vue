@@ -197,7 +197,7 @@ defineProps({
 
 const { user } = useUser()
 const auth = useAuth()
-const { canAddEducationalContent } = useUserPermissions()
+const { canAddEducationalContent, canAddExam } = useUserPermissions()
 
 const openedGroups = ref([])
 const items = computed(() => [
@@ -242,6 +242,7 @@ const items = computed(() => [
         title: 'Exam maker',
         link: '/user/exam',
         icon: 'md:library_add',
+        status: !canAddExam.value,
       },
     ],
   },

@@ -7,8 +7,13 @@ export const useUserPermissions = () => {
     (user.value?.roles?.includes('Teacher') || user.value?.roles?.includes('Student')) ?? false,
   )
 
+  const canAddExam = computed(() =>
+    (user.value?.roles?.includes('Teacher') || user.value?.roles?.includes('Admin')) ?? false,
+  )
+
   return {
     canAddEducationalContent,
     hasChosenUserType,
+    canAddExam,
   }
 }

@@ -6,6 +6,7 @@
         ref="trayRef"
         color="surface"
         class="compare-tray"
+        :class="{ 'compare-tray--above-mobile-nav': aboveMobileNav }"
         elevation="4"
         role="region"
         aria-label="Schools picked to compare"
@@ -58,6 +59,10 @@
 </template>
 
 <script setup lang="ts">
+defineProps<{
+  aboveMobileNav?: boolean
+}>()
+
 const { items, remove, clear, compareLink } = useSchoolCompare()
 
 // The bar is fixed over the bottom of the screen. Its height goes into --compare-tray-height, so the page keeps that much
@@ -115,11 +120,29 @@ onBeforeUnmount(() => {
   flex-shrink: 0;
   max-width: 220px;
 }
+
+@media (max-width: 959.98px) {
+  .compare-tray--above-mobile-nav {
+    bottom: calc(var(--bottom-nav-height) + env(safe-area-inset-bottom, 0px) + 10px);
+    padding-bottom: 0;
+  }
+}
 </style>
 
 <style>
 /* Room at the end of the page for the bar (0 when it is hidden). */
 body {
   padding-bottom: var(--compare-tray-height, 0px);
+}
+
+/* Reserve space inside the footer so its copyright stays above the raised tray without leaving a white gap after the page. */
+@media (max-width: 959.98px) {
+  body:has(.compare-tray--above-mobile-nav) {
+    padding-bottom: 0;
+  }
+
+  body:has(.compare-tray--above-mobile-nav) #footer-container {
+    padding-bottom: calc(var(--compare-tray-height, 0px) + 10px);
+  }
 }
 </style>
