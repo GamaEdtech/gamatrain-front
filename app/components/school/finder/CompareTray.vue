@@ -135,10 +135,14 @@ body {
   padding-bottom: var(--compare-tray-height, 0px);
 }
 
-/* On mobile school details, the tray already sits above the bottom navigation, so reserving its height on body creates an extra blank area. */
+/* Reserve space inside the footer so its copyright stays above the raised tray without leaving a white gap after the page. */
 @media (max-width: 959.98px) {
   body:has(.compare-tray--above-mobile-nav) {
     padding-bottom: 0;
+  }
+
+  body:has(.compare-tray--above-mobile-nav) #footer-container {
+    padding-bottom: calc(var(--compare-tray-height, 0px) + 10px);
   }
 }
 </style>
