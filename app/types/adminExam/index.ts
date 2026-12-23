@@ -139,6 +139,9 @@ export interface AdminExamQuestionEditDTO {
   trueAnswer: number | null
   resource: string | null
   status: number | null
+  /** The image places (`question`, `a`-`d`) that hold an image once the queued uploads are done, so a text or option
+   * that is only an image counts as given. */
+  imageSlots?: string[]
 }
 
 export type AdminListQuery = Record<string, string | number | boolean | null | undefined>
