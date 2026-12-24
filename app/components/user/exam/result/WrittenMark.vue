@@ -23,6 +23,7 @@
         color="grey100"
         rounded="lg"
         class="pa-3 text-body-2 text-grey800 user-text"
+        dir="auto"
       >
         <template v-if="question.user_text">
           {{ question.user_text }}
@@ -43,7 +44,10 @@
       text="This question is done on paper and isn't marked online. Compare your work with the worked answer below."
     />
 
-    <div v-if="question.answer_full || fullAnswerFile">
+    <div
+      v-if="question.answer_full || fullAnswerFile"
+      :dir="questionDir(question.direction)"
+    >
       <div class="text-caption font-weight-bold text-grey600 mb-1">
         Worked answer
       </div>
@@ -61,7 +65,11 @@
     </div>
 
     <template v-if="question.marked_by === 'self'">
-      <div v-if="points.length">
+      <v-locale-provider
+        v-if="points.length"
+        :rtl="questionDir(question.direction) === 'rtl'"
+        :dir="questionDir(question.direction)"
+      >
         <div class="text-caption font-weight-bold text-grey600 mb-1">
           Mark scheme{{ canMark ? ': tick each point your answer makes' : '' }}
         </div>
@@ -81,11 +89,14 @@
                 class="test-text"
                 v-html="sanitizeUserHtml(point.text)"
               />
-              <span class="text-grey600 font-weight-bold text-no-wrap">[{{ marksText(point.marks) }}]</span>
+              <span
+                class="text-grey600 font-weight-bold text-no-wrap"
+                dir="ltr"
+              >[{{ marksText(point.marks) }}]</span>
             </span>
           </template>
         </v-checkbox>
-      </div>
+      </v-locale-provider>
 
       <div v-else-if="canMark">
         <div class="text-caption font-weight-bold text-grey600 mb-1">
