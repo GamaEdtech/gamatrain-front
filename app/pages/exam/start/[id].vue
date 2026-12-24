@@ -381,6 +381,11 @@ const hhmmss = (secs) => {
 }
 
 const handleAnswerUpdate = (itemId, value) => {
+  // Clearing a written answer's text leaves the question unanswered, like the eraser.
+  if (typeof value === 'string' && !value.trim()) {
+    eraseTest(itemId)
+    return
+  }
   examStats.answerData[itemId] = value
   const index = examStats.notAnsweredArr.indexOf(itemId)
   if (index > -1) {
@@ -480,7 +485,7 @@ const endExam = async () => {
       `/api/v2/exams/${contentData.value.exam.id}/end`,
       {
         startID: contentData.value.startID,
-        answers: examStats.answerData,
+        answers: submittedAnswers(),
         timeSpentSeconds,
       },
     )
@@ -508,6 +513,17 @@ const endExam = async () => {
   finally {
     submit_loading.value = false
   }
+}
+
+// A choice goes as its option number, a written answer as {text}; unanswered questions are left out.
+const submittedAnswers = () => {
+  const answers = {}
+  for (const test of contentData.value.tests) {
+    const value = examStats.answerData[test.id]
+    if (value == null) continue
+    answers[test.id] = isWrittenQuestionType(test.type) ? { text: String(value) } : value
+  }
+  return answers
 }
 
 // Replace, so the browser's Back button leaves the result for the page before the exam.

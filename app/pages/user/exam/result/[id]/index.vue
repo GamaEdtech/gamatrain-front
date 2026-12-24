@@ -24,6 +24,9 @@
 
       <user-exam-result-answers
         :questions="contentData?.result"
+        :result-id="resultId"
+        :result-owner="contentData?.resultOwner"
+        @updated="contentData = $event"
       />
     </template>
   </v-container>
