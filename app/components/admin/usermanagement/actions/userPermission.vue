@@ -144,7 +144,7 @@ const roles = shallowRef<Role[]>([])
 const roleList = ['Admin', 'Teacher', 'Student', 'Advisor', 'Finance']
 
 const systemClaims = shallowRef<SystemClaims[]>([])
-const systemClaimList = ['AutoConfirmSchoolContribution', 'AutoConfirmSchoolImage', 'AutoConfirmSchoolComment', 'AutoConfirmPost', 'AutoConfirmRemoveSchoolImage', 'AutoConfirmPostComment']
+const systemClaimList = ['AutoConfirmSchoolContribution', 'AutoConfirmSchoolImage', 'AutoConfirmSchoolComment', 'AutoConfirmPost', 'AutoConfirmRemoveSchoolImage', 'AutoConfirmPostComment', 'FreeExamExport']
 
 // Endpoint grants. The backend lists only the endpoints a grant can open (area -> controller -> endpoint) and replaces
 // the user's whole list on save, so every ticked value is sent back, not just the changes.

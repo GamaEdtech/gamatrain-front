@@ -1,7 +1,7 @@
 import type { ExperienceDTO, ProfileVisibility, Gender } from '@/types'
 
 export type Role = 'Admin' | 'Teacher' | 'Student' | 'Advisor' | 'Finance'
-export type SystemClaims = 'AutoConfirmSchoolContribution' | 'AutoConfirmSchoolImage' | 'AutoConfirmSchoolComment' | 'AutoConfirmPost' | 'AutoConfirmRemoveSchoolImage' | 'AutoConfirmPostComment'
+export type SystemClaims = 'AutoConfirmSchoolContribution' | 'AutoConfirmSchoolImage' | 'AutoConfirmSchoolComment' | 'AutoConfirmPost' | 'AutoConfirmRemoveSchoolImage' | 'AutoConfirmPostComment' | 'FreeExamExport'
 
 export interface AdminUserDTO {
   id: number
