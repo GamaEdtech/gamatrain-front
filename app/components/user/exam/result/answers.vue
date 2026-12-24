@@ -287,6 +287,8 @@ const getQuestionStatusText = (question: ExamResultQuestionDTO) => {
       case 'toMark': return 'To mark'
       case 'selfMarked': return 'Self-marked'
       case 'notMarked': return 'On paper'
+      case 'marking': return 'Marking…'
+      case 'aiMarked': return 'AI-marked'
       default: return 'No answer'
     }
   }
@@ -299,6 +301,8 @@ const getQuestionChipColor = (question: ExamResultQuestionDTO) => {
       case 'right': return 'success'
       case 'toMark': return 'warning'
       case 'selfMarked': return 'info'
+      case 'marking': return 'warning'
+      case 'aiMarked': return 'deep-purple'
       default: return 'grey500'
     }
   }

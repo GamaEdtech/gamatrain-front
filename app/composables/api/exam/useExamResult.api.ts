@@ -7,6 +7,8 @@ import type {
   ExamAnalyzeDetailResponseDTO,
   ExamResultDetailDTO,
   ExamSelfMarkQuestionDTO,
+  ExamAiMarkingStatusDTO,
+  ExamAiMarkResponseDTO,
 } from '@/types'
 
 export const useExamResult = () => {
@@ -62,8 +64,9 @@ export const useExamResult = () => {
     }
   }
 
-  const getItemById = async (id: string | number) => {
-    loadingGetItemById.value = true
+  /** quiet: reload without the loading skeleton (the result page polling while the AI marks). */
+  const getItemById = async (id: string | number, quiet = false) => {
+    if (!quiet) loadingGetItemById.value = true
 
     try {
       const response = await useApiService.get<ApiResult<ExamResultResponseDTO>>(
@@ -81,7 +84,7 @@ export const useExamResult = () => {
       return createApiFailure<ExamResultResponseDTO>(err)
     }
     finally {
-      loadingGetItemById.value = false
+      if (!quiet) loadingGetItemById.value = false
     }
   }
 
@@ -136,7 +139,45 @@ export const useExamResult = () => {
     }
   }
 
+  const loadingAiMark = ref(false)
+
+  /** Whether the caller can have answers AI-marked now, the price per answer and the gems left. */
+  const getAiMarkingStatus = async () => {
+    try {
+      return await useApiService.get<ApiResult<ExamAiMarkingStatusDTO>>('/api/v2/exams/ai-marking')
+    }
+    catch (err: unknown) {
+      return createApiFailure<ExamAiMarkingStatusDTO>(err)
+    }
+  }
+
+  /** Sends the result's written answers for AI marking. A refusal for no plan or no gems left is answered with the
+   * plans (upgradeSuggestions), not an error toast. */
+  const requestAiMarking = async (resultId: string | number) => {
+    loadingAiMark.value = true
+    try {
+      const response = await useApiService.post<ApiResult<ExamAiMarkResponseDTO>>(`/api/v2/exams/${resultId}/result/ai-mark`, {})
+      if (!response.succeeded) {
+        const reference = response.errors?.[0]?.reference
+        const isPlanRefusal = reference === 'noSubscription' || reference === 'noQuota'
+        handleApiResponseError(response, undefined, !isPlanRefusal)
+      }
+
+      return response
+    }
+    catch (err: unknown) {
+      handleApiCatchError(err)
+      return createApiFailure<ExamAiMarkResponseDTO>(err)
+    }
+    finally {
+      loadingAiMark.value = false
+    }
+  }
+
   return {
+    getAiMarkingStatus,
+    requestAiMarking,
+    loadingAiMark,
     selfMark,
     loadingSelfMark,
     loadingGetData,

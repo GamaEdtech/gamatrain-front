@@ -64,6 +64,64 @@
       >
     </div>
 
+    <!-- Marked by the AI: the mark points it found met, and its feedback. -->
+    <template v-if="question.marked_by === 'ai'">
+      <v-alert
+        v-if="question.outcome === 'marking'"
+        type="info"
+        variant="tonal"
+        density="compact"
+        icon="md:auto_awesome"
+        text="The AI is marking this answer. It usually takes under a minute."
+      />
+      <v-locale-provider
+        v-else
+        :rtl="questionDir(question.direction) === 'rtl'"
+        :dir="questionDir(question.direction)"
+      >
+        <div
+          v-if="points.length"
+          class="text-caption font-weight-bold text-grey600 mb-1"
+        >
+          Mark scheme, as the AI marked it
+        </div>
+        <div
+          v-for="point in points"
+          :key="point.id"
+          class="d-flex align-start ga-2 text-body-2 text-grey800 mb-1"
+        >
+          <v-icon
+            :color="metPoints.includes(point.id) ? 'success' : 'error'"
+            size="18"
+            class="mt-1"
+            :aria-label="metPoints.includes(point.id) ? 'Met' : 'Not met'"
+          >
+            {{ metPoints.includes(point.id) ? 'md:check' : 'md:close' }}
+          </v-icon>
+          <span
+            class="test-text"
+            v-html="sanitizeUserHtml(point.text)"
+          />
+          <span
+            class="text-grey600 font-weight-bold text-no-wrap"
+            dir="ltr"
+          >[{{ marksText(point.marks) }}]</span>
+        </div>
+        <v-sheet
+          v-if="question.feedback"
+          rounded="lg"
+          color="deep-purple-lighten-5"
+          class="pa-3 mt-2 text-body-2 text-grey800 feedback"
+          dir="auto"
+        >
+          <div class="text-caption font-weight-bold text-deep-purple-darken-2 mb-1">
+            AI feedback
+          </div>
+          {{ question.feedback }}
+        </v-sheet>
+      </v-locale-provider>
+    </template>
+
     <template v-if="question.marked_by === 'self'">
       <v-locale-provider
         v-if="points.length"
@@ -174,6 +232,7 @@ const points = computed(() => props.question.mark_points ?? [])
 const fullAnswerFile = computed(() => getQuestionFile(props.question.answer_full_file))
 const markChoices = computed(() => Array.from({ length: maxMarks.value + 1 }, (_, i) => i))
 
+const metPoints = computed(() => props.question.points_met ?? [])
 const ticked = ref<number[]>([])
 const chosen = ref<number>(0)
 
@@ -205,6 +264,8 @@ const statusText = computed(() => {
     case 'toMark': return 'Waiting for your marks'
     case 'selfMarked': return `Your marks: ${savedMarks.value ?? 0} / ${maxMarks.value}`
     case 'notMarked': return 'Done on paper'
+    case 'marking': return 'Marking by AI…'
+    case 'aiMarked': return `AI marks: ${savedMarks.value ?? 0} / ${maxMarks.value}`
     case 'noAnswer': return 'No answer'
     default: return `${savedMarks.value ?? 0} / ${maxMarks.value}`
   }
@@ -215,6 +276,8 @@ const statusColor = computed(() => {
     case 'right': return 'success'
     case 'toMark': return 'warning'
     case 'selfMarked': return 'info'
+    case 'marking': return 'warning'
+    case 'aiMarked': return 'deep-purple'
     default: return 'grey600'
   }
 })
@@ -234,6 +297,10 @@ onMounted(() => renderMath(rootRef.value))
 .user-text {
   white-space: pre-wrap;
   overflow-wrap: anywhere;
+}
+
+.feedback {
+  white-space: pre-wrap;
 }
 
 .answer-img {

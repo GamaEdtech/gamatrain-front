@@ -179,6 +179,12 @@
             </p>
           </div>
 
+          <exam-ai-marking-box
+            v-model="aiMarkingOn"
+            :status="contentData?.aiMarking"
+            :answers="examStats.answerData"
+          />
+
           <!-- Submit buttons -->
           <v-row class="mb-4 mb-md-16 mt-4">
             <v-col
@@ -240,6 +246,8 @@ const fetchError = ref(null)
 // A guest can't start an exam: ask them to sign in here rather than showing an error.
 const needsSignIn = ref(!auth.getUserToken())
 const submit_loading = ref(false)
+// The AI marking switch above "Send answers": on unless the student turns it off (then nothing is spent).
+const aiMarkingOn = ref(true)
 // Set once the answers are sent and the review step is to be shown: the result it leads to.
 const reviewResultId = ref(null)
 const { getPrompt } = useExamReviews()
@@ -487,6 +495,7 @@ const endExam = async () => {
         startID: contentData.value.startID,
         answers: submittedAnswers(),
         timeSpentSeconds,
+        aiMarking: aiMarkingOn.value,
       },
     )
     // The result id comes back also when the exam was already submitted.

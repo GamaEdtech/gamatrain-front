@@ -22,6 +22,13 @@
         @update-result-analyze="updateResultAnalyze"
       />
 
+      <user-exam-result-ai-marking
+        :ai-marking="contentData?.aiMarking"
+        :result-id="resultId"
+        :result-owner="contentData?.resultOwner"
+        @refresh="refreshResult"
+      />
+
       <user-exam-result-answers
         :questions="contentData?.result"
         :result-id="resultId"
@@ -69,6 +76,12 @@ const fetchResult = async () => {
 onMounted(() => {
   fetchResult()
 })
+
+// Reloads the result without the skeleton: after asking for AI marking, and while the AI is marking.
+const refreshResult = async () => {
+  const response = await getItemById(resultId.value, true)
+  if (response.succeeded && response.data) contentData.value = response.data.result
+}
 
 // The analysis was just bought: keep its text so the next click opens it without charging again.
 const updateResultAnalyze = (analysis: ExamAnalyzeDetailResponseDTO) => {
