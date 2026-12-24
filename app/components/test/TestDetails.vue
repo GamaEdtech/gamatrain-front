@@ -40,34 +40,41 @@
     <div
       ref="textQuestionRef"
       class="container-question w-100 d-flex flex-column align-start justify-start mt-6"
+      :dir="questionDir(contentData.direction)"
     >
-      <test-question-stem
-        :question="contentData.question"
-        :file="contentData.q_file"
-      />
-      <v-radio-group
-        v-if="contentData.type == 'fourchoice' || contentData.type == 'twochoice'
-          || contentData.type == 'tf'"
-        :model-value="selectedAnswer"
-        :readonly="reviewMode || isAnswerSelected"
-        aria-label="Answer options"
-        hide-details
-        class="w-100 px-1 px-sm-3 mt-2"
-        @update:model-value="handleAnswerSelect(String($event))"
+      <v-locale-provider
+        :rtl="questionDir(contentData.direction) === 'rtl'"
+        class="w-100"
       >
-        <test-question-choice
-          v-for="option in options"
-          :key="option.key"
-          :option="option"
-          :status="getChoiceStatus(option.key)"
+        <test-question-stem
+          :question="contentData.question"
+          :file="contentData.q_file"
         />
-      </v-radio-group>
+        <v-radio-group
+          v-if="contentData.type == 'fourchoice' || contentData.type == 'twochoice'
+            || contentData.type == 'tf'"
+          :model-value="selectedAnswer"
+          :readonly="reviewMode || isAnswerSelected"
+          aria-label="Answer options"
+          hide-details
+          class="w-100 px-1 px-sm-3 mt-2"
+          @update:model-value="handleAnswerSelect(String($event))"
+        >
+          <test-question-choice
+            v-for="option in options"
+            :key="option.key"
+            :option="option"
+            :status="getChoiceStatus(option.key)"
+          />
+        </v-radio-group>
+      </v-locale-provider>
     </div>
 
     <div
       v-if="!reviewMode && hasFullAnswer && isFullAnswerVisible"
       ref="fullAnswerRef"
       class="w-100 mt-4 d-flex flex-column align-start justify-start px-2 px-sm-8"
+      :dir="questionDir(contentData.direction)"
     >
       <div
         class="test-text font-weight-bold text-grey600"
