@@ -218,12 +218,26 @@ export interface ExamResultRankDTO {
   area?: ExamResultRankItemDTO
 }
 
+export interface ExamResultMarksDTO {
+  available: number
+  auto: number
+  self: number
+  earned: number
+}
+
 export interface ExamResultTotalStatsDTO {
   num: number
   true: number
   false: number
   noAnswer: number
   percent: number
+  /** Only on an exam with written questions: answers waiting for the student's marks, marked by the student, done on paper. */
+  toMark?: number
+  selfMarked?: number
+  notMarked?: number
+  marks?: ExamResultMarksDTO
+  /** Marks earned (code and the student's own) over marks available; percent counts code-marked answers only. */
+  markedPercent?: number
 }
 
 export interface ExamResultLessonStatsDTO {
@@ -269,6 +283,33 @@ export interface ExamResultQuestionDTO {
   topics_title: string
   testImgAnswers: boolean
   user_answer: string
+  /** The question's marks (1 when unset). */
+  marks?: number
+  /** auto: a choice (or a short answer that matched); self: written, marked by the student; none: done on paper. */
+  marked_by?: ExamMarkedBy
+  /** Marks given; null while a written answer waits for the student's marks. */
+  awarded?: number | null
+  outcome?: ExamMarkOutcome
+  /** Written questions only: what the student typed. */
+  user_text?: string | null
+  mark_points?: ExamMarkPointDTO[]
+  /** Ids of the mark points the student ticked. */
+  points_met?: number[]
+}
+
+export type ExamMarkedBy = 'auto' | 'self' | 'none'
+export type ExamMarkOutcome = 'right' | 'wrong' | 'noAnswer' | 'toMark' | 'selfMarked' | 'notMarked'
+
+export interface ExamMarkPointDTO {
+  id: number
+  text: string
+  marks: number
+}
+
+export interface ExamSelfMarkQuestionDTO {
+  questionId: number
+  awarded?: number
+  points?: number[]
 }
 
 export interface ExamResultDetailDTO {

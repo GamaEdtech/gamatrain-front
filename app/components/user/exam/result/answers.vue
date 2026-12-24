@@ -47,6 +47,18 @@
       </div>
     </div>
 
+    <v-alert
+      v-if="resultOwner && toMarkCount"
+      type="warning"
+      variant="tonal"
+      density="compact"
+      icon="md:rate_review"
+      class="w-100 mt-4"
+    >
+      {{ toMarkCount === 1 ? '1 written answer waits' : `${toMarkCount} written answers wait` }} for your marks.
+      Open each one, compare it with the worked answer and mark it.
+    </v-alert>
+
     <div class="w-100 d-flex flex-wrap ga-2 mt-4">
       <v-card
         v-for="(question, index) in questions"
@@ -78,7 +90,17 @@
           </v-chip>
         </div>
 
-        <div class="d-flex align-center ga-2">
+        <span
+          v-if="isWrittenQuestionType(question.type)"
+          class="text-caption font-weight-bold text-grey700"
+        >
+          {{ writtenMarksText(question) }}
+        </span>
+
+        <div
+          v-else
+          class="d-flex align-center ga-2"
+        >
           <div
             v-for="choice in choices"
             :key="choice"
@@ -124,6 +146,14 @@
           review-mode
         />
 
+        <user-exam-result-written-mark
+          v-if="selectedQuestion && isWrittenQuestionType(selectedQuestion.type)"
+          :question="selectedQuestion"
+          :can-mark="canMark(selectedQuestion)"
+          :saving="loadingSelfMark"
+          @save="saveMark"
+        />
+
         <div class="w-100 d-flex justify-end mt-4">
           <v-btn
             color="primary"
@@ -162,10 +192,19 @@
 </template>
 
 <script setup lang="ts">
-import type { ExamResultQuestionDTO } from '@/types'
+import type { ExamResultDetailDTO, ExamResultQuestionDTO, ExamSelfMarkQuestionDTO } from '@/types'
 
 const props = defineProps<{
   questions?: ExamResultQuestionDTO[]
+  /** The attempt, for saving the student's own marks. */
+  resultId?: string
+  /** Whether the viewer took this exam: only they mark their written answers. */
+  resultOwner?: boolean
+}>()
+
+const emit = defineEmits<{
+  /** A save answered with the whole result again. */
+  updated: [result: ExamResultDetailDTO]
 }>()
 
 const choices = ['1', '2', '3', '4']
@@ -200,7 +239,10 @@ const guideItems = [
 const questions = computed(() => props.questions || [])
 const showQuestionModal = ref(false)
 const showCrashReportModal = ref(false)
-const selectedQuestion = ref<ExamResultQuestionDTO | null>(null)
+// By id, so the dialog shows the new marks once a save brings the result back.
+const selectedQuestionId = ref<string | null>(null)
+const selectedQuestion = computed(() => questions.value.find(t => t.id === selectedQuestionId.value) ?? null)
+const { selfMark, loadingSelfMark } = useExamResult()
 const {
   getChoiceStatus: getSharedChoiceStatus,
   getChoiceClass: getSharedChoiceClass,
@@ -222,7 +264,7 @@ const reportTypeList = [
 ]
 
 const openQuestionModal = (question: ExamResultQuestionDTO) => {
-  selectedQuestion.value = question
+  selectedQuestionId.value = question.id
   showQuestionModal.value = true
 }
 
@@ -239,11 +281,47 @@ const getChoiceClass = (question: ExamResultQuestionDTO, choice: string) => {
 }
 
 const getQuestionStatusText = (question: ExamResultQuestionDTO) => {
+  if (isWrittenQuestionType(question.type)) {
+    switch (question.outcome) {
+      case 'right': return 'Correct'
+      case 'toMark': return 'To mark'
+      case 'selfMarked': return 'Self-marked'
+      case 'notMarked': return 'On paper'
+      default: return 'No answer'
+    }
+  }
   return getSharedQuestionStatusText(question.true_answer, question.user_answer)
 }
 
 const getQuestionChipColor = (question: ExamResultQuestionDTO) => {
+  if (isWrittenQuestionType(question.type)) {
+    switch (question.outcome) {
+      case 'right': return 'success'
+      case 'toMark': return 'warning'
+      case 'selfMarked': return 'info'
+      default: return 'grey500'
+    }
+  }
   return getSharedQuestionChipColor(question.true_answer, question.user_answer)
+}
+
+const toMarkCount = computed(() => questions.value.filter(t => t.outcome === 'toMark').length)
+
+// A written question's marks on its card: given / available, a dash while unmarked.
+const writtenMarksText = (question: ExamResultQuestionDTO) => {
+  const marks = question.marks ?? 1
+  if (question.outcome === 'notMarked') return marksText(marks)
+  return `${question.awarded ?? '–'} / ${marks}`
+}
+
+// Only answers the student typed and the code didn't mark: a blank answer has nothing to mark.
+const canMark = (question: ExamResultQuestionDTO) => !!props.resultOwner && !!props.resultId
+  && (question.outcome === 'toMark' || question.outcome === 'selfMarked')
+
+const saveMark = async (mark: ExamSelfMarkQuestionDTO) => {
+  if (!props.resultId) return
+  const response = await selfMark(props.resultId, [mark])
+  if (response.succeeded && response.data) emit('updated', response.data)
 }
 </script>
 

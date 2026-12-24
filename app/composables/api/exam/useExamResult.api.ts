@@ -5,6 +5,8 @@ import type {
   ResponseListDTO,
   ExamResultResponseDTO,
   ExamAnalyzeDetailResponseDTO,
+  ExamResultDetailDTO,
+  ExamSelfMarkQuestionDTO,
 } from '@/types'
 
 export const useExamResult = () => {
@@ -16,6 +18,7 @@ export const useExamResult = () => {
   const loadingGetData = ref(true)
   const loadingGetItemById = ref(false)
   const loadingGetAnalyzeResultExam = ref(false)
+  const loadingSelfMark = ref(false)
 
   const getData = async (params: GetDataParamsExamResult) => {
     const { page, pageSize, section, base, lesson } = params
@@ -108,7 +111,34 @@ export const useExamResult = () => {
     }
   }
 
+  // The student's own marks for written answers; answers with the whole result again. Self marks never change the score.
+  const selfMark = async (resultId: string | number, questions: ExamSelfMarkQuestionDTO[]) => {
+    loadingSelfMark.value = true
+
+    try {
+      const response = await useApiService.post<ApiResult<ExamResultDetailDTO>>(
+        `/api/v2/exams/${resultId}/result/self-mark`,
+        { questions },
+      )
+      if (response.data == null || !response.succeeded) {
+        handleApiResponseError(response)
+      }
+
+      return response
+    }
+    catch (err: unknown) {
+      handleApiCatchError(err)
+
+      return createApiFailure<ExamResultDetailDTO>(err)
+    }
+    finally {
+      loadingSelfMark.value = false
+    }
+  }
+
   return {
+    selfMark,
+    loadingSelfMark,
     loadingGetData,
     data,
     getData,
