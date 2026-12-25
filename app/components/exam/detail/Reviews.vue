@@ -134,7 +134,7 @@
       </template>
     </v-card>
     <span
-      v-else-if="!isAuthenticated"
+      v-else-if="!isAuthenticatedUi"
       class="text-body-2 text-grey600"
     >
       Took this exam?
@@ -213,7 +213,7 @@ const props = defineProps<{
 const emit = defineEmits<{ changed: [] }>()
 
 const route = useRoute()
-const { isAuthenticated } = useAuth()
+const { isAuthenticated, isAuthenticatedUi } = useAuth()
 const { getReviews, saveReview, saving } = useExamReviews()
 const { $toast } = useNuxtApp()
 

@@ -108,17 +108,28 @@
           </form>
           <template v-else>
             <div class="values">
-              <template
-                v-for="value in row.values"
-                :key="value"
-              >
+              <!-- The CDN rewrites email addresses in the server HTML (spam protection), so the page would not match
+                   the browser's first render; the address is shown once the page is running instead. -->
+              <ClientOnly v-if="row.key === 'email'">
                 <a
-                  v-if="row.href?.(value)"
-                  :href="row.href(value)"
-                  :target="row.key === 'website' ? '_blank' : undefined"
-                  :rel="row.key === 'website' ? 'noopener nofollow' : undefined"
+                  v-for="value in row.values"
+                  :key="value"
+                  :href="`mailto:${value}`"
                 >{{ value }}</a>
-                <span v-else>{{ value }}</span>
+              </ClientOnly>
+              <template v-else>
+                <template
+                  v-for="value in row.values"
+                  :key="value"
+                >
+                  <a
+                    v-if="row.href?.(value)"
+                    :href="row.href(value)"
+                    :target="row.key === 'website' ? '_blank' : undefined"
+                    :rel="row.key === 'website' ? 'noopener nofollow' : undefined"
+                  >{{ value }}</a>
+                  <span v-else>{{ value }}</span>
+                </template>
               </template>
             </div>
             <v-btn
