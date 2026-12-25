@@ -329,12 +329,14 @@ const items = computed(() => [
         link: '/user/exam/result/list',
         icon: 'md:fact_check',
       },
-      {
-        title: 'Exam maker',
-        link: '/user/exam',
-        icon: 'md:library_add',
-        status: !canAddExam.value,
-      },
+      // Only teachers and admins make exams; anyone else would land on a 403, so they don't see it.
+      ...(canAddExam.value
+        ? [{
+            title: 'Exam maker',
+            link: '/user/exam',
+            icon: 'md:library_add',
+          }]
+        : []),
     ],
   },
   {
