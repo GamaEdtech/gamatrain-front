@@ -1510,6 +1510,7 @@ defineRule('required', required)
 // Define layout and page metadata
 definePageMeta({
   layout: 'test-maker-layout',
+  middleware: ['auth', 'exam-maker'],
 })
 
 useSeoMeta({

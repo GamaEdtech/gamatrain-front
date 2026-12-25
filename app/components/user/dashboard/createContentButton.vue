@@ -47,8 +47,9 @@ interface ICreateContentButton {
 }
 
 const props = defineProps<ICreateContentButton>()
+const { canAddExam } = useUserPermissions()
 
-const button_list = reactive([
+const button_list = computed(() => [
   {
     class: 'sample_exam',
     count: props.data?.test?.total || 0,
@@ -56,13 +57,15 @@ const button_list = reactive([
     actionLabel: 'New Past Paper',
     ...CONTENT_TYPE_META.pastPaper,
   },
-  {
-    class: 'online_exam',
-    count: props.data?.test?.total || 0,
-    countLabel: 'published',
-    actionLabel: 'New Quiz',
-    ...CONTENT_TYPE_META.exam,
-  },
+  ...(canAddExam.value
+    ? [{
+        class: 'online_exam',
+        count: props.data?.test?.total || 0,
+        countLabel: 'published',
+        actionLabel: 'New Quiz',
+        ...CONTENT_TYPE_META.exam,
+      }]
+    : []),
 ])
 </script>
 

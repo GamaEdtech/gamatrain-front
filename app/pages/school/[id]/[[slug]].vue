@@ -145,7 +145,7 @@
         @open-auth-dialog="openAuthDialog"
       />
     </v-container>
-    <school-finder-compare-tray />
+    <school-finder-compare-tray above-mobile-nav />
   </div>
 </template>
 
