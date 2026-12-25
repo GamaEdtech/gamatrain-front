@@ -179,6 +179,12 @@
             </p>
           </div>
 
+          <exam-ai-marking-box
+            v-model="aiMarkingOn"
+            :status="contentData?.aiMarking"
+            :answers="examStats.answerData"
+          />
+
           <!-- Submit buttons -->
           <v-row class="mb-4 mb-md-16 mt-4">
             <v-col
@@ -240,6 +246,8 @@ const fetchError = ref(null)
 // A guest can't start an exam: ask them to sign in here rather than showing an error.
 const needsSignIn = ref(!auth.getUserToken())
 const submit_loading = ref(false)
+// The AI marking switch above "Send answers": on unless the student turns it off (then nothing is spent).
+const aiMarkingOn = ref(true)
 // Set once the answers are sent and the review step is to be shown: the result it leads to.
 const reviewResultId = ref(null)
 const { getPrompt } = useExamReviews()
@@ -381,6 +389,11 @@ const hhmmss = (secs) => {
 }
 
 const handleAnswerUpdate = (itemId, value) => {
+  // Clearing a written answer's text leaves the question unanswered, like the eraser.
+  if (typeof value === 'string' && !value.trim()) {
+    eraseTest(itemId)
+    return
+  }
   examStats.answerData[itemId] = value
   const index = examStats.notAnsweredArr.indexOf(itemId)
   if (index > -1) {
@@ -480,8 +493,9 @@ const endExam = async () => {
       `/api/v2/exams/${contentData.value.exam.id}/end`,
       {
         startID: contentData.value.startID,
-        answers: examStats.answerData,
+        answers: submittedAnswers(),
         timeSpentSeconds,
+        aiMarking: aiMarkingOn.value,
       },
     )
     // The result id comes back also when the exam was already submitted.
@@ -508,6 +522,17 @@ const endExam = async () => {
   finally {
     submit_loading.value = false
   }
+}
+
+// A choice goes as its option number, a written answer as {text}; unanswered questions are left out.
+const submittedAnswers = () => {
+  const answers = {}
+  for (const test of contentData.value.tests) {
+    const value = examStats.answerData[test.id]
+    if (value == null) continue
+    answers[test.id] = isWrittenQuestionType(test.type) ? { text: String(value) } : value
+  }
+  return answers
 }
 
 // Replace, so the browser's Back button leaves the result for the page before the exam.

@@ -1,25 +1,22 @@
 <template>
+  <!-- One compact row: who, the XP level and the streak. The photo and name are edited on the profile page. -->
   <v-card
     color="secondary"
     rounded="lg"
     flat
     tag="section"
-    class="pa-4 pa-sm-6 level-header"
-    aria-labelledby="level-header-title"
+    class="pa-3 pa-sm-4 level-header"
+    aria-label="Your level"
   >
-    <div class="d-flex flex-wrap align-center ga-6">
-      <v-progress-circular
-        :model-value="progress.percent"
-        :size="112"
-        :width="8"
-        color="primary"
-        bg-color="onInverseSurfaceMuted"
-        class="flex-shrink-0"
-        :aria-label="`Profile ${progress.percent}% complete`"
+    <div class="d-flex flex-wrap align-center ga-3 ga-sm-4">
+      <nuxt-link
+        to="/user/profile"
+        aria-label="Edit your profile"
       >
         <v-avatar
-          :size="88"
+          :size="48"
           color="teal500"
+          class="level-header__avatar"
         >
           <v-img
             v-if="avatarUri"
@@ -29,28 +26,20 @@
           />
           <span
             v-else
-            class="text-h5 font-weight-bold"
+            class="text-subtitle-1 font-weight-bold"
           >{{ initials }}</span>
         </v-avatar>
-      </v-progress-circular>
+      </nuxt-link>
 
-      <div class="flex-grow-1 level-header__main">
-        <!-- Who: the name and the public @username (one header for the whole dashboard; it used to repeat in a card above). -->
-        <p class="ma-0 text-h6 font-weight-bold text-truncate">
-          <template v-if="fullName">
-            {{ fullName }}
-          </template>
-          <nuxt-link
-            v-else
-            to="/user/profile"
-            class="level-header__link"
-          >Add your name</nuxt-link>
+      <div class="level-header__who">
+        <p class="ma-0 text-subtitle-1 font-weight-bold text-truncate">
+          Hi {{ firstName?.trim() || 'there' }} 👋
         </p>
-        <div class="d-flex align-center ga-1 mb-3 text-body-2 text-onInverseSurfaceSubtle">
+        <div class="d-flex align-center ga-1 text-body-2 text-onInverseSurfaceSubtle">
           <nuxt-link
             v-if="handle"
             :to="`/profile/${encodeURIComponent(handle)}`"
-            class="level-header__link"
+            class="level-header__link text-truncate"
           >@{{ handle }}</nuxt-link>
           <span v-else>No username yet</span>
           <v-btn
@@ -65,70 +54,57 @@
             </v-icon>
           </v-btn>
         </div>
-        <p class="ma-0 text-caption font-weight-bold text-primary level-header__eyebrow">
-          LEVEL {{ levelNumber }} OF {{ PROFILE_LEVELS.length }} · {{ progress.level.toUpperCase() }}
-        </p>
-        <h2
-          id="level-header-title"
-          class="text-h5 font-weight-bold mt-1"
-        >
-          {{ headline }}
-        </h2>
+      </div>
+
+      <div class="level-header__level flex-grow-1">
+        <div class="d-flex align-center ga-2">
+          <v-chip
+            color="primary"
+            variant="flat"
+            size="small"
+            class="font-weight-black"
+          >
+            LV {{ me?.level ?? 1 }}
+          </v-chip>
+          <span class="text-body-2 font-weight-bold">{{ me?.levelTitle ?? 'Newcomer' }}</span>
+          <v-spacer />
+          <span class="text-caption text-onInverseSurfaceSubtle text-no-wrap">{{ formatNumber(me?.xp ?? progress.points) }} XP</span>
+        </div>
         <v-progress-linear
-          :model-value="progress.percent"
+          :model-value="levelPercent"
           color="primary"
           bg-color="onInverseSurfaceMuted"
-          height="10"
+          height="8"
           rounded
-          class="mt-3 level-header__bar"
-          aria-hidden="true"
+          class="mt-2"
+          :aria-label="`Level progress ${levelPercent}%`"
         />
-        <p class="ma-0 mt-2 text-body-2 text-onInverseSurfaceSubtle">
-          Profile {{ progress.percent }}%<template v-if="progress.nextLevelAtPercent !== null">
-            · {{ progress.nextLevel }} at {{ progress.nextLevelAtPercent }}%
-          </template>
+        <p
+          v-if="me"
+          class="ma-0 mt-1 text-caption text-onInverseSurfaceSubtle"
+        >
+          {{ formatNumber(me.nextLevelXp - me.xp) }} XP to level {{ me.level + 1 }}
         </p>
       </div>
 
-      <div class="d-flex flex-wrap ga-3 level-header__stats">
-        <div class="level-header__stat">
-          <p class="ma-0 text-h6 font-weight-bold text-no-wrap">
-            {{ formatNumber(progress.points) }}
-          </p>
-          <p class="ma-0 text-caption text-onInverseSurfaceSubtle">
-            points · Level {{ xpLevel.level }} {{ xpLevel.title }}
-          </p>
-        </div>
-        <div class="level-header__stat">
-          <p class="ma-0 text-h6 font-weight-bold text-no-wrap">
-            {{ progress.practice.current }} {{ progress.practice.current === 1 ? 'day' : 'days' }}
-          </p>
-          <p class="ma-0 text-caption text-onInverseSurfaceSubtle">
-            practice streak
-          </p>
-        </div>
-        <nuxt-link
-          v-if="progress.rank !== null"
-          to="/leader-board"
-          class="level-header__stat level-header__stat--link text-decoration-none"
-        >
-          <p class="ma-0 text-h6 font-weight-bold text-no-wrap">
-            #{{ formatNumber(progress.rank) }}
-          </p>
-          <p class="ma-0 text-caption text-onInverseSurfaceSubtle">
-            on the leaderboard
-          </p>
-        </nuxt-link>
+      <div
+        class="level-header__streak d-flex align-center ga-1"
+        :title="`${progress.practice.current}-day practice streak`"
+      >
+        <span aria-hidden="true">🔥</span>
+        <span class="text-subtitle-1 font-weight-bold">{{ progress.practice.current }}</span>
+        <span class="text-caption text-onInverseSurfaceSubtle">day{{ progress.practice.current === 1 ? '' : 's' }}</span>
       </div>
     </div>
   </v-card>
 </template>
 
 <script setup lang="ts">
-import type { ProfileProgressDTO } from '@/types'
+import type { LeaderboardMeDTO, ProfileProgressDTO } from '@/types'
 
 const props = defineProps<{
   progress: ProfileProgressDTO
+  me?: LeaderboardMeDTO | null
   firstName?: string | null
   lastName?: string | null
   avatarUri?: string | null
@@ -136,33 +112,17 @@ const props = defineProps<{
 }>()
 const emit = defineEmits<{ editHandle: [] }>()
 
-const fullName = computed(() => `${props.firstName?.trim() ?? ''} ${props.lastName?.trim() ?? ''}`.trim())
-// The points level (XP), shown with the points instead of in a second header.
-const xpLevel = computed(() => useLevel(props.progress.points))
-
 const { formatNumber } = useFormatNumber()
-
-const levelNumber = computed(() => profileLevelNumber(props.progress.level))
 
 const initials = computed(() =>
   `${props.firstName?.[0] ?? ''}${props.lastName?.[0] ?? ''}`.toUpperCase() || '?')
 
-/** The fewest quests that reach the next level: the biggest pending ones first. */
-const stepsToNext = computed(() => {
-  const need = (props.progress.nextLevelAtPercent ?? 0) - props.progress.percent
-  let sum = 0
-  let count = 0
-  for (const quest of props.progress.quests.filter(t => !t.done).sort((a, b) => b.percent - a.percent)) {
-    if (sum >= need) break
-    sum += quest.percent
-    count++
-  }
-  return count
-})
-
-const headline = computed(() => {
-  if (props.progress.nextLevel === null) return 'Your profile is complete'
-  return `You're ${stepsToNext.value} ${stepsToNext.value === 1 ? 'step' : 'steps'} from ${props.progress.nextLevel}`
+// The level comes from the backend (level n starts at 50·n·(n−1) XP).
+const levelPercent = computed(() => {
+  const me = props.me
+  if (!me) return 0
+  const span = me.nextLevelXp - me.levelXp
+  return span > 0 ? Math.round(((me.xp - me.levelXp) / span) * 100) : 100
 })
 </script>
 
@@ -171,9 +131,24 @@ const headline = computed(() => {
   color: rgb(var(--v-theme-on-secondary));
 }
 
-.level-header__main {
+.level-header__avatar {
+  box-shadow: 0 0 0 2px rgb(var(--v-theme-primary));
+}
+
+.level-header__who {
   min-width: 0;
-  flex-basis: 260px;
+  flex: 0 1 220px;
+}
+
+.level-header__level {
+  flex-basis: 220px;
+  min-width: 0;
+}
+
+.level-header__streak {
+  padding: 8px 12px;
+  border-radius: 12px;
+  background: rgba(var(--v-theme-on-secondary), 0.08);
 }
 
 .level-header__link {
@@ -183,30 +158,5 @@ const headline = computed(() => {
 .level-header__link:hover,
 .level-header__link:focus-visible {
   text-decoration: underline;
-}
-
-.level-header__eyebrow {
-  letter-spacing: 0.04em;
-}
-
-.level-header__bar {
-  max-width: 460px;
-}
-
-.level-header__stats {
-  flex: 1 1 340px;
-}
-
-.level-header__stat {
-  flex: 1 1 96px;
-  padding: 12px 14px;
-  border-radius: 12px;
-  background: rgba(var(--v-theme-on-secondary), 0.08);
-  color: inherit;
-}
-
-.level-header__stat--link:hover,
-.level-header__stat--link:focus-visible {
-  background: rgba(var(--v-theme-on-secondary), 0.16);
 }
 </style>

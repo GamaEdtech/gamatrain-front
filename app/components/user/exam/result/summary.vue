@@ -267,12 +267,28 @@ const totalStats = computed(() => {
   }
 })
 
-const statItems = computed(() => [
-  { label: 'Correct answers', value: totalStats.value.true, color: 'success' },
-  { label: 'Wrong answers', value: totalStats.value.false, color: 'lightError' },
-  { label: 'No answer', value: totalStats.value.noAnswer, color: 'grey300' },
-  { label: 'Total questions', value: totalStats.value.num, color: 'grey600' },
-])
+const statItems = computed(() => {
+  const items: { label: string, value: string | number, color: string }[] = [
+    { label: 'Correct answers', value: totalStats.value.true, color: 'success' },
+    { label: 'Wrong answers', value: totalStats.value.false, color: 'lightError' },
+    { label: 'No answer', value: totalStats.value.noAnswer, color: 'grey300' },
+    { label: 'Total questions', value: totalStats.value.num, color: 'grey600' },
+  ]
+
+  // An exam with written questions: the score counts what the code marked; the marks total adds the student's own.
+  const total = props.answerStats?.total
+  if (total?.marks) {
+    if (total.toMark) items.push({ label: 'Waiting for your marks', value: total.toMark, color: 'warning' })
+    if (total.notMarked) items.push({ label: 'Done on paper', value: total.notMarked, color: 'grey400' })
+    items.push({
+      label: 'Marks with your own',
+      value: `${total.marks.earned} / ${total.marks.available} (${total.markedPercent ?? 0}%)`,
+      color: 'info',
+    })
+  }
+
+  return items
+})
 
 const chartData = computed<ChartData<'doughnut'>>(() => ({
   labels: ['Correct answers', 'Wrong answers', 'No answer'],

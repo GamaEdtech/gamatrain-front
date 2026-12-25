@@ -388,9 +388,15 @@ const formatDate = (value: string | null | undefined) => {
 }
 const currentTypes = computed(() => [current.value?.subjectTitle, current.value?.topicTitle].filter(Boolean).join(' › '))
 
+// The places that hold an image after this save: a queued new file, or a stored one not queued for removal. The backend
+// counts these, so an option (or the question) that is only an image can be saved; the files are uploaded after the save.
+const imageSlots = () => ['question', 'a', 'b', 'c', 'd'].filter(slot =>
+  imageChanges[slot] instanceof File || (!!images[slot] && imageChanges[slot] !== null))
+
 const submit = async () => {
   const result = await saveQuestion(isNew.value ? null : Number(id.value), {
     ...form,
+    imageSlots: imageSlots(),
     boardId: boardId.value ? Number(boardId.value) : current.value?.boardId ?? null,
     gradeId: gradeId.value ? Number(gradeId.value) : current.value?.gradeId ?? null,
     subjectId: subjectId.value ? Number(subjectId.value) : current.value?.subjectId ?? null,

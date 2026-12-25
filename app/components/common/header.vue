@@ -51,6 +51,10 @@
                 {{ link.icon }}
               </v-icon>
               <span :class="isTransparentMenu ? 'text-white' : 'text-grey800'">{{ link.title }}</span>
+              <leaderboard-live-dot
+                v-if="link.live"
+                class="mb-2"
+              />
               <!-- <span
                 v-if="link.badge"
                 class="text-primary text-caption font-weight-medium py-1 px-2 rounded-pill badge-header"
@@ -218,11 +222,12 @@ const menuLink = [
   // icon: 'md:smart_toy_outlined',
   // badge: 'Beta',
   // },
-  // {
-  //   title: 'Leader Board',
-  //   link: '/leader-board',
-  //   icon: '',
-  // },
+  {
+    title: 'Leaderboard',
+    link: '/leader-board',
+    icon: '',
+    live: true,
+  },
   // {
   // title: 'Governance',
   // link: '/governance',

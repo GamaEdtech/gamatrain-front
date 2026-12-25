@@ -86,6 +86,10 @@
               class="text-body-1 font-medium primary-gray-500 text-item-height"
             >
               {{ item.title }}
+              <leaderboard-live-dot
+                v-if="item.live"
+                class="ml-2"
+              />
               <!-- <div
               v-if="item.value == `messages`"
               class="badge-messages d-flex align-center justify-center rounded-circle text-white text-body-1 font-weight-bold position-absolute"
@@ -165,7 +169,7 @@
       </template>
 
       <div
-        v-for="item in mobileItems"
+        v-for="item in mobileItems.filter(t => !(t.live && auth.isAuthenticated.value))"
         :key="item.title"
         class="d-block d-lg-none"
       >
@@ -188,6 +192,10 @@
             class="text-body-1 font-medium primary-gray-500 text-item-height"
           >
             {{ item.title }}
+            <leaderboard-live-dot
+              v-if="item.live"
+              class="ml-2"
+            />
           </v-list-item-title>
         </v-list-item>
       </div>
@@ -282,6 +290,13 @@ const items = computed(() => [
     icon: 'md:dashboard',
     link: '/user',
     value: 'dashboard',
+  },
+  {
+    title: 'Leaderboard',
+    icon: 'md:leaderboard',
+    link: '/leader-board',
+    value: 'leaderBoard',
+    live: true,
   },
   {
     title: 'Contents',
@@ -402,12 +417,13 @@ const mobileItems = [
     link: '/faq',
     value: 'faq',
   },
-  // {
-  //   title: 'Leader Board',
-  //   icon: 'md:poll',
-  //   link: '/leader-board',
-  //   value: 'getToken',
-  // },
+  {
+    title: 'Leaderboard',
+    icon: 'md:leaderboard',
+    link: '/leader-board',
+    value: 'leaderBoard',
+    live: true,
+  },
   // {
   //   title: 'Governance',
   //   icon: 'md:policy',

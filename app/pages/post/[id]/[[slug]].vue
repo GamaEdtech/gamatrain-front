@@ -111,7 +111,7 @@
                 md:visibility
               </v-icon>
               <span class="gama-text-overline">
-                {{ contentData.viewCount || 0 }}
+                {{ viewCount }}
               </span>
             </div>
             <div class="d-flex align-center ga-1">
@@ -294,6 +294,8 @@ if (!contentData.value) {
     fatal: true,
   })
 }
+
+const { views: viewCount } = useContentViews('posts', () => Number(postId), () => contentData.value?.viewCount)
 
 // Posts carry inline colours written for a white page; the dark theme flips their lightness (utils/darkHtmlColors.ts).
 // Cleaned first so the style attributes are in the sanitizer's normal form (v-safe-html still cleans the result).
