@@ -166,7 +166,13 @@
                   >Add it</nuxt-link>
                 </template>
                 <template v-else>
-                  {{ cell.text }}
+                  <!-- The CDN rewrites email addresses in the server HTML, which would not match the browser's first render. -->
+                  <ClientOnly v-if="cell.clientOnly">
+                    {{ cell.text }}
+                  </ClientOnly>
+                  <template v-else>
+                    {{ cell.text }}
+                  </template>
                   <v-icon
                     v-if="cell.best"
                     size="16"
@@ -208,6 +214,8 @@ interface Cell {
   text: string
   best?: boolean
   missing?: boolean
+  // Shown only in the browser (emails: see the template).
+  clientOnly?: boolean
 }
 
 const route = useRoute()
@@ -334,7 +342,7 @@ const groups = computed(() => {
       title: 'Contact',
       rows: [
         { label: 'Phone', cells: list.map(school => (school.phoneNumber ? { text: school.phoneNumber } : missing())) },
-        { label: 'Email', cells: list.map(school => (school.email ? { text: school.email } : missing())) },
+        { label: 'Email', cells: list.map(school => (school.email ? { text: school.email, clientOnly: true } : missing())) },
         { label: 'Website', cells: list.map(school => (school.webSite ? { text: school.webSite } : missing())) },
       ],
     },

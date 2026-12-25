@@ -105,7 +105,7 @@
 
             <!-- Not Authenticated -->
             <div
-              v-else-if="!auth.isAuthenticated.value"
+              v-else-if="!auth.isAuthenticatedUi.value"
               class="text-center"
             >
               <div class="mb-6">
