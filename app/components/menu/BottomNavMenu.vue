@@ -84,7 +84,7 @@
       >
         md:account_circle
       </v-icon>
-      <span :class="`text-caption ${isActive ? `text-primary`:`text-onInverseSurfaceMuted`}`">Profile</span>
+      <span :class="`text-caption ${isActive ? `text-primary`:`text-onInverseSurfaceMuted`}`">Dashboard</span>
     </nuxt-link>
     <div
       v-else
@@ -98,7 +98,7 @@
       >
         md:account_circle
       </v-icon>
-      <span class="text-caption text-onInverseSurfaceMuted">Profile</span>
+      <span class="text-caption text-onInverseSurfaceMuted">Dashboard</span>
     </div>
   </nav>
   <menu-search-option-bottom-menu
