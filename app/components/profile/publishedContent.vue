@@ -1,6 +1,7 @@
 <template>
   <!-- Same layout as the school page's study resources (school/detail/StudyResources.vue): exams first, one tab per
-       type, one row per item with the type's icon. -->
+       type, one row per item with the type's icon. brandNavy, not secondary, for the tab and button text: secondary is a
+       dark navy in the dark theme too, so the selected tab was unreadable there. -->
   <section
     class="d-flex flex-column ga-4 pa-4 pa-sm-6 bg-grey50"
     aria-labelledby="published-content-title"
@@ -20,7 +21,7 @@
     <div>
       <v-tabs
         v-model="selectedType"
-        color="secondary"
+        color="brandNavy"
         slider-color="primary"
         density="comfortable"
         show-arrows
@@ -106,7 +107,7 @@
           <v-btn
             v-if="tab.items.length > MOBILE_ROWS"
             variant="outlined"
-            color="secondary"
+            color="brandNavy"
             rounded="lg"
             :append-icon="expanded[tab.type] ? 'md:expand_less' : 'md:expand_more'"
             :aria-expanded="!!expanded[tab.type]"
