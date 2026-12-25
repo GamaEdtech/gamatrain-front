@@ -93,6 +93,8 @@ export interface User {
   walletId: string
   profileUpdated: boolean
   roles: Role[]
+  /** Can open the admin panel: an Admin, or granted at least one admin page. For showing the link only. */
+  hasAdminAccess?: boolean
   profileVisibility: ProfileVisibility
   biography: string
   skills: string[]

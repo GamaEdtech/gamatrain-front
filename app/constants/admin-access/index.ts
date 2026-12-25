@@ -139,7 +139,7 @@ export const ADMIN_PAGE_ACCESS: { path: string, permissions: string[] | null, la
   { path: '/admin/exams', permissions: [ADMIN_PERMISSIONS.exams.list], landing: true },
   { path: '/admin/exam-participations', permissions: [ADMIN_PERMISSIONS.examParticipations.list] },
   { path: '/admin/topic-matches', permissions: [ADMIN_PERMISSIONS.topicMatches.list], landing: true },
-  { path: '/admin/practice/scenarios', permissions: [ADMIN_PERMISSIONS.practiceScenarios.list] },
+  { path: '/admin/practice/scenarios', permissions: [ADMIN_PERMISSIONS.practiceScenarios.list], landing: true },
   // The country list also feeds the country picker when adding a state or city, so it opens the page.
   { path: '/admin/locations', permissions: [ADMIN_PERMISSIONS.locations.countries.list], landing: true },
 ]

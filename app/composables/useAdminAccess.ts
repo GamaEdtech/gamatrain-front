@@ -48,8 +48,15 @@ export const useAdminAccess = () => {
     .filter(page => page.landing)
     .find(page => page.permissions?.every(can))?.path ?? null
 
+  /**
+   * Whether to show a link to the panel: an Admin, or anyone granted an admin page (the profile's hasAdminAccess), so no
+   * extra request is needed. The panel's own pages still check access when opened.
+   */
+  const canOpenPanel = computed(() => isAdmin.value || user.value?.hasAdminAccess === true)
+
   return {
     isAdmin,
+    canOpenPanel,
     permissions,
     loadPermissions,
     can,

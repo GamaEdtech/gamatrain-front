@@ -283,6 +283,8 @@ const { mdAndDown } = useDisplay()
 const route = useRoute()
 const auth = useAuth()
 const { canAddEducationalContent, canAddExam } = useUserPermissions()
+// From the profile, so no extra request.
+const { canOpenPanel } = useAdminAccess()
 
 const items = computed(() => [
   {
@@ -291,6 +293,10 @@ const items = computed(() => [
     link: '/user',
     value: 'dashboard',
   },
+  // The way into the admin panel. The installed app has no address bar, so without this an admin couldn't reach it.
+  ...(canOpenPanel.value
+    ? [{ title: 'Admin panel', icon: 'md:admin_panel_settings', link: '/admin', value: 'adminPanel' }]
+    : []),
   {
     title: 'Leaderboard',
     icon: 'md:leaderboard',
