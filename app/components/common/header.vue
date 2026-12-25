@@ -10,15 +10,20 @@
   >
     <v-container class="d-flex align-center justify-space-between">
       <div class="logo-link d-flex align-center flex-shrink-0 ga-4">
-        <v-icon
+        <!-- A real button, like the theme switch: a v-icon drops its aria-label and can't be reached with the keyboard. -->
+        <v-btn
           :color="menuSetting.linkColor"
-          role="button"
           aria-label="Open menu"
-          class="cursor-pointer d-flex d-md-none"
+          icon
+          variant="text"
+          size="40"
+          class="d-flex d-md-none ms-n2"
           @click="openNavigationMenu"
         >
-          md:menu
-        </v-icon>
+          <v-icon size="24">
+            md:menu
+          </v-icon>
+        </v-btn>
         <nuxt-link
           to="/"
           aria-label="Home Link"
@@ -103,15 +108,19 @@
             {{ isDark ? 'md:light_mode' : 'md:dark_mode' }}
           </v-icon>
         </v-btn>
-        <v-icon
+        <v-btn
           :color="menuSetting.linkColor"
-          role="button"
-          aria-label="Open Search"
-          class="cursor-pointer d-flex d-md-none"
+          aria-label="Open search"
+          icon
+          variant="text"
+          size="40"
+          class="d-flex d-md-none"
           @click="showSearchBottomSheet = true"
         >
-          md:search
-        </v-icon>
+          <v-icon size="24">
+            md:search
+          </v-icon>
+        </v-btn>
         <template v-if="isAuthenticatedUi">
           <lazy-common-dropdown-menu :menu-setting="menuSetting" />
 
