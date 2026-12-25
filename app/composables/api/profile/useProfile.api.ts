@@ -6,6 +6,7 @@ import type {
   DeleteProfileDTO,
   ChangePasswordDTO,
   GetDashboardDataDTO,
+  AuthTokenDTO,
 } from '@/types'
 import { UserGroup } from '@/types'
 
@@ -16,6 +17,7 @@ const loadingCancelDeleteItem = ref(false)
 const loadingSendDeleteCode = ref(false)
 const loadingChangeGroup = ref(false)
 const loadingChangePassword = ref(false)
+const loadingSendChangePasswordCode = ref(false)
 const loadingGetDashboardData = ref(false)
 const NAME = 'Profile'
 
@@ -325,16 +327,50 @@ export const useProfile = () => {
     }
   }
 
-  // Our backend holds the password now; gama-api's copy is no longer used.
+  // Emails the signed-in user a code to change their password, to the account's own address. Answers it, masked.
+  const sendChangePasswordCode = async () => {
+    try {
+      loadingSendChangePasswordCode.value = true
+      const response = await useApiService.post<
+        ApiResult<string>
+      >(
+        '/api/v2/identities/password/code',
+      )
+      if (!response.succeeded) {
+        handleApiResponseError(response)
+      }
+
+      return response
+    }
+    catch (err: unknown) {
+      handleApiCatchError(err)
+
+      return createApiFailure<string>(err, '')
+    }
+    finally {
+      loadingSendChangePasswordCode.value = false
+    }
+  }
+
+  // The code from sendChangePasswordCode and the new password; no old password needed.
+  // A new password ends every session of the user, this one included, so the backend answers a new token for this
+  // device: keep it, or the next call is refused and the user is signed out.
   const changePassword = async (item: ChangePasswordDTO) => {
     try {
       loadingChangePassword.value = true
       const response = await useApiService.put<
-        ApiResult<boolean>
+        ApiResult<AuthTokenDTO>
       >('/api/v2/identities/password', { ...item })
 
-      if (response.succeeded) {
-        $toast.success('Password changed successfully')
+      if (response.succeeded && response.data?.token) {
+        auth.setUserToken(response.data.token)
+        $toast.success('Password changed. You\'ve been signed out on your other devices.')
+      }
+      else if (response.succeeded) {
+        // A backend that answers no token has ended this session too: ask for the new password instead of failing later.
+        auth.clearAuth()
+        useUser().cleanUser()
+        $toast.info('Password changed. Sign in again with your new password.')
       }
       else {
         handleApiResponseError(response)
@@ -345,7 +381,7 @@ export const useProfile = () => {
     catch (err: unknown) {
       handleApiCatchError(err)
 
-      return createApiFailure<boolean>(err, false)
+      return createApiFailure<AuthTokenDTO>(err, null)
     }
     finally {
       loadingChangePassword.value = false
@@ -377,6 +413,6 @@ export const useProfile = () => {
   }
 
   return {
-    getItemById, loadingGetItemById, editItem, loadingEditItem, deleteItem, loadingDeleteItem, sendDeleteCode, loadingSendDeleteCode, cancelDeleteItem, loadingCancelDeleteItem, changeGroup, loadingChangeGroup, changePassword, loadingChangePassword, getDashboardData, loadingGetDashboardData,
+    getItemById, loadingGetItemById, editItem, loadingEditItem, deleteItem, loadingDeleteItem, sendDeleteCode, loadingSendDeleteCode, cancelDeleteItem, loadingCancelDeleteItem, changeGroup, loadingChangeGroup, changePassword, loadingChangePassword, sendChangePasswordCode, loadingSendChangePasswordCode, getDashboardData, loadingGetDashboardData,
   }
 }

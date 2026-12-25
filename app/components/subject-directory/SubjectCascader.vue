@@ -202,10 +202,16 @@ const columns = computed(() => {
   overflow-y: auto;
 }
 
+.directory-cascader-option {
+  padding-block: 6px;
+}
+
 .directory-cascader-option :deep(.v-list-item-title) {
   font-size: 15px;
   font-weight: 500;
   line-height: 22px;
+  /* A long board name wraps in its narrow column instead of being cut */
+  white-space: normal;
 }
 
 /* Phones show one column at a time, with a back button */

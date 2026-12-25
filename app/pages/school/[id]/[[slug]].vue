@@ -11,6 +11,7 @@
           <school-detail-school-header
             :content="contentData"
             :rating-data="ratingData"
+            :view-count="viewCount"
             @leave-comment="openCommentDialog"
           />
           <school-detail-join-hint :school-id="contentData.id" />
@@ -59,6 +60,12 @@
           />
           <school-detail-boards
             ref="boardsRef"
+            :school-boards="contentData.boards || []"
+          />
+          <!-- Study resources of the school's boards: links from each school page to its boards' papers, exams and lessons. -->
+          <school-detail-study-resources
+            :school-id="contentData.id"
+            :school-name="contentData.name"
             :school-boards="contentData.boards || []"
           />
           <school-detail-school-description
@@ -404,6 +411,8 @@ if (!contentDataRaw.value?.data) {
     fatal: true,
   })
 }
+
+const { views: viewCount } = useSchoolViews(() => contentDataRaw.value?.data?.id, () => contentDataRaw.value?.data?.viewCount)
 
 const { url: canonicalUrl } = await useCanonicalContentPath('school', contentDataRaw.value.data.id, contentDataRaw.value.data.slug)
 

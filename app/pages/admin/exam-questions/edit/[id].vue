@@ -275,7 +275,7 @@
                 v-if="!isNew"
                 class="text-caption text-grey600"
               >
-                Leave empty to keep the current classification.
+                Clear the board to keep the current classification.
               </div>
             </v-card-text>
           </v-card>
@@ -388,13 +388,20 @@ const formatDate = (value: string | null | undefined) => {
 }
 const currentTypes = computed(() => [current.value?.subjectTitle, current.value?.topicTitle].filter(Boolean).join(' › '))
 
+// The places that hold an image after this save: a queued new file, or a stored one not queued for removal. The backend
+// counts these, so an option (or the question) that is only an image can be saved; the files are uploaded after the save.
+const imageSlots = () => ['question', 'a', 'b', 'c', 'd'].filter(slot =>
+  imageChanges[slot] instanceof File || (!!images[slot] && imageChanges[slot] !== null))
+
 const submit = async () => {
   const result = await saveQuestion(isNew.value ? null : Number(id.value), {
     ...form,
+    imageSlots: imageSlots(),
     boardId: boardId.value ? Number(boardId.value) : current.value?.boardId ?? null,
     gradeId: gradeId.value ? Number(gradeId.value) : current.value?.gradeId ?? null,
     subjectId: subjectId.value ? Number(subjectId.value) : current.value?.subjectId ?? null,
-    coreTopicIds: topicId.value ?? current.value?.coreTopicIds ?? null,
+    // The saved topics only while the subject stays: another subject's topics never belong to the new one.
+    coreTopicIds: topicId.value ?? (!subjectId.value || Number(subjectId.value) === current.value?.subjectId ? current.value?.coreTopicIds ?? null : null),
   })
   if (!result) return
 
@@ -439,6 +446,13 @@ onMounted(async () => {
     }
 
     current.value = question
+    // The saved place, so the fields show it; a question on several topics keeps them while the topic field is empty.
+    const toId = (value: number | null | undefined) => (value ? String(value) : null)
+    boardId.value = toId(question.boardId)
+    gradeId.value = toId(question.gradeId)
+    subjectId.value = toId(question.subjectId)
+    const topics = (question.coreTopicIds ?? '').split('+').map(item => item.trim()).filter(Boolean)
+    topicId.value = topics.length === 1 ? topics[0]! : null
     Object.assign(form, {
       type: question.typeCode ?? 1,
       question: question.question ?? '',

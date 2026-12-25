@@ -186,7 +186,7 @@ jobs:
                 --arg system "$SYSTEM_PROMPT" \
                 --arg user "$USER_PROMPT" \
                 '{
-                  model: "gpt-4o",
+                  model: "gpt-6.2-sol",
                   messages: [
                     {
                       role: "system",
@@ -197,7 +197,8 @@ jobs:
                       content: $user
                     }
                   ],
-                  max_tokens: 1000
+                  max_completion_tokens: 2000,
+                  reasoning_effort: "low"
                 }'
               )")
 

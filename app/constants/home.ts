@@ -20,7 +20,7 @@ export const HOME_EXAM_CARDS = [
     text: 'Exams by board, grade and subject.',
     points: ['Score the moment you finish', 'Points for correct answers'],
     action: 'Start an exam',
-    link: '/search?type=quizhub',
+    link: '/search/exam',
     image: '/images/online-exam-quiz.webp',
     imageSmall: '/images/online-exam-quiz-sm.webp',
     width: 720,

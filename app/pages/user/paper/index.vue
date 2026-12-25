@@ -15,6 +15,7 @@
             return {
               id: board.code,
               title: board.title,
+              shortTitle: board.shortTitle ?? undefined,
             }
           })"
           :data-loading="loadingBoards"
@@ -169,7 +170,7 @@ const headers: DataTableHeader<PastPaperBriefDTO>[] = [
     type: 'link',
     getTo: (item: PastPaperBriefDTO) => `/paper/${item.id}`,
   },
-  { title: 'Score', key: 'ref_score', sortable: false, width: '5vw' },
+  { title: 'Score', key: 'ref_score', sortable: false, width: '5vw', getText: (item: PastPaperBriefDTO) => refereeScoreLabel(item.ref_score) },
   { title: 'Download', key: 'downloads', sortable: false, width: '5vw' },
   {
     title: 'Date',

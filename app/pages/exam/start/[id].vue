@@ -64,6 +64,16 @@
       Go Home
     </v-btn>
   </div>
+  <!-- Answers are sent: one optional "how was it?" step, then the result. -->
+  <div
+    v-else-if="reviewResultId"
+    class="review-step-page px-4"
+  >
+    <exam-review-step
+      :exam-id="contentData.exam.id"
+      @done="openResult(reviewResultId)"
+    />
+  </div>
   <div
     v-else-if="contentData"
     class="mt-20"
@@ -169,6 +179,12 @@
             </p>
           </div>
 
+          <exam-ai-marking-box
+            v-model="aiMarkingOn"
+            :status="contentData?.aiMarking"
+            :answers="examStats.answerData"
+          />
+
           <!-- Submit buttons -->
           <v-row class="mb-4 mb-md-16 mt-4">
             <v-col
@@ -197,7 +213,7 @@
                 variant="outlined"
                 color="error"
                 class="text-body-1"
-                to="/search?type=quizhub"
+                to="/search/exam"
                 block
               >
                 Discard
@@ -230,6 +246,11 @@ const fetchError = ref(null)
 // A guest can't start an exam: ask them to sign in here rather than showing an error.
 const needsSignIn = ref(!auth.getUserToken())
 const submit_loading = ref(false)
+// The AI marking switch above "Send answers": on unless the student turns it off (then nothing is spent).
+const aiMarkingOn = ref(true)
+// Set once the answers are sent and the review step is to be shown: the result it leads to.
+const reviewResultId = ref(null)
+const { getPrompt } = useExamReviews()
 const allExamStats = ref([])
 const examStats = reactive({
   id: '',
@@ -368,6 +389,11 @@ const hhmmss = (secs) => {
 }
 
 const handleAnswerUpdate = (itemId, value) => {
+  // Clearing a written answer's text leaves the question unanswered, like the eraser.
+  if (typeof value === 'string' && !value.trim()) {
+    eraseTest(itemId)
+    return
+  }
   examStats.answerData[itemId] = value
   const index = examStats.notAnsweredArr.indexOf(itemId)
   if (index > -1) {
@@ -467,13 +493,28 @@ const endExam = async () => {
       `/api/v2/exams/${contentData.value.exam.id}/end`,
       {
         startID: contentData.value.startID,
-        answers: examStats.answerData,
+        answers: submittedAnswers(),
         timeSpentSeconds,
+        aiMarking: aiMarkingOn.value,
       },
     )
-    // The result id comes back also when gama-api refuses an exam already submitted.
-    if (response?.data?.id) await router.replace(`/user/exam/result/${response.data.id}`)
-    else console.error('Error submitting exam:', response?.errors)
+    // The result id comes back also when the exam was already submitted.
+    const resultId = response?.data?.id
+    if (!resultId) {
+      console.error('Error submitting exam:', response?.errors)
+      return
+    }
+
+    // Ask how the exam was before showing the result, unless the backend says not to (already rated or
+    // skipped this exam, skipping a lot lately, or asked enough today). Any failure goes straight to the result.
+    const prompt = await getPrompt(contentData.value.exam.id)
+    if (prompt?.show) {
+      reviewResultId.value = resultId
+      if (import.meta.client) window.scrollTo({ top: 0 })
+    }
+    else {
+      await openResult(resultId)
+    }
   }
   catch (err) {
     console.error('Error submitting exam:', err)
@@ -482,6 +523,20 @@ const endExam = async () => {
     submit_loading.value = false
   }
 }
+
+// A choice goes as its option number, a written answer as {text}; unanswered questions are left out.
+const submittedAnswers = () => {
+  const answers = {}
+  for (const test of contentData.value.tests) {
+    const value = examStats.answerData[test.id]
+    if (value == null) continue
+    answers[test.id] = isWrittenQuestionType(test.type) ? { text: String(value) } : value
+  }
+  return answers
+}
+
+// Replace, so the browser's Back button leaves the result for the page before the exam.
+const openResult = id => router.replace(`/user/exam/result/${id}`)
 
 const openSignIn = () => {
   router.push({ query: { auth_form: 'login', auth_noredirect: 'true' } })
@@ -510,6 +565,12 @@ watch(status, (value) => {
   .exam-card {
     border-radius: 0;
   }
+}
+
+/* Clear of the 64px app bar, with room to breathe (Vuetify has no mt-20 class, so that one adds nothing). */
+.review-step-page {
+  padding-top: 96px;
+  padding-bottom: 48px;
 }
 
 #participating-exam-header {

@@ -70,7 +70,7 @@
           <v-chip
             class="bg-grey100"
             :small="mdAndDown"
-            :to="`/search?type=dars&section=${contentData?.section}`"
+            :to="searchLinks.board"
             flat
           >
             <span class="text-grey500 text-caption font-weight-bold">
@@ -81,7 +81,7 @@
             class="bg-grey100"
             flat
             :small="mdAndDown"
-            :to="`/search?type=dars&section=${contentData?.section}&base=${contentData?.base}`"
+            :to="searchLinks.level"
           >
             <span class="text-grey500 text-caption font-weight-bold">
               {{ contentData?.base_title }}
@@ -92,7 +92,7 @@
             class="bg-grey100"
             flat
             :small="mdAndDown"
-            :to="`/search?type=dars&section=${contentData?.section}&base=${contentData?.base}&lesson=${contentData?.lesson}`"
+            :to="searchLinks.subject"
           >
             <span class="text-grey500 text-caption font-weight-bold">
               {{ contentData?.lesson_title }}
@@ -100,15 +100,44 @@
           </v-chip>
         </div> -->
 
+          <!-- A long tutorial's video series: its parts at the top, each video after the section it covers. -->
+          <tutorial-video-series
+            v-if="seriesVideos.length"
+            :videos="seriesVideos"
+            class="mt-6 mx-4"
+          />
+
           <div
             ref="bookContentRef"
             class="book-content w-100 mt-4"
           >
-            <div
-              class="bookText e-mathjax"
-              v-html="contentData.content"
-            />
+            <template
+              v-for="(chunk, i) in contentChunks"
+              :key="i"
+            >
+              <div
+                class="bookText e-mathjax"
+                v-html="chunk.html"
+              />
+              <tutorial-video
+                v-if="chunk.video"
+                :video="chunk.video"
+                :next="nextPart(chunk.video)"
+                class="my-6"
+                @play="markWatched"
+              />
+            </template>
           </div>
+
+          <!-- A single video, or parts whose section isn't in the text any more. -->
+          <tutorial-video
+            v-for="video in videosBelow"
+            :key="video.youtubeId"
+            :video="video"
+            :next="nextPart(video)"
+            class="mt-6"
+            @play="markWatched"
+          />
         </v-row>
       </v-col>
     </v-row>
@@ -206,7 +235,7 @@
 
 <script setup lang="ts">
 import { useDisplay } from 'vuetify'
-import type { ApiResult, TutorialDTO, LessonTreeDTO } from '@/types'
+import type { ApiResult, TutorialDTO, LessonTreeDTO, TutorialVideoDTO } from '@/types'
 
 interface BreadCrumb {
   text: string
@@ -273,29 +302,47 @@ const { data: lessonTree } = await useAsyncData(
     return response.data
   },
 )
+// The board's, level's and subject's lists at their own URLs (/search/{type}/{board}/...), worked out in the server's render.
+const { links: searchLinks, ready: searchLinksReady } = useContentSearchLinks('tutorial', () => contentData.value)
+await searchLinksReady
+
+// Content images below the first two load as they come near the screen (a tutorial can carry 25+ of them).
+const contentHtml = computed(() => lazyContentImages(contentData.value?.content))
+
+// Its videos: a series' parts (each shown after the section it covers) or one video below the text. An older backend
+// sends only `video`.
+const allVideos = computed<TutorialVideoDTO[]>(() => contentData.value?.videos ?? (contentData.value?.video ? [contentData.value.video] : []))
+const seriesVideos = computed(() => (isVideoSeries(allVideos.value) ? allVideos.value : []))
+const contentSplit = computed(() => splitContentAtParts(contentHtml.value, seriesVideos.value))
+const contentChunks = computed(() => contentSplit.value.chunks)
+const videosBelow = computed(() => (seriesVideos.value.length ? contentSplit.value.unplaced : allVideos.value))
+const nextPart = (video: TutorialVideoDTO) =>
+  video.part == null ? null : seriesVideos.value.find(v => v.part === (video.part ?? 0) + 1) ?? null
+const { markWatched } = useWatchedVideos()
+
 const initBreadCrumb = () => {
   if (!contentData.value) return
   breads.value = []
   breads.value.push({
     text: 'Tutorial',
     disabled: false,
-    href: '/search?type=dars',
+    href: '/search/tutorial',
   })
   breads.value.push(
     {
       text: contentData.value.section_title,
       disabled: false,
-      href: `/search?type=dars&section=${contentData.value.section}`,
+      href: searchLinks.value.board,
     },
     {
       text: contentData.value.base_title,
       disabled: false,
-      href: `/search?type=dars&section=${contentData.value.section}&base=${contentData.value.base}`,
+      href: searchLinks.value.level,
     },
     {
       text: contentData.value.lesson_title,
       disabled: false,
-      href: `/search?type=dars&section=${contentData.value.section}&base=${contentData.value.base}&lesson=${contentData.value.lesson}`,
+      href: searchLinks.value.subject,
     },
   )
 }
@@ -327,7 +374,8 @@ onMounted(() => {
   if (mdAndUp.value) {
     showLessonTree.value = true
   }
-  if (bookContentRef.value) {
+  // MathJax is ~85 KB of script plus a typeset pass: only for a tutorial that has formulas.
+  if (bookContentRef.value && hasMathMarkup(contentData.value?.content)) {
     typesetMathInSpecificContainer(bookContentRef)
   }
 })
@@ -368,6 +416,15 @@ const schema = computed(() => {
     description,
     body,
     breadcrumbs: breads.value,
+    // One VideoObject per video (each part of a series).
+    video: allVideos.value.map(v => ({
+      name: v.title,
+      description: v.description,
+      thumbnailUrl: v.thumbnailUrl,
+      uploadDate: v.uploadDate,
+      duration: v.duration,
+      embedUrl: v.embedUrl,
+    })),
     types: ['webpage', 'article-learning', 'breadcrumb'],
   })
 })

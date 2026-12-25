@@ -1,6 +1,6 @@
 <template>
   <v-card
-    :to="createLinkCard(information)"
+    :to="getSearchResourceLink(legacyType, information)"
     color="grey25"
     elevation="1"
     rounded="lg"
@@ -11,18 +11,28 @@
   >
     <div class="cover-wrap h-100 flex-shrink-0 bg-softGold">
       <v-img
-        v-if="information.lesson_pic"
+        v-if="coverImage && coverImage !== failedPreview"
+        :key="coverImage"
         :alt="information.title ?? undefined"
-        :src="information.lesson_pic"
-        cover
+        :src="coverImage"
+        :cover="!isFileResult"
         class="h-100 bg-white"
+        @error="failedPreview = coverImage"
       />
       <div
         v-else
         class="h-100 d-flex align-center justify-center flex-column text-center pa-3 bg-surfaceTertiary text-grey600 font-weight-bold"
       >
-        <span>{{ fallbackSubject.name }}</span>
-        <span v-if="fallbackSubject.code">{{ fallbackSubject.code }}</span>
+        <v-icon
+          v-if="isFileResult"
+          icon="md:description_outlined"
+          size="32"
+          aria-hidden="true"
+        />
+        <template v-else>
+          <span>{{ fallbackSubject.name }}</span>
+          <span v-if="fallbackSubject.code">{{ fallbackSubject.code }}</span>
+        </template>
       </div>
     </div>
 
@@ -179,10 +189,10 @@
 </template>
 
 <script setup lang="ts">
-import type { SearchCardItem, LegacySearchType } from '@/types/search'
+import type { SearchCardItem } from '@/types/search'
 import DifficultyIndicator from './difficultyIndicator.vue'
 import QualityIndicator from './qualityIndicator.vue'
-import { getLegacySearchType } from '@/utils/searchServices'
+import { getLegacySearchType, getSearchResourceDescription, getSearchResourceLink } from '@/utils/searchServices'
 
 const props = withDefaults(defineProps<{
   information?: SearchCardItem
@@ -193,10 +203,16 @@ const props = withDefaults(defineProps<{
 // Why a linked item is in this board's list (the curriculum model's lists: from GAMA, or another board's same topic).
 const linkLabel = computed(() => CURRICULUM_LINK_LABELS[String(props.information.link_source ?? '')] ?? null)
 
-const route = useRoute()
+const searchQuery = useSearchQuery()
 const { $stripHtmlTags } = useNuxtApp()
 
-const legacyType = computed(() => getLegacySearchType(route.query.type))
+const legacyType = computed(() => getLegacySearchType(searchQuery.value.type))
+
+// Past papers and study materials share the same search result type.
+const isFileResult = computed(() => legacyType.value === 'test')
+// The API picks each result's card image (cover_pic). Until every API answer has it, keep the old subject picture.
+const coverImage = computed(() => props.information.cover_pic !== undefined ? props.information.cover_pic : props.information.lesson_pic)
+const failedPreview = ref<string | null>()
 
 const publisherName = computed(() => {
   const name = [props.information.first_name, props.information.last_name]
@@ -222,10 +238,7 @@ const subjectTags = computed(() => [
   props.information.lesson_title,
 ].filter((tag): tag is string => Boolean(tag)))
 
-const description = computed(() => $stripHtmlTags(
-  String(props.information.description || props.information.summary || ''),
-  1200,
-))
+const description = computed(() => getSearchResourceDescription(props.information, $stripHtmlTags))
 
 const qualityScore = computed(() => {
   const score = Number(props.information.referee_score ?? props.information.ref_score ?? 0)
@@ -263,22 +276,13 @@ const formattedDate = computed(() => {
 const hasPdfAvailable = computed(() =>
   legacyType.value === 'azmoon' || Boolean(props.information.q_file),
 )
-
-const DETAIL_ROUTE_BY_TYPE: Partial<Record<LegacySearchType, string>> = {
-  test: 'paper',
-  dars: 'tutorial',
-  azmoon: 'exam',
-}
-
-const createLinkCard = (information: SearchCardItem) =>
-  `/${DETAIL_ROUTE_BY_TYPE[legacyType.value] ?? 'paper'}/${information.id}/${information.title_url}`
 </script>
 
 <style scoped lang="scss">
 @use 'sass:map';
 @use 'vuetify/settings' as vuetify;
 
-/* Cover keeps the book-cover proportions; narrower on phones so the text isn't crowded */
+/* The image column keeps the card proportions and leaves more room for text on phones. */
 .cover-wrap {
   aspect-ratio: 63 / 74;
 }

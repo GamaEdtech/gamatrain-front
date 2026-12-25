@@ -75,9 +75,12 @@ useSeoMeta({
 const route = useRoute()
 const { unsubscribe, loadingUnsubscribe } = useNudge()
 const weeklyReport = useWeeklyReport()
+const practice = usePractice()
 
 // The weekly report's link carries type=weekly-report and stops only that email; without a type it's a nudge email's link.
 const isWeeklyReport = computed(() => getSingleQueryValue(route.query.type) === 'weekly-report')
+// The practice game's reminder carries type=practice-reminder and stops only that reminder.
+const isPracticeReminder = computed(() => getSingleQueryValue(route.query.type) === 'practice-reminder')
 
 const status = ref<UnsubscribeStatus>('loading')
 const errorMessage = ref('')
@@ -91,9 +94,11 @@ const statusContent = computed(() => ({
   },
   success: {
     title: 'You\'ve unsubscribed from these emails',
-    description: isWeeklyReport.value
-      ? 'You will no longer get the weekly report. You can turn it back on in your settings.'
-      : 'You will no longer receive these nudge email notifications from GamaTrain.',
+    description: isPracticeReminder.value
+      ? 'You will no longer get practice reminders. You can turn them back on from the game.'
+      : isWeeklyReport.value
+        ? 'You will no longer get the weekly report. You can turn it back on in your settings.'
+        : 'You will no longer receive these nudge email notifications from GamaTrain.',
     icon: 'md:check_circle',
     iconColor: 'success',
   },
@@ -140,7 +145,9 @@ const submitUnsubscribe = async () => {
   status.value = 'loading'
   errorMessage.value = ''
 
-  const result = isWeeklyReport.value ? await weeklyReport.unsubscribe(params) : await unsubscribe(params)
+  const result = isPracticeReminder.value
+    ? await practice.unsubscribe(params)
+    : isWeeklyReport.value ? await weeklyReport.unsubscribe(params) : await unsubscribe(params)
 
   if (result.succeeded && result.data) {
     status.value = 'success'

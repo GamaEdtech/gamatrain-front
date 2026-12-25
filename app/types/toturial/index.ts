@@ -27,6 +27,29 @@ export interface TutorialDTO {
   base_title: string
   section_title: string
   lesson_title: string
+  // The tutorial's YouTube video (approved by an admin), null when it has none.
+  video?: TutorialVideoDTO | null
+  // Its videos: a series' published parts in part order, or its one video (absent from an older backend).
+  videos?: TutorialVideoDTO[]
+}
+
+export interface TutorialVideoDTO {
+  youtubeId: string
+  title: string
+  description?: string | null
+  // ISO 8601, e.g. PT3M27S
+  duration: string
+  uploadDate: string
+  embedUrl: string
+  thumbnailUrl: string
+  // A part of a series (a long tutorial as several short videos); null for a single video.
+  part?: number | null
+  partCount?: number | null
+  partTitle?: string | null
+  // The heading of the section the part ends with: the page shows the video after that section.
+  afterHeading?: string | null
+  // The series' YouTube playlist (all parts).
+  playlistUrl?: string | null
 }
 
 export interface ChapterDTO {

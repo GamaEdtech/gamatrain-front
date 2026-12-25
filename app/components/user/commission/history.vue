@@ -138,8 +138,6 @@ const createLink = (item: UserCommissionDTO) => {
       return `/paper/${item.externalContentId}`
     case 'Exam':
       return `/exam/${item.externalContentId}`
-    case 'Multimedia':
-      return `/multimedia/${item.externalContentId}`
     default:
       return undefined
   }

@@ -49,7 +49,7 @@
               <common-gombo-box
                 v-model="paper.board"
                 label="Board"
-                :items="boards?.map((board) => ({ id: board.code, title: board.title }))"
+                :items="boards?.map((board) => ({ id: board.code, title: board.title, shortTitle: board.shortTitle ?? undefined }))"
                 :data-loading="loadingBoards"
                 rounded="pill"
                 height="48"

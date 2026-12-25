@@ -77,7 +77,7 @@
                 variant="tonal"
                 class="font-weight-bold ms-2"
               >
-                +{{ formatNumber(action.points) }} points
+                +{{ formatNumber(action.points) }} XP
               </v-chip>
             </template>
           </v-list-item>

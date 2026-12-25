@@ -12,6 +12,9 @@ const edgeCache = seconds => ({
   headers: { 'Cloudflare-CDN-Cache-Control': `public, max-age=${seconds}, stale-while-revalidate=604800` },
 })
 const contentPage = edgeCache(86400)
+// School pages change rarely and the sitemaps list ~600K of them, so crawlers render them more than anything else;
+// a week at the edge lets repeat crawls hit the cache instead of a server render.
+const schoolPage = edgeCache(604800)
 const sitePage = edgeCache(14400)
 const listPage = edgeCache(7200)
 const notEdgeCached = { headers: { 'Cloudflare-CDN-Cache-Control': 'no-store' } }
@@ -36,9 +39,7 @@ export default defineNuxtConfig({
       randomCoinApiKey: process.env.NUXT_PUBLIC_RANDOM_COIN_API_KEY,
       recapchaSiteKey: process.env.NUXT_RECAPTCHA_SITE_KEY,
       baseUrl: process.env.NUXT_PROXY_BASE_URL,
-      apiV1BaseUrl: process.env.NUXT_PROXY_API_BASE_URL,
       apiV2BaseUrl: process.env.NUXT_PROXY_API2_BASE_URL,
-      BaseUrl1: process.env.NUXT_BASE_URL1,
       BaseUrl2: process.env.NUXT_BASE_URL2,
       gamaedtechWalletAddress: process.env.NUXT_GAMAEDTECH_WALLET_ADDRESS,
       aiModelName: process.env.NUXT_PUBLIC_AI_MODEL_NAME,
@@ -130,10 +131,11 @@ export default defineNuxtConfig({
         },
         { name: 'format-detection', content: 'telephone=no' },
         {
+          // The name under the icon on an iPhone home screen.
           name: 'apple-mobile-web-app-title',
-          content:
-            'GamaTrain: Smart K12 Learning with AI, Community, and Personalized Education',
+          content: 'Gamatrain',
         },
+        { name: 'theme-color', content: '#ffffff' },
         {
           property: 'og:title',
           content:
@@ -142,8 +144,10 @@ export default defineNuxtConfig({
         { property: 'og:site_name', content: 'GamaTrain' },
         { name: 'mobile-web-app-capable', content: 'yes' },
         {
+          // 'default', not 'black-translucent': the site doesn't pad its header for the status bar, so translucent put
+          // the header under the clock and battery on an installed iPhone app.
           name: 'apple-mobile-web-app-status-bar-style',
-          content: 'black-translucent',
+          content: 'default',
         },
       ],
       link: [
@@ -187,71 +191,109 @@ export default defineNuxtConfig({
       theme_color: '#ffffff',
       background_color: '#ffffff',
       display: 'standalone',
+      // The app's identity for the browser: the same value it had before (the start URL), so installs stay the same app.
+      id: '/',
       start_url: '/',
+      scope: '/',
       icons: [
-        {
-          src: '/favicon-16x16-light.png',
-          sizes: '16x16',
-          type: 'image/png',
-        },
-        {
-          src: '/favicon-32x32-light.png',
-          sizes: '32x32',
-          type: 'image/png',
-        },
         {
           src: '/android-chrome-192x192-light.png',
           sizes: '192x192',
           type: 'image/png',
+          purpose: 'any',
         },
         {
           src: '/android-chrome-512x512-light.png',
           sizes: '512x512',
           type: 'image/png',
+          purpose: 'any',
+        },
+        // Android crops installed app icons to its own shape; these keep the logo inside the safe zone on white,
+        // instead of the transparent icon shrunk onto a white circle.
+        {
+          src: '/maskable-192x192.png',
+          sizes: '192x192',
+          type: 'image/png',
+          purpose: 'maskable',
+        },
+        {
+          src: '/maskable-512x512.png',
+          sizes: '512x512',
+          type: 'image/png',
+          purpose: 'maskable',
         },
       ],
-      // No `screenshots`: the files never existed, and every install prompt that asked for them got a 404.
+      // Shown in Chrome's richer install dialog on phones. The same pictures as the Play listing.
+      screenshots: [
+        {
+          src: '/pwa/screenshot-home.webp',
+          sizes: '1080x1920',
+          type: 'image/webp',
+          form_factor: 'narrow',
+          label: 'Learn with the GAMA board',
+        },
+        {
+          src: '/pwa/screenshot-exams.webp',
+          sizes: '1080x1920',
+          type: 'image/webp',
+          form_factor: 'narrow',
+          label: 'Topical online exams',
+        },
+        {
+          src: '/pwa/screenshot-schools.webp',
+          sizes: '1080x1920',
+          type: 'image/webp',
+          form_factor: 'narrow',
+          label: 'Find and compare schools',
+        },
+      ],
       launch_handler: {
         client_mode: 'focus-existing',
       },
       lang: 'en',
       orientation: 'any',
-      categories: ['books', 'education', 'games', 'productivity'],
+      categories: ['education'],
       dir: 'ltr',
+      // The Play app is the same site: the browser may still offer to install the web app.
       prefer_related_applications: false,
-      // related_applications: [
-      //   {
-      //     platform: "play",
-      //     url: "https://play.google.com/store/apps/details?id=com.example.app",
-      //     id: "com.example.app"
-      //   }
-      // ],
-      display_override: ['window-controls-overlay', 'standalone', 'fullscreen'],
-      window_controls_overlay: true,
-    },
-    meta: {
-      theme_color: '#ffffff',
-      mobileAppIOS: true,
-      appleStatusBarStyle: 'black-translucent',
-      name: 'Gamatrain',
+      related_applications: [
+        {
+          platform: 'play',
+          url: 'https://play.google.com/store/apps/details?id=com.gamatrain.app',
+          id: 'com.gamatrain.app',
+        },
+      ],
+      // No 'window-controls-overlay': it hid the desktop app's title bar and put the window buttons over the site's
+      // header, which doesn't leave room for them.
     },
     workbox: {
-      globPatterns: [],
+      // Pages are never cached (caching them broke routing before); only the offline page is, so a navigation with no
+      // network shows it instead of the browser's own error page.
+      globPatterns: ['offline.html', 'maskable-192x192.png'],
+      // No transform: the module's default one renames a precached .html file to its clean URL (offline.html becomes
+      // /offline), which only a prerendered page answers. /offline is a 404, so the service worker failed to install.
+      // Its other job, Nuxt's build manifests, doesn't apply: those are never precached.
+      manifestTransforms: [],
       globIgnores: [
         '**/_payload.json',
         '_nuxt/builds/**/*.json',
         '**/node_modules/**/*',
       ],
       navigateFallback: undefined,
+      runtimeCaching: [
+        {
+          urlPattern: ({ request }) => request.mode === 'navigate',
+          handler: 'NetworkOnly',
+          options: {
+            precacheFallback: { fallbackURL: '/offline.html' },
+          },
+        },
+      ],
     },
     devOptions: {
       enabled: false,
       type: 'module',
     },
-  },
-
-  image: {
-    domains: ['core.gamatrain.com'],
   },
 
   // Build configuration
@@ -267,13 +309,12 @@ export default defineNuxtConfig({
     '/payments/**': { ssr: false },
     // The 3D game reads `window` during setup, so it can only render in the browser.
     '/game/castle': { ssr: false },
-    '/school/**': contentPage,
+    '/game/alpha': { ssr: false },
+    '/school/**': schoolPage,
     '/paper/**': contentPage,
-    '/qa/**': contentPage,
     '/test/**': contentPage,
     '/exam/**': contentPage,
     '/tutorial/**': contentPage,
-    '/multimedia/**': contentPage,
     '/post/**': contentPage,
     '/': sitePage,
     '/about-us': sitePage,
@@ -283,14 +324,23 @@ export default defineNuxtConfig({
     '/leader-board': sitePage,
     '/governance': sitePage,
     '/search': listPage,
+    '/search/**': listPage,
     '/school': listPage,
     '/school-service': { redirect: { to: '/school', statusCode: 301 } },
+    // The test maker's first page was gama-api's albums, removed in 2026-12: it opens the teacher's exams.
+    '/test-maker': { redirect: { to: '/user/exam', statusCode: 301 } },
+    // Multimedia and Q&A were removed (2026-12): their old links go to the search.
+    '/multimedia/**': { redirect: { to: '/search', statusCode: 301 } },
+    '/qa/**': { redirect: { to: '/search', statusCode: 301 } },
+    '/search/multimedia/**': { redirect: { to: '/search', statusCode: 301 } },
+    '/search/forum/**': { redirect: { to: '/search', statusCode: 301 } },
+    '/user/multimedia/**': { redirect: { to: '/user', statusCode: 301 } },
+    '/user/question/**': { redirect: { to: '/user', statusCode: 301 } },
     '/post': listPage,
     '/teacher': listPage,
     // A form and exam sessions under the content paths.
     '/school/add/**': notEdgeCached,
     '/exam/start/**': notEdgeCached,
-    '/exam/participants/**': notEdgeCached,
   },
   // Development server configuration
   devServer: {

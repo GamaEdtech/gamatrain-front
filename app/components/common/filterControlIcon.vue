@@ -1,6 +1,6 @@
 <template>
   <v-img
-    v-if="showItemIcon && selectedItem?.icon"
+    v-if="showItemIcon && selectedIconSrc"
     :src="selectedIconSrc"
     :alt="selectedItem.title"
     contain
@@ -26,7 +26,8 @@
 <script setup lang="ts">
 interface FilterIconItem {
   title?: string
-  icon?: string
+  icon?: string | null
+  logoUrl?: string | null
   contentIcon?: string
 }
 

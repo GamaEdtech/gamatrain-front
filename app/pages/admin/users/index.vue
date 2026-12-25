@@ -115,6 +115,15 @@
       @confirm="confirmToggleStatus"
     />
 
+    <admin-common-confirm-modal
+      v-model="showLeaderboardModal"
+      :text="leaderboardTarget?.excluded
+        ? 'Take this account off every leaderboard? It also leaves this week\'s group.'
+        : 'Put this account back on the leaderboards?'"
+      :loading="loadingLeaderboardExcluded"
+      @confirm="confirmLeaderboard"
+    />
+
     <admin-common-modal
       v-model:show-dialog="showAddUserModal"
       title="Add"
@@ -152,7 +161,7 @@ definePageMeta({
   middleware: ['auth', 'admin'],
 })
 
-const { loadingGetData: loading, data: list, getData, totalCount, pageCount, deleteItem, loadingDeleteItem, toggleStatus, loadingToggleStatus } = useUserManagerAdmin()
+const { loadingGetData: loading, data: list, getData, totalCount, pageCount, deleteItem, loadingDeleteItem, toggleStatus, loadingToggleStatus, setLeaderboardExcluded, loadingLeaderboardExcluded } = useUserManagerAdmin()
 
 const headers: DataTableHeader<AdminUserDTO>[] = [
   { title: 'ID', key: 'id', sortable: false, width: '5vw', align: 'start' },
@@ -185,6 +194,15 @@ const headers: DataTableHeader<AdminUserDTO>[] = [
     getChipColor: (item: AdminUserDTO) => item.enabled ? 'success' : 'error',
   },
   {
+    title: 'Leaderboard',
+    key: 'excludedFromLeaderboards',
+    sortable: false,
+    width: '8vw',
+    type: 'chip',
+    getText: (item: AdminUserDTO) => item.excludedFromLeaderboards ? 'Off' : 'On',
+    getChipColor: (item: AdminUserDTO) => item.excludedFromLeaderboards ? 'warning' : 'success',
+  },
+  {
     title: 'Registration Date',
     key: 'registrationDate',
     sortable: false,
@@ -204,6 +222,11 @@ const headers: DataTableHeader<AdminUserDTO>[] = [
         icon: 'md:person',
         tooltip: 'Toggle status',
         onClick: (item: AdminUserDTO) => openModalToggleStatus(item),
+      },
+      {
+        icon: 'md:leaderboard',
+        tooltip: 'Leaderboard on/off',
+        onClick: (item: AdminUserDTO) => openModalLeaderboard(item),
       },
       {
         icon: 'md:delete',
@@ -226,7 +249,7 @@ const allPageSize = [
   { label: '50 Rows', value: 50 },
 ]
 const statusSelect = ref('All')
-const statusList = ['All', 'With Referral', 'Without Referral']
+const statusList = ['All', 'With Referral', 'Without Referral', 'Off Leaderboards']
 const showDeleteModal = ref(false)
 const selectedItemIdForDelete = ref('')
 const showToggleStatusModal = ref(false)
@@ -235,6 +258,8 @@ const showAddUserModal = ref(false)
 const moreActionModal = ref(false)
 const selectedItemIdForMoreAction = ref('')
 const showSearchModal = ref(false)
+const showLeaderboardModal = ref(false)
+const leaderboardTarget = ref<{ id: string, excluded: boolean } | null>(null)
 const searchFilter = reactive<SearchFilterUser>({
   firstName: '',
   lastName: '',
@@ -247,7 +272,8 @@ const fetchUsers = async () => {
   await getData({
     page: page.value,
     pageSize: pageSize.value,
-    hasReferral: statusSelect.value == 'All' ? null : statusSelect.value == 'With Referral' ? true : false,
+    hasReferral: statusSelect.value == 'With Referral' ? true : statusSelect.value == 'Without Referral' ? false : null,
+    excludedFromLeaderboards: statusSelect.value == 'Off Leaderboards' ? true : null,
     ...searchFilter,
     role: searchFilter.role || null,
   })
@@ -301,6 +327,20 @@ const confirmToggleStatus = async (code: string) => {
   if (!response?.succeeded) return
   selectedItemIdForToggleStatus.value = ''
   showToggleStatusModal.value = false
+  await fetchUsers()
+}
+
+// Content bots and staff earn far more XP than students; taking them off keeps the boards for learners.
+const openModalLeaderboard = (user: AdminUserDTO) => {
+  leaderboardTarget.value = { id: user.id.toString(), excluded: !user.excludedFromLeaderboards }
+  showLeaderboardModal.value = true
+}
+const confirmLeaderboard = async () => {
+  if (!leaderboardTarget.value) return
+  const response = await setLeaderboardExcluded(leaderboardTarget.value.id, leaderboardTarget.value.excluded)
+  if (!response?.succeeded) return
+  leaderboardTarget.value = null
+  showLeaderboardModal.value = false
   await fetchUsers()
 }
 

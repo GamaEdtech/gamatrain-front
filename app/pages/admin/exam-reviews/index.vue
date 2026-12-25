@@ -14,20 +14,27 @@
         class="filter-field"
         @update:model-value="search"
       />
-      <v-select
-        v-model="withComment"
-        :items="COMMENT_FILTERS"
-        item-title="title"
-        item-value="value"
-        label="Comment"
+      <!-- Three choices, all visible: one click, nothing hidden behind a clear icon. -->
+      <v-btn-toggle
+        v-model="commentFilter"
+        mandatory
         density="compact"
-        hide-details
-        clearable
-        rounded="pill"
         variant="outlined"
-        class="filter-field"
+        divided
+        rounded="pill"
+        color="primary"
+        aria-label="Comment"
         @update:model-value="search"
-      />
+      >
+        <v-btn
+          v-for="option in COMMENT_FILTERS"
+          :key="option.value"
+          :value="option.value"
+          class="text-none"
+        >
+          {{ option.title }}
+        </v-btn>
+      </v-btn-toggle>
       <v-text-field
         v-model="examId"
         label="Exam id"
@@ -99,13 +106,64 @@
         </v-card-actions>
       </v-card>
     </v-dialog>
+
+    <!-- Changing a comment (e.g. removing junk) needs the caller's authenticator code; the rating and status stay. -->
+    <v-dialog
+      v-model="showEdit"
+      max-width="520"
+    >
+      <v-card
+        rounded="xl"
+        class="pa-4"
+      >
+        <v-card-title class="text-h6">
+          Edit comment
+        </v-card-title>
+        <v-card-text>
+          <p class="text-body-2 text-grey600 mb-3">
+            {{ editing?.examTitle || `#${editing?.examId}` }} · {{ '★'.repeat(editing?.rating ?? 0) }}
+          </p>
+          <v-textarea
+            v-model="editText"
+            label="Comment"
+            variant="outlined"
+            rows="3"
+            auto-grow
+            counter="1000"
+            maxlength="1000"
+            hint="Leave empty to remove the comment (its points are taken back)."
+            persistent-hint
+          />
+          <admin-common-two-factor-code-field v-model="editCode" />
+        </v-card-text>
+        <v-card-actions>
+          <v-spacer />
+          <v-btn
+            variant="text"
+            @click="showEdit = false"
+          >
+            Cancel
+          </v-btn>
+          <v-btn
+            color="primary"
+            variant="flat"
+            :loading="saving"
+            :disabled="!/^\d{6}$/.test(editCode)"
+            @click="saveEdit"
+          >
+            {{ editText.trim() ? 'Save' : 'Remove comment' }}
+          </v-btn>
+        </v-card-actions>
+      </v-card>
+    </v-dialog>
   </div>
 </template>
 
 <script setup lang="ts">
 import type { ApiResult, DataTableHeader } from '@/types'
 
-// Exam reviews are public at once; staff hide a bad one here (and can show it again).
+// Exam reviews are public at once; staff hide a bad one here (and can show it again), or edit its comment with their
+// authenticator code.
 definePageMeta({
   layout: 'admin',
   middleware: ['auth', 'admin'],
@@ -127,7 +185,9 @@ interface ReviewRow {
 }
 
 const STATUSES = [{ title: 'Shown', value: 'Confirmed' }, { title: 'Hidden', value: 'Rejected' }, { title: 'All', value: null }]
-const COMMENT_FILTERS = [{ title: 'With comment', value: true }, { title: 'Rating only', value: false }]
+// All by default, so the list shows every review and an edited one doesn't seem to vanish.
+const COMMENT_FILTERS = [{ title: 'All', value: 'all' }, { title: 'With comment', value: 'with' }, { title: 'Rating only', value: 'without' }] as const
+type CommentFilter = typeof COMMENT_FILTERS[number]['value']
 const statusName = (value: ReviewRow['status']) => (typeof value === 'string' ? value : value?.name ?? '')
 
 const { handleApiResponseError, handleApiCatchError } = useApiErrorHandler()
@@ -161,9 +221,10 @@ const headers: DataTableHeader<ReviewRow>[] = [
     title: 'Action',
     key: 'Action',
     sortable: false,
-    width: '6vw',
+    width: '7vw',
     type: 'actions',
     actions: [
+      { icon: 'md:edit', tooltip: 'Edit comment', onClick: item => openEdit(item) },
       { icon: 'md:visibility_off', tooltip: 'Hide', show: item => statusName(item.status) !== 'Rejected', onClick: item => openHide(item) },
       { icon: 'md:visibility', tooltip: 'Show again', show: item => statusName(item.status) === 'Rejected', onClick: item => moderate(item.id, true) },
     ],
@@ -178,7 +239,7 @@ const page = ref(1)
 const pageSize = ref(20)
 const pageSizes = [{ label: '20 Rows', value: 20 }, { label: '50 Rows', value: 50 }, { label: '100 Rows', value: 100 }]
 const status = ref<string | null>('Confirmed')
-const withComment = ref<boolean | null>(true)
+const commentFilter = ref<CommentFilter>('all')
 const examId = ref('')
 
 const fetch = async () => {
@@ -186,7 +247,7 @@ const fetch = async () => {
   try {
     const query: Record<string, string | number | boolean> = { page: page.value, pageSize: pageSize.value }
     if (status.value) query.status = status.value
-    if (withComment.value !== null) query.withComment = withComment.value
+    if (commentFilter.value !== 'all') query.withComment = commentFilter.value === 'with'
     if (examId.value) query.examId = examId.value
     const response = await useApiService.get<ApiResult<{ total: number, items: ReviewRow[] }>>('/api/v2/admin/exams/reviews', query)
     if (response.succeeded && response.data) {
@@ -241,6 +302,46 @@ const openHide = (item: ReviewRow) => {
 
 const confirmHide = async () => {
   if (hiding.value && await moderate(hiding.value.id, false, note.value)) showHide.value = false
+}
+
+const showEdit = ref(false)
+const editing = ref<ReviewRow | null>(null)
+const editText = ref('')
+const editCode = ref('')
+const openEdit = (item: ReviewRow) => {
+  editing.value = item
+  editText.value = item.comment ?? ''
+  editCode.value = ''
+  showEdit.value = true
+}
+
+const saveEdit = async () => {
+  if (!editing.value) return
+  saving.value = true
+  try {
+    const response = await useApiService.put<ApiResult<boolean>>(`/api/v2/admin/exams/reviews/${editing.value.id}/comment`, {
+      comment: editText.value,
+      twoFactorCode: editCode.value,
+    })
+    if (response.succeeded) {
+      // Updated in place: the row stays where it is (with its stars) until the filter or page changes.
+      const text = editText.value.trim()
+      const id = editing.value.id
+      items.value = items.value.map(row => (row.id === id ? { ...row, comment: text || null, lastModifyDate: new Date().toISOString() } : row))
+      $toast.success(text ? 'Comment saved.' : 'Comment removed, the rating stays.')
+      showEdit.value = false
+    }
+    else {
+      editCode.value = ''
+      handleApiResponseError(response)
+    }
+  }
+  catch (err: unknown) {
+    handleApiCatchError(err)
+  }
+  finally {
+    saving.value = false
+  }
 }
 
 onMounted(fetch)

@@ -68,6 +68,16 @@
       </div>
 
       <v-alert
+        v-if="sessionEndedNotice && !errorMessage"
+        type="info"
+        variant="tonal"
+        density="compact"
+        class="text-body-2"
+      >
+        Your session has ended. Sign in again to continue.
+      </v-alert>
+
+      <v-alert
         v-if="errorMessage"
         type="error"
         variant="tonal"
@@ -133,6 +143,8 @@ const showPassword = ref(false)
 // visitors read as a broken button.
 const formRef = ref<VForm | null>(null)
 const errorMessage = ref('')
+// Set by useApiService when the server ended this user's session (a 401); cleared by any sign-in (useAuth).
+const sessionEndedNotice = useState('sessionEndedNotice', () => false)
 
 // A browser that autofills the email and password often doesn't fire an input event until the person interacts, so
 // the fields look filled while the models are still empty. Read what the inputs actually hold before validating.

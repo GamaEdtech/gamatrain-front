@@ -147,7 +147,7 @@ onMounted(() => {
 
 const getLocationList = async (params, type) => {
   try {
-    let endpoint = '/api/v1/types/list'
+    let endpoint = ''
     if (type === 'Country') {
       locationData.value[0].loading = true
       endpoint = '/api/v2/locations/countries'

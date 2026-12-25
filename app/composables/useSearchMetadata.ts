@@ -9,7 +9,8 @@ export const useSearchMetadata = ({
   data,
   names,
 }: SearchMetadataOptions) => {
-  const route = useRoute()
+  const searchQuery = useSearchQuery()
+  const searchState = useSearchState()
   const appliedFilterTitles = ref<{ query: SearchQuery, titles: FilterTitles }>({
     query: {},
     titles: {},
@@ -23,11 +24,11 @@ export const useSearchMetadata = ({
   }
 
   const metadata = computed(() => {
-    const { section, base, lesson, test_type, edu_year, edu_month } = route.query
+    const { section, base, lesson, test_type, edu_year, edu_month } = searchQuery.value
     const firstElement = data.value[0]
     const getAppliedFilterTitle = (queryKey: string) => {
       const appliedQueryValue = appliedFilterTitles.value.query[queryKey]
-      const currentQueryValue = route.query[queryKey]
+      const currentQueryValue = searchQuery.value[queryKey]
 
       return String(appliedQueryValue ?? '') === String(currentQueryValue ?? '')
         ? appliedFilterTitles.value.titles[queryKey]
@@ -68,7 +69,7 @@ export const useSearchMetadata = ({
     }
 
     if (
-      (getLegacySearchType(route.query.type) == 'test' || getLegacySearchType(route.query.type) == 'azmoon')
+      (getLegacySearchType(searchQuery.value.type) == 'test' || getLegacySearchType(searchQuery.value.type) == 'azmoon')
       && test_type
     ) {
       titles.classificationTitle = getAppliedFilterTitle('test_type')
@@ -87,19 +88,9 @@ export const useSearchMetadata = ({
     }
 
     const titleTemplates = {
-      learnfiles: {
-        dynamic: `${joinTextTitles} multimedia`,
-        fallback:
-          'Multimedia Interactive Educational Content; PowerPoint, Video, Class Voice, GamaTrain',
-      },
       test: {
         dynamic: `${joinTextTitles} ${serviceTitleSuffix}`,
         fallback: 'Educational Resources | K12 Education Papers and Materials',
-      },
-      question: {
-        dynamic: `${joinTextTitles} Forum`,
-        fallback:
-          'Seek Clarification, Expand Your Understanding: GamaTrain\'s Q&A Forum',
       },
       azmoon: {
         dynamic: `${joinTextTitles} ${serviceTitleSuffix}`,
@@ -120,7 +111,7 @@ export const useSearchMetadata = ({
       },
     }
 
-    const template = titleTemplates[getLegacySearchType(route.query.type)] || titleTemplates.default
+    const template = titleTemplates[getLegacySearchType(searchQuery.value.type)] || titleTemplates.default
     const title = titles.boardTitle ? template.dynamic : template.fallback
 
     const descAppendText = titles.is_paper
@@ -128,11 +119,7 @@ export const useSearchMetadata = ({
       : 'Useful for study, practice, and exam preparation.'
 
     const pageDescriptions = {
-      learnfiles:
-        'Elevate your learning experience with GamaTrain\'s captivating multimedia content, including PowerPoint presentations, informative videos, and diverse educational materials.',
       test: 'Enhance your learning with GamaTrain\'s extensive collection of online documents and texts, carefully curated to enrich your academic journey.',
-      question:
-        'Engage in active learning and gain deeper insights through GamaTrain\'s interactive Q&A platform, where you can pose questions and seek support from fellow learners and experts.',
       azmoon:
         'Hone your skills and assess your knowledge with GamaTrain\'s online exams, designed to enhance your exam preparation and boost your confidence.',
       dars: 'Complement your studies with GamaTrain\'s comprehensive online tutorials, providing step-by-step guidance and practice opportunities to refine your understanding.',
@@ -140,14 +127,8 @@ export const useSearchMetadata = ({
     }
 
     const descriptionTemplates = {
-      learnfiles: {
-        dynamic: `Download list of ${joinTextTitles}  multimedia. ${descAppendText}`,
-      },
       test: {
         dynamic: `Download list of ${joinTextTitles} ${appendText}. ${descAppendText}`,
-      },
-      question: {
-        dynamic: `Download list of ${joinTextTitles} Forum. ${descAppendText}`,
       },
       azmoon: {
         dynamic: `Download list of ${joinTextTitles} Online test. ${descAppendText}`,
@@ -164,10 +145,10 @@ export const useSearchMetadata = ({
     }
 
     const descTemplate
-      = descriptionTemplates[getLegacySearchType(route.query.type)] || descriptionTemplates.default
+      = descriptionTemplates[getLegacySearchType(searchQuery.value.type)] || descriptionTemplates.default
     const description = titles.boardTitle
       ? descTemplate.dynamic
-      : pageDescriptions[getLegacySearchType(route.query.type)] || pageDescriptions.test
+      : pageDescriptions[getLegacySearchType(searchQuery.value.type)] || pageDescriptions.test
 
     return { title, description, titles }
   })
@@ -179,7 +160,7 @@ export const useSearchMetadata = ({
     const t = metadata.value.titles
     return {
       page,
-      section: route.query.section ? String(route.query.section) : null,
+      section: searchQuery.value.section ? String(searchQuery.value.section) : null,
       values: {
         board: t.boardTitle,
         qualification: t.gradeTitle,
@@ -195,9 +176,14 @@ export const useSearchMetadata = ({
     : { title: metadata.value.title, description: metadata.value.description })
 
   const host = useRequestURL().host
+  // The list's own page: its type, board, level, subject and (papers) year and session, never a query (utils/searchPath.ts).
+  // The old query form only while the curriculum model can't resolve the URL.
+  const canonicalUrl = computed(() => (searchState.value && searchState.value.path !== '/search'
+    ? `https://${host}${searchState.value.path}`
+    : canonicalSearchUrl(host, searchQuery.value)))
   useHead(() => ({
     title: shown.value.title,
-    link: [{ rel: 'canonical', href: canonicalSearchUrl(host, route.query) }],
+    link: [{ rel: 'canonical', href: canonicalUrl.value }],
     meta: [
       {
         hid: 'apple-mobile-web-app-title',
@@ -229,6 +215,7 @@ export const useSearchMetadata = ({
 
   return {
     metadata: shown,
+    canonicalUrl,
     curriculumSeoReady,
     setAppliedFilterTitles,
   }

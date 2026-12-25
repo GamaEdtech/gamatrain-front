@@ -5,16 +5,13 @@
       class="w-100 d-flex align-center ga-2 flex-wrap"
     >
       <v-chip
-        v-for="chip in chips"
+        v-for="(chip, index) in chips"
         :key="chip.title as string"
         variant="flat"
         :class="chipClass"
         color="grey100"
         :size="smAndUp ? 'large' : 'small'"
-        :to="{
-          path: '/search',
-          query: chip.params,
-        }"
+        :to="chipLinks[String(index)]"
       >
         <span :class="chipTextClass">
           {{ chip.title }}
@@ -43,34 +40,41 @@
     <div
       ref="textQuestionRef"
       class="container-question w-100 d-flex flex-column align-start justify-start mt-6"
+      :dir="questionDir(contentData.direction)"
     >
-      <test-question-stem
-        :question="contentData.question"
-        :file="contentData.q_file"
-      />
-      <v-radio-group
-        v-if="contentData.type == 'fourchoice' || contentData.type == 'twochoice'
-          || contentData.type == 'tf'"
-        :model-value="selectedAnswer"
-        :readonly="reviewMode || isAnswerSelected"
-        aria-label="Answer options"
-        hide-details
-        class="w-100 px-1 px-sm-3 mt-2"
-        @update:model-value="handleAnswerSelect(String($event))"
+      <v-locale-provider
+        :rtl="questionDir(contentData.direction) === 'rtl'"
+        class="w-100"
       >
-        <test-question-choice
-          v-for="option in options"
-          :key="option.key"
-          :option="option"
-          :status="getChoiceStatus(option.key)"
+        <test-question-stem
+          :question="contentData.question"
+          :file="contentData.q_file"
         />
-      </v-radio-group>
+        <v-radio-group
+          v-if="contentData.type == 'fourchoice' || contentData.type == 'twochoice'
+            || contentData.type == 'tf'"
+          :model-value="selectedAnswer"
+          :readonly="reviewMode || isAnswerSelected"
+          aria-label="Answer options"
+          hide-details
+          class="w-100 px-1 px-sm-3 mt-2"
+          @update:model-value="handleAnswerSelect(String($event))"
+        >
+          <test-question-choice
+            v-for="option in options"
+            :key="option.key"
+            :option="option"
+            :status="getChoiceStatus(option.key)"
+          />
+        </v-radio-group>
+      </v-locale-provider>
     </div>
 
     <div
       v-if="!reviewMode && hasFullAnswer && isFullAnswerVisible"
       ref="fullAnswerRef"
       class="w-100 mt-4 d-flex flex-column align-start justify-start px-2 px-sm-8"
+      :dir="questionDir(contentData.direction)"
     >
       <div
         class="test-text font-weight-bold text-grey600"
@@ -191,6 +195,18 @@ const chipClass = 'text-caption px-3'
 const chipTextClass = 'text-grey500 text-caption text-sm-body-1 font-weight-regular'
 const { getChoiceStatus: getResultChoiceStatus } = useExamResultChoiceStatus()
 
+// Defined before `chips`: useSearchLinks below reads it during setup, and a const arrow used before its line
+// throws (every /test page answered 500).
+const getQuestionField = (data: TestDetailsContent, field: string) => {
+  const value = field in data ? data[field as keyof TestDetailsContent] : ''
+  return typeof value === 'string' ? value : ''
+}
+
+const getQuestionQueryValue = (data: TestDetailsContent, field: string) => {
+  const value = getQuestionField(data, field)
+  return value || ''
+}
+
 const chips = computed<TestDetailChip[]>(() => {
   const data = props.contentData
   const section = getQuestionQueryValue(data, 'section')
@@ -241,6 +257,9 @@ const chips = computed<TestDetailChip[]>(() => {
   ].filter(chip => chip.title)
 })
 
+// Each chip opens its past paper list at the list's own URL (/search/past-papers/cambridge/igcse/...), worked out in the server's render.
+const { links: chipLinks } = useSearchLinks<string>(() => Object.fromEntries(chips.value.map((chip, index) => [String(index), chip.params])))
+
 const completeSuccessCoinAnimation = () => {
   isStartSuccessAnimation.value = false
   isStartWalletAnimation.value = true
@@ -277,7 +296,8 @@ const checkAndGetPointQuestion = async () => {
         directionWalletAniamtion.value = 1
         isStartSuccessAnimation.value = true
       }
-      else {
+      // A wrong answer costs nothing since points became XP (2026-12-17): no "coins lost" animation for a 0.
+      else if (response.data.points) {
         questionReward.value = Math.abs(response.data.points)
         directionWalletAniamtion.value = -1
         isStartFailCoinAnimation.value = true
@@ -364,16 +384,6 @@ const loadNextTest = async () => {
 
 const getUserAnswer = () => {
   return 'user_answer' in props.contentData ? props.contentData.user_answer : selectedAnswer.value
-}
-
-const getQuestionField = (data: TestDetailsContent, field: string) => {
-  const value = field in data ? data[field as keyof TestDetailsContent] : ''
-  return typeof value === 'string' ? value : ''
-}
-
-const getQuestionQueryValue = (data: TestDetailsContent, field: string) => {
-  const value = getQuestionField(data, field)
-  return value || ''
 }
 </script>
 

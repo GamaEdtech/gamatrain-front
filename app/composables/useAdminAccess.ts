@@ -38,7 +38,7 @@ export const useAdminAccess = () => {
     if (isAdmin.value) return true
     if (!path.toLowerCase().startsWith('/admin')) return true
     const page = pageAccess(path)
-    return !!page && page.permissions.every(can)
+    return page?.permissions?.every(can) ?? false
   }
 
   /** The first admin page a non-admin may open, or null when they have none. */
@@ -46,7 +46,7 @@ export const useAdminAccess = () => {
   const firstAllowedPage = () => [...ADMIN_PAGE_ACCESS]
     .reverse()
     .filter(page => page.landing)
-    .find(page => page.permissions.every(can))?.path ?? null
+    .find(page => page.permissions?.every(can))?.path ?? null
 
   return {
     isAdmin,

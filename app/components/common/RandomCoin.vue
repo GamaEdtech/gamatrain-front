@@ -57,7 +57,6 @@ const includedRouteNames = [
   'tutorial-id-slug',
   'qa-id-slug',
   'paper-id-slug',
-  'multimedia-id-slug',
 
 ]
 

@@ -30,8 +30,8 @@ export interface HomeStatsDTO {
 
 export type SearchServiceCounts = Partial<Record<SearchCountService, number>>
 
-export type SearchServiceId = 'paper' | 'study-materials' | 'quizhub' | 'tutorial' | 'teacher' | 'multimedia' | 'forum'
-export type LegacySearchType = 'test' | 'azmoon' | 'dars' | 'teacher' | 'learnfiles' | 'question'
+export type SearchServiceId = 'paper' | 'study-materials' | 'quizhub' | 'tutorial' | 'teacher'
+export type LegacySearchType = 'test' | 'azmoon' | 'dars' | 'teacher'
 export type SearchTypeAlias = SearchServiceId | LegacySearchType
 export type SearchQuery = LocationQueryRaw
 export type SearchQueryValue = SearchQuery[string]
@@ -106,6 +106,9 @@ export interface SearchCardItem extends SearchMetadataFields {
   description?: string | null
   summary?: string | null
   lesson_pic?: string | null
+  thumb_pic?: string | null
+  /** The image the result's card shows, chosen by the API for each content type. */
+  cover_pic?: string | null
   avatar?: string | null
   first_name?: string | null
   last_name?: string | null
@@ -146,6 +149,8 @@ export interface FilterItem {
   code?: FilterId | null
   idClassification?: FilterId | null
   icon?: string | null
+  /** A board's uploaded logo address (see utils/boardLogo). */
+  logoUrl?: string | null
   apiIcon?: string | null
   /** A board's short name (CIE), matched by the picker's search. */
   shortName?: string | null

@@ -44,9 +44,7 @@ const props = withDefaults(defineProps<{
 
 const { startExam } = useExamStart(() => props.id)
 
-const scrollToDownloads = () => {
-  document.getElementById(props.downloadsId)?.scrollIntoView({ behavior: 'smooth', block: 'center' })
-}
+const scrollToDownloads = () => showDownloads(props.downloadsId)
 </script>
 
 <style scoped>

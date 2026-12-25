@@ -145,7 +145,8 @@ export interface DeleteProfileDTO {
 }
 
 export interface ChangePasswordDTO {
-  currentPassword: string
+  // The 6-digit code emailed by sendChangePasswordCode (identities/password/code).
+  code: string
   newPassword: string
   confirmNewPassword: string
 }

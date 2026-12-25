@@ -141,8 +141,6 @@ const contentPath = (item: AdminSubscriptionUsageDTO): string | undefined => {
     case 'PastpaperDownload':
     case 'TestDownload':
       return `/paper/${item.identifierId}`
-    case 'MultimediaDownload':
-      return `/multimedia/${item.identifierId}`
     case 'ExamDownload':
     case 'ExamAnalysis':
     case 'ExamParticipation':

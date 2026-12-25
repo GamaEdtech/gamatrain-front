@@ -140,7 +140,9 @@ const props = withDefaults(defineProps<{
   selectedId?: number | null
   readonly?: boolean
   emptyText?: string
-}>(), { remove: undefined, open: undefined, selectedId: null, readonly: false, emptyText: 'Nothing yet.' })
+  /** What a new item's slug is made from (a board's short name, else its name), until the admin types one. */
+  slugFrom?: (item: T) => string | null | undefined
+}>(), { remove: undefined, open: undefined, selectedId: null, readonly: false, emptyText: 'Nothing yet.', slugFrom: undefined })
 
 const emit = defineEmits<{ changed: [], select: [T] }>()
 
@@ -161,6 +163,14 @@ const openEditor = (item?: T) => {
   editing.value = item ? { ...item } : props.newItem()
   showEditor.value = true
 }
+
+// A new item's slug follows slugFrom while it is empty or still the one made from it; one typed by hand is kept. An
+// existing item's slug never follows: it is the item's URL (the backend keeps the earlier one when it changes).
+watch(() => (editing.value && props.slugFrom ? slugOf(props.slugFrom(editing.value)) : undefined), (made, before) => {
+  const item = editing.value as (T & { slug?: string }) | null
+  if (!item || item.id || made === undefined) return
+  if (!item.slug || item.slug === before) item.slug = made
+})
 
 const submit = async () => {
   if (!editing.value) return

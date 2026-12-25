@@ -112,7 +112,7 @@
               class="select-item-icon mr-2"
             >
               <v-img
-                v-if="item.icon"
+                v-if="getIconSrc(item)"
                 :src="getIconSrc(item)"
                 :alt="item.title"
                 contain
@@ -565,12 +565,11 @@ const clickOnModal = (event) => {
 }
 
 .select-dialog-list :deep(.select-dialog-item .v-list-item-title) {
-  overflow: hidden;
   font-size: 15px !important;
   font-weight: 500;
   line-height: 22px;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  /* A long name wraps instead of being cut, so it can still be told apart on a phone */
+  white-space: normal;
 }
 
 .select-dialog-list :deep(.select-dialog-item-full-name) {

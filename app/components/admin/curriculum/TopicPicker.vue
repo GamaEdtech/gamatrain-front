@@ -8,6 +8,7 @@
       <v-select
         v-model="boardId"
         :items="boards"
+        :item-props="boardItemProps"
         item-title="title"
         item-value="value"
         label="Board"
@@ -72,6 +73,7 @@
 </template>
 
 <script setup lang="ts">
+const { boardItemProps } = useBoardTitles()
 // Picks a topic of any board (or of one fixed board, GAMA when linking another board's topic) step by step.
 const props = defineProps<{ modelValue: number | null, boards?: { title: string, value: number }[], fixedBoardId?: number | null }>()
 const emit = defineEmits<{ 'update:modelValue': [number | null] }>()

@@ -33,6 +33,16 @@ export const ADMIN_PERMISSIONS = {
     remove: 'Admin.Tutorials.DeleteTutorial',
     keywords: 'Admin.Tutorials.GenerateKeywords',
   },
+  tutorialVideos: {
+    list: 'Admin.TutorialVideos.GetVideos',
+    detail: 'Admin.TutorialVideos.GetVideo',
+    update: 'Admin.TutorialVideos.UpdateVideo',
+    approve: 'Admin.TutorialVideos.ApproveVideo',
+    reject: 'Admin.TutorialVideos.RejectVideo',
+    retry: 'Admin.TutorialVideos.RetryVideo',
+    cover: 'Admin.TutorialVideos.UpdateThumbnail',
+    remove: 'Admin.TutorialVideos.DeleteVideo',
+  },
   exams: {
     list: 'Admin.Exams.GetExams',
     detail: 'Admin.Exams.GetExam',
@@ -59,6 +69,15 @@ export const ADMIN_PERMISSIONS = {
     status: 'Admin.ExamQuestions.SetQuestionStatus',
     remove: 'Admin.ExamQuestions.DeleteQuestion',
   },
+  // The practice game's scenarios (questions told as missions).
+  practiceScenarios: {
+    list: 'Admin.PracticeScenarios.GetList',
+    candidates: 'Admin.PracticeScenarios.GetCandidates',
+    save: 'Admin.PracticeScenarios.Save',
+    review: 'Admin.PracticeScenarios.Review',
+    feedback: 'Admin.PracticeScenarios.Feedback',
+    remove: 'Admin.PracticeScenarios.Delete',
+  },
   topicMatches: {
     list: 'Admin.TopicMatches.GetMatches',
     add: 'Admin.TopicMatches.AddMatch',
@@ -71,13 +90,6 @@ export const ADMIN_PERMISSIONS = {
   curriculum: {
     list: 'Admin.Curriculum.GetBoards',
     edit: 'Admin.Curriculum.UpdateBoard',
-    copy: 'Admin.Curriculum.StartCopy',
-  },
-  types: {
-    list: 'Admin.Types.GetItems',
-    create: 'Admin.Types.CreateItem',
-    update: 'Admin.Types.UpdateItem',
-    remove: 'Admin.Types.RemoveItem',
   },
   // Keyed by the admin location type (the URL segment), so a page can look up the current tab's permissions.
   locations: {
@@ -109,13 +121,15 @@ export const ADMIN_PERMISSIONS = {
  * Admin pages a non-admin can open, with every permission the page needs. The most specific path comes first;
  * `landing` pages are where a non-admin who opens /admin is sent. Any admin page not listed here is Admin-only.
  */
-export const ADMIN_PAGE_ACCESS: { path: string, permissions: string[], landing?: boolean }[] = [
+export const ADMIN_PAGE_ACCESS: { path: string, permissions: string[] | null, landing?: boolean }[] = [
   { path: '/admin/posts/comments', permissions: [ADMIN_PERMISSIONS.postComments.list], landing: true },
   { path: '/admin/posts/edit', permissions: [ADMIN_PERMISSIONS.posts.detail, ADMIN_PERMISSIONS.posts.update] },
   { path: '/admin/posts', permissions: [ADMIN_PERMISSIONS.posts.list], landing: true },
+  // The download report is Admin-only, including inside the delegated past papers section.
+  { path: '/admin/past-papers/download-reports', permissions: null },
   { path: '/admin/past-papers', permissions: [ADMIN_PERMISSIONS.pastPapers.list], landing: true },
-  { path: '/admin/types', permissions: [ADMIN_PERMISSIONS.types.list], landing: true },
   { path: '/admin/curriculum', permissions: [ADMIN_PERMISSIONS.curriculum.list], landing: true },
+  { path: '/admin/tutorial-videos', permissions: [ADMIN_PERMISSIONS.tutorialVideos.list, ADMIN_PERMISSIONS.tutorialVideos.detail], landing: true },
   { path: '/admin/tutorials/edit', permissions: [ADMIN_PERMISSIONS.tutorials.detail] },
   { path: '/admin/tutorials', permissions: [ADMIN_PERMISSIONS.tutorials.list], landing: true },
   { path: '/admin/exam-questions/edit', permissions: [ADMIN_PERMISSIONS.examQuestions.detail] },
@@ -125,6 +139,7 @@ export const ADMIN_PAGE_ACCESS: { path: string, permissions: string[], landing?:
   { path: '/admin/exams', permissions: [ADMIN_PERMISSIONS.exams.list], landing: true },
   { path: '/admin/exam-participations', permissions: [ADMIN_PERMISSIONS.examParticipations.list] },
   { path: '/admin/topic-matches', permissions: [ADMIN_PERMISSIONS.topicMatches.list], landing: true },
+  { path: '/admin/practice/scenarios', permissions: [ADMIN_PERMISSIONS.practiceScenarios.list] },
   // The country list also feeds the country picker when adding a state or city, so it opens the page.
   { path: '/admin/locations', permissions: [ADMIN_PERMISSIONS.locations.countries.list], landing: true },
 ]

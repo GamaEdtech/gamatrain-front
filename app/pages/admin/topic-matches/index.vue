@@ -21,6 +21,8 @@
       <v-autocomplete
         v-model="boardId"
         :items="boards"
+        :item-props="boardItemProps"
+        :filter-keys="boardFilterKeys"
         item-title="title"
         item-value="id"
         label="Board"
@@ -198,6 +200,7 @@
 import type { DataTableHeader, TopicMatchDTO, TopicMatchStatus, TopicPathDTO, TypeItemDTO } from '@/types'
 import { ADMIN_PERMISSIONS } from '~/constants'
 
+const { boardItemProps, boardFilterKeys } = useBoardTitles()
 definePageMeta({
   layout: 'admin',
   middleware: ['auth', 'admin'],

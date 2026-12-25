@@ -153,8 +153,7 @@ const itemLink = (item: ReportRow) => {
     case 'Exam': return `/exam/${item.contentId}`
     case 'ExamQuestion': return `/admin/exam-questions/edit/${item.contentId}`
     case 'Tutorial': return `/tutorial/${item.contentId}`
-    case 'Multimedia': return `/multimedia/${item.contentId}`
-    case 'Question': return `/qa/${item.contentId}`
+    // Multimedia and Q&A pages were removed (2026-12): their old reports have no page to open.
     default: return undefined
   }
 }

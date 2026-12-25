@@ -1,7 +1,9 @@
 import type { ApiErrorItem, ApiResult, NormalizedApiError } from '@/types'
 
 const DEFAULT_API_ERROR_MESSAGE = 'The operation failed. Please try again later.'
-const DEFAULT_DISCONNECT_MESSAGE = 'Connection failed. Please check your internet connection.'
+const DEFAULT_DISCONNECT_MESSAGE = 'Can\'t reach Gamatrain. Check your connection and try again.'
+const SESSION_ENDED_MESSAGE = 'Your session has ended. Sign in again to continue.'
+const SERVER_ERROR_MESSAGE = 'Something went wrong on our side. Please try again.'
 
 const isRecord = (value: unknown): value is Record<string, unknown> => {
   return typeof value === 'object' && value !== null
@@ -13,6 +15,20 @@ const getString = (value: unknown): string | undefined => {
 
 const getNumber = (value: unknown): number | undefined => {
   return typeof value === 'number' ? value : undefined
+}
+
+// A failed $fetch (ofetch's FetchError) says `[GET] "https://...": 401 Unauthorized`: for developers, never for the screen.
+const isFetchError = (error: Record<string, unknown>) =>
+  error.name === 'FetchError' || ('request' in error && 'response' in error)
+
+// What to tell the user when the server sent no message of its own.
+const messageForStatus = (status: number, fallbackMessage: string) => {
+  if (status === 401) return SESSION_ENDED_MESSAGE
+  if (status === 403) return 'You don\'t have access to this.'
+  if (status === 404) return 'We couldn\'t find what you were looking for.'
+  if (status === 429) return 'Too many requests. Wait a moment and try again.'
+  if (status >= 500) return SERVER_ERROR_MESSAGE
+  return fallbackMessage
 }
 
 const getErrorItems = (value: unknown): ApiErrorItem[] => {
@@ -34,10 +50,17 @@ const getErrorItems = (value: unknown): ApiErrorItem[] => {
 export const useApiErrorHandler = () => {
   const { $toast } = useNuxtApp()
 
-  const showErrorToast = (message: string, showToast = true) => {
-    if (showToast) {
-      $toast.error(message)
+  // Red is for what the user can fix (a wrong code, a missing field). An ended session gets no toast: useApiService
+  // already opens the login dialog. A lost connection or a server failure isn't the user's doing, so it is shown calmly.
+  const showErrorToast = (message: string, showToast = true, status: number | 'disconnect' = 400) => {
+    if (!showToast || status === 401) return
+    // An error without a status is a lost connection only when it says so; one thrown by our own code is the user's to fix.
+    const lostConnection = status === 'disconnect' && message === DEFAULT_DISCONNECT_MESSAGE
+    if (lostConnection || (typeof status === 'number' && status >= 500)) {
+      $toast.info(message)
+      return
     }
+    $toast.error(message)
   }
 
   const normalizeApiResponseError = (
@@ -90,12 +113,17 @@ export const useApiErrorHandler = () => {
       ?? 0
 
     const errors = getErrorItems(data?.errors)
+    const fetchError = isFetchError(error)
+    if (fetchError && import.meta.dev) {
+      console.error(error)
+    }
+
+    // The server's own message is written for the user; a fetch error's message and status text are not.
     const message = errors[0]?.message
       || getString(data?.message)
       || getString(data?.error)
-      || getString(error.message)
-      || getString(error.statusMessage)
-      || fallbackMessage
+      || (fetchError ? undefined : getString(error.message) || getString(error.statusMessage))
+      || (status ? messageForStatus(status, fallbackMessage) : fallbackMessage)
 
     return {
       message: status === 0 && message === fallbackMessage ? DEFAULT_DISCONNECT_MESSAGE : message,
@@ -111,7 +139,7 @@ export const useApiErrorHandler = () => {
     showToast = true,
   ) => {
     const normalizedError = normalizeApiResponseError(response, fallbackMessage)
-    showErrorToast(normalizedError.message, showToast)
+    showErrorToast(normalizedError.message, showToast, normalizedError.status)
     return normalizedError
   }
 
@@ -121,7 +149,7 @@ export const useApiErrorHandler = () => {
     showToast = true,
   ) => {
     const normalizedError = normalizeApiCatchError(error, fallbackMessage)
-    showErrorToast(normalizedError.message, showToast)
+    showErrorToast(normalizedError.message, showToast, normalizedError.status)
     return normalizedError
   }
 

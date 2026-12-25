@@ -2,13 +2,16 @@
   <div class="preview-card">
     <!-- The paper always sits on a white sheet: many thumbnails are transparent PNGs, unreadable on the dark theme.
          The fixed 496:702 box (the thumbnails' own shape) keeps the space before the image loads. -->
-    <!-- Tapping the paper opens the preview too, so a tap on the picture isn't a dead click. -->
-    <component
-      :is="question ? 'button' : 'div'"
-      :type="question ? 'button' : undefined"
-      :aria-label="question ? 'Preview the paper' : undefined"
+    <!-- The whole paper is a button, so a tap on it is never a dead click (Clarity counted hundreds): it opens the
+         preview, or, for a paper without a question file, takes the reader to its download list. The label on it says
+         so, and the spinner shows at once while the preview is fetched. -->
+    <button
+      type="button"
+      :aria-label="question ? 'Preview the paper' : 'Go to the downloads'"
       class="sheet position-relative overflow-hidden rounded-lg pa-0"
-      @click="question && requestPreview()"
+      :class="{ 'sheet--preview': question }"
+      :disabled="loadingPreview"
+      @click="question ? requestPreview() : showDownloads(downloadsId)"
     >
       <img
         :src="thumbPic"
@@ -20,7 +23,30 @@
         loading="eager"
         decoding="async"
       >
-    </component>
+      <v-chip
+        class="sheet__hint position-absolute font-weight-bold"
+        color="brandNavy"
+        variant="flat"
+        size="small"
+        :prepend-icon="question ? 'md:zoom_in' : 'md:download'"
+        aria-hidden="true"
+      >
+        {{ question ? 'Tap to preview' : 'See the files' }}
+      </v-chip>
+      <v-overlay
+        :model-value="loadingPreview"
+        contained
+        persistent
+        scrim="white"
+        class="align-center justify-center"
+      >
+        <v-progress-circular
+          indeterminate
+          color="primary"
+          size="40"
+        />
+      </v-overlay>
+    </button>
 
     <div class="preview-side d-flex flex-column ga-3">
       <!-- Phones and tablets show the paper's facts here, under the page; desktop shows them under the title. -->
@@ -110,9 +136,14 @@ interface IPreviewActionCard {
   title: string
   alt: string
   files?: PaperFileDTO[]
+  /** The page's download list, which the paper opens when there is no question file to preview. */
+  downloadsId?: string
 }
 
-const props = defineProps<IPreviewActionCard>()
+const props = withDefaults(defineProps<IPreviewActionCard>(), {
+  files: undefined,
+  downloadsId: 'paper-downloads',
+})
 
 // The question paper is what the preview opens.
 const question = computed(() => paperFileOf(props.files, 'question'))
@@ -231,7 +262,17 @@ const handleCoinAnimationComplete = () => {
   border: 1px solid rgb(var(--v-theme-grey200));
 }
 button.sheet {
+  cursor: pointer;
+}
+button.sheet--preview {
   cursor: zoom-in;
+}
+.sheet__hint {
+  bottom: 12px;
+  left: 50%;
+  transform: translateX(-50%);
+  opacity: 0.9;
+  pointer-events: none;
 }
 .sheet__image {
   display: block;

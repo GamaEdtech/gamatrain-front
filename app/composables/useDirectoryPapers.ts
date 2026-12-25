@@ -5,7 +5,8 @@ import { useApiService } from '~/composables/useApiService'
 import { DIRECTORY_FILTERS, DIRECTORY_PAGE_SIZE, DIRECTORY_YEAR_OPTIONS, getDirectorySessions } from '~/constants/pastpaper/directory'
 import { PAPER_VARIANT_OPTIONS } from '~/constants/search'
 import { appendDirectoryPapers, createDirectoryPaperList, groupDirectoryPapers } from '~/utils/directoryPapers'
-import { getDirectoryStructuredData, serializeDirectoryStructuredData } from '~/utils/directorySeo'
+import { getDirectoryStructuredData } from '~/utils/directorySeo'
+import { serializeJsonLd } from '~/utils/jsonLd'
 import type { DirectoryStructuredDataPaper } from '~/utils/directorySeo'
 import type { DirectoryFilterOption, DirectoryPaperContext, DirectoryPaperList, DirectoryPaperQuery, DirectoryPaperResponse, DirectorySelection, DirectoryYearGroup } from '~/types/subject-directory'
 
@@ -198,10 +199,16 @@ export const useDirectoryPapers = async (context: DirectoryPaperContext & { sele
   const openPapers = computed<DirectoryStructuredDataPaper[]>(() => years.value.flatMap(year => year.sessions
     .filter(session => expandedYears.value.includes(year.id) && expandedSessions[year.id]?.includes(session.id))
     .flatMap(session => session.papers.map(paper => ({ paper, year: year.title, session: session.title })))))
-  const schema = computed(() => getDirectoryStructuredData(context.selection ?? null, openPapers.value, siteConfig.url))
+  const { links: lists } = useSearchLinks<'board' | 'grade'>(() => {
+    const selection = context.selection
+    if (!selection?.board.code) return {}
+    const board = { type: 'paper', section: selection.board.code }
+    return { board, grade: selection.grade?.id ? { ...board, base: selection.grade.id } : null }
+  })
+  const schema = computed(() => getDirectoryStructuredData(context.selection ?? null, openPapers.value, siteConfig.url, lists.value))
   useHead(() => ({
     script: schema.value
-      ? [{ key: 'directory-structured-data', type: 'application/ld+json', innerHTML: serializeDirectoryStructuredData(schema.value) }]
+      ? [{ key: 'directory-structured-data', type: 'application/ld+json', innerHTML: serializeJsonLd(schema.value) }]
       : [],
   }))
 

@@ -3,6 +3,7 @@ import type {
   AdminTutorialDetailDTO,
   AdminTutorialEditDTO,
   AdminTutorialKeywordsDTO,
+  CurriculumBoardDTO,
   ApiResult,
   GetAdminTutorialParams,
   TutorialStatus,
@@ -93,8 +94,11 @@ export const useTutorialAdmin = () => {
 }
 
 /**
- * gama-api's lookup lists (boards, grades, subjects, topics) as the backend copies them; a tutorial and a topic match
- * store these ids.
+ * The curriculum's boards, levels, subjects and topics for the admin's pickers, by the ids content is saved with (each
+ * row's `legacyId`). Boards come from the admin's curriculum list, hidden ones too (marked), so content on a board the
+ * website hides can still be found and edited; someone given only some admin pages can't read that list and gets the
+ * website's boards. Levels, subjects and topics load through `search/types`, which the curriculum answers
+ * (`curriculumSearchTypes`).
  */
 export const useTypeLists = () => {
   const load = async (query: Record<string, string | number>): Promise<TypeItemDTO[]> => {
@@ -107,8 +111,26 @@ export const useTypeLists = () => {
     }
   }
 
+  const boards = async (): Promise<TypeItemDTO[]> => {
+    try {
+      const response = await useApiService.get<ApiResult<CurriculumBoardDTO[]>>('/api/v2/admin/curriculum/boards')
+      if (response.succeeded && Array.isArray(response.data)) {
+        return response.data
+          .filter(t => t.legacyId)
+          .sort((a, b) => a.listOrder - b.listOrder)
+          .map(t => ({ id: String(t.legacyId), title: t.isEnabled ? t.name : `${t.name} (hidden)` }))
+      }
+    }
+    catch {
+      // Not allowed or failed: the website's boards below.
+    }
+
+    const response = await useApiService.get<ApiResult<{ id: number | string, title: string }[]>>('/api/v2/boards', undefined, { public: true }).catch(() => null)
+    return (response?.data ?? []).map(t => ({ id: String(t.id), title: t.title }))
+  }
+
   return {
-    boards: () => load({ type: 'section' }),
+    boards,
     grades: (boardId: number | string) => load({ type: 'base', section_id: boardId }),
     subjects: (gradeId: number | string) => load({ type: 'lesson', base_id: gradeId }),
     topics: (subjectId: number | string) => load({ type: 'topic', lesson_id: subjectId }),

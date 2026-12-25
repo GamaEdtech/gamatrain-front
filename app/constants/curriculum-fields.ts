@@ -7,7 +7,7 @@ const SLUG_HINT = 'In the address: lower case, digits and dashes (cambridge, igc
 
 export const CURRICULUM_BOARD_FIELDS: CurriculumField[] = [
   { key: 'name', title: 'Name', required: true },
-  { key: 'slug', title: 'Slug', required: true, hint: SLUG_HINT },
+  { key: 'slug', title: 'Slug', required: true, hint: 'In the address, made from the short name (bise-barishal, waec). Changing it later moves the board\'s pages; old addresses redirect.' },
   { key: 'shortName', title: 'Short name', hint: 'In the filter panel\'s logo box (CIE, IB).' },
   { key: 'countryCode', title: 'Country', hint: 'Two letters (TZ, PK); empty for an international board.' },
   { key: 'logo', title: 'Logo', inTable: false },
@@ -35,7 +35,7 @@ export const CURRICULUM_DOCUMENT_TYPE_FIELDS: CurriculumField[] = [
   { key: 'code', title: 'Code', required: true, hint: 'In file names: qp, ms, in, sf.' },
   { key: 'shortLabel', title: 'Short label', hint: 'QP, MS, IN…' },
   { key: 'icon', title: 'Icon', inTable: false, hint: 'A full icon name (md:description).' },
-  { key: 'basePrice', title: 'Base price', type: 'number', hint: 'What a file of this type starts from, before its pages, its quality score and the multiplier; 0 is free. Empty uses the file format\'s old price.' },
+  { key: 'basePrice', title: 'Base price', type: 'number', required: true, hint: 'What a file of this type starts from, before its pages, its quality score and the multiplier; 0 is free.' },
   { key: 'priceMultiplier', title: 'Price multiplier', type: 'number', hint: 'A file of this type costs its price × this (0.5 is half); empty is 1. For the question paper and mark scheme, the paper\'s own multiplier applies too.' },
 ]
 

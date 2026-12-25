@@ -305,6 +305,35 @@ export function useSeoSchema() {
 
   /**
    * ---------------------------
+   * Video (VideoObject)
+   * ---------------------------
+   */
+  type VideoInput = { name: string, description?: string | null, thumbnailUrl: string, uploadDate: string, duration?: string, embedUrl: string }
+
+  // One video, or several (the parts of a series): each a VideoObject with its own @id.
+  const videoFragment = <TDto>(
+    video: VideoInput | VideoInput[] | null | undefined,
+    ctx: SchemaContext<TDto>,
+  ) => {
+    const list = (Array.isArray(video) ? video : [video]).filter((v): v is VideoInput => Boolean(v))
+    if (!list.length) return {}
+
+    const nodes = list.map((v, i) => ({
+      '@type': 'VideoObject',
+      '@id': list.length > 1 ? `${ctx.url}#video-${i + 1}` : `${ctx.url}#video`,
+      'name': v.name,
+      'description': v.description || ctx.description,
+      'thumbnailUrl': [v.thumbnailUrl],
+      'uploadDate': v.uploadDate,
+      ...(v.duration ? { duration: v.duration } : {}),
+      'embedUrl': v.embedUrl,
+    }))
+
+    return { video: nodes.length > 1 ? nodes : nodes[0] }
+  }
+
+  /**
+   * ---------------------------
    * SAFE GRAPH BUILDER
    * ---------------------------
    */
@@ -330,6 +359,8 @@ export function useSeoSchema() {
     // Merged over the 'learning' node, for pages that are a more specific kind of resource (an exam is a
     // Quiz) or know more about it (image, author, level, duration).
     learning?: Record<string, unknown>
+    // The page's video or videos (schema.org VideoObject; a series' parts), set as the main node's `video`.
+    video?: VideoInput | VideoInput[] | null
     types: Array<
       | 'webpage'
       | 'article'
@@ -364,7 +395,7 @@ export function useSeoSchema() {
     }
 
     if (options.types.includes('article-learning')) {
-      schemas.push(createArticleLearningResourceSchema(options.dto, ctx))
+      schemas.push({ ...createArticleLearningResourceSchema(options.dto, ctx), ...videoFragment(options.video, ctx) })
     }
 
     if (options.types.includes('breadcrumb')) {

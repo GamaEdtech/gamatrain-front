@@ -375,7 +375,6 @@ const items = computed(() => [
     value: 'typeManagment',
     subMenuList: [
       { title: 'Location', link: '/admin/Locations', icon: 'md:location_on_outlined' },
-      { title: 'Paper types', link: '/admin/types', icon: 'md:category_outlined' },
       { title: 'Curriculum (boards)', link: '/admin/curriculum', icon: 'md:account_tree_outlined' },
     ],
   },
@@ -385,6 +384,7 @@ const items = computed(() => [
     value: 'pastPapers',
     subMenuList: [
       { title: 'Review', link: '/admin/past-papers', icon: 'md:fact_check_outlined', badgeKey: 'PastPapers' },
+      { title: 'Sales and Download Reports', link: '/admin/past-papers/download-reports', icon: 'md:download' },
       // Prices are each document type's base price and multiplier, on the curriculum's Document Types tab.
       { title: 'Prices', link: '/admin/curriculum?tab=documents', icon: 'md:sell_outlined' },
     ],
@@ -401,11 +401,22 @@ const items = computed(() => [
     ],
   },
   {
+    title: 'Practice game',
+    icon: 'md:sports_esports_outlined',
+    value: 'practice',
+    subMenuList: [
+      // Stats are Admin-only; Scenarios also opens with the practice-scenario permission (see admin-access).
+      { title: 'Stats', link: '/admin/practice', icon: 'md:insights_outlined' },
+      { title: 'Scenarios', link: '/admin/practice/scenarios', icon: 'md:auto_stories_outlined' },
+    ],
+  },
+  {
     title: 'Tutorials',
     icon: 'md:menu_book_outlined',
     value: 'tutorials',
     subMenuList: [
       { title: 'Tutorials', link: '/admin/tutorials', icon: 'md:library_books_outlined', badgeKey: 'Tutorials' },
+      { title: 'Videos', link: '/admin/tutorial-videos', icon: 'md:smart_display_outlined' },
       { title: 'Topic matching', link: '/admin/topic-matches', icon: 'md:link_outlined' },
     ],
   },
@@ -414,6 +425,11 @@ const items = computed(() => [
     icon: 'md:school_outlined',
     value: 'school',
     subMenuList: [
+      {
+        title: 'All schools',
+        link: '/admin/schools',
+        icon: 'md:list_alt_outlined',
+      },
       {
         title: 'General ',
         link: '/admin/schools/contributions', badgeKey: 'SchoolContributions',
@@ -497,16 +513,10 @@ const items = computed(() => [
   },
 ])
 
-// Once the curriculum is edited in Admin › Curriculum, the old lists' editor (Paper types) is not shown.
-const { data: curriculumStatus } = useCurriculumStatus()
-const shownItems = computed(() => (curriculumStatus.value?.writeNative
-  ? items.value.map(item => (item.subMenuList ? { ...item, subMenuList: item.subMenuList.filter(sub => sub.link !== '/admin/types') } : item))
-  : items.value))
-
 // A non-admin sees only the pages they were granted; a group with none of them left is hidden, title included.
 const visibleItems = computed(() => {
-  if (isAdmin.value) return shownItems.value
-  return shownItems.value
+  if (isAdmin.value) return items.value
+  return items.value
     .map(item => (item.subMenuList
       ? { ...item, subMenuList: item.subMenuList.filter(sub => canOpenPage(sub.link)) }
       : item))

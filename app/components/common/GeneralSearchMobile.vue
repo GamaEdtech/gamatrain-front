@@ -230,9 +230,10 @@ const search = async () => {
         }
       }
 
+      // The backend's search is cached and shared by every visitor: it is asked without cookies, like the search pages do.
       const response = await useApiService.get(selectedCategory.value.api, {
         ...params,
-      }, { public: true })
+      }, selectedCategory.value.isOldApi ? { public: true, credentials: 'omit' } : { public: true })
       if (response.data && response.data.list) {
         searchResults.value = [...searchResults.value, ...response.data.list]
         if (selectedCategory.value.isOldApi) {
