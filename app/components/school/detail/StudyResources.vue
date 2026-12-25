@@ -97,7 +97,7 @@
             v-for="(item, index) in tab.items"
             :key="item.id"
             :to="contentPath(itemType(tab.type), item.id, item.title_url)"
-            :class="['px-1', { 'd-none d-sm-flex': index >= mobileItems }]"
+            :class="['px-1', { 'hidden-xs': index >= mobileItems }]"
             rounded="lg"
           >
             <template #prepend>
