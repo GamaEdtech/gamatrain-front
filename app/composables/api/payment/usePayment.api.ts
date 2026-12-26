@@ -12,6 +12,8 @@ const loadingPayment = ref(false)
 const loadingVerifyPayment = ref(false)
 const loadingPaymentSummary = ref(false)
 const paymentSummary = ref<PaymentSummaryDTO[]>([])
+// The rows are paid payments with the refunds added beside them, so the per-kind amounts leave the refunds out.
+const refundsBesidePaid = ref(false)
 
 export const usePayment = () => {
   const { $toast } = useNuxtApp()
@@ -105,11 +107,25 @@ export const usePayment = () => {
         // rather than UTC days.
         TimeZone: localTimeZone(),
       }
-      const response = await useApiService.get<
+      const fetchSummary = (extra?: Record<string, string>) => useApiService.get<
         ApiResult<PaymentSummaryDTO[]>
-      >('/api/v2/finance/payments/summary', query)
+      >('/api/v2/finance/payments/summary', { ...query, ...extra })
+      // A refund takes a payment out of "Paid", so the paid view also asks for the refunds and shows them beside it.
+      // They are extra: without them (an older backend) the paid payments still show.
+      const withRefunds = params?.status === 'Paid'
+      const [response, refunds] = await Promise.all([
+        fetchSummary(),
+        withRefunds ? fetchSummary({ Status: 'Refunded' }).catch(() => null) : null,
+      ])
+      refundsBesidePaid.value = withRefunds
       if (response.succeeded && response.data) {
-        paymentSummary.value = response.data
+        const refundsByDate = new Map((refunds?.data ?? []).map(item => [item.date, item]))
+        paymentSummary.value = withRefunds
+          ? response.data.map((item) => {
+              const refund = refundsByDate.get(item.date)
+              return { ...item, refundedAmount: refund?.refundedAmount ?? 0, refundedCount: refund?.refundedCount ?? 0 }
+            })
+          : response.data
       }
       else {
         paymentSummary.value = []
@@ -127,5 +143,5 @@ export const usePayment = () => {
     }
   }
 
-  return { startPayment, loadingPayment, savePathRedirect, getPathRedirect, removePathRedirect, verifyPayment, loadingVerifyPayment, getPaymentSummary, paymentSummary, loadingPaymentSummary }
+  return { startPayment, loadingPayment, savePathRedirect, getPathRedirect, removePathRedirect, verifyPayment, loadingVerifyPayment, getPaymentSummary, paymentSummary, refundsBesidePaid, loadingPaymentSummary }
 }

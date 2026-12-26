@@ -133,7 +133,7 @@ const emit = defineEmits(['search'])
 
 const startDateMenuOpen = ref(false)
 const endDateMenuOpen = ref(false)
-const statusList = ['Pending', 'Paid', 'Failed']
+const statusList = ['Pending', 'Paid', 'Failed', 'Refunded']
 const gatewayList = ['GamaTrain', 'Stripe']
 const kindList = ['NewSubscription', 'Renewal', 'PlanSwitch', 'PointsTopUp']
 

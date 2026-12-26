@@ -74,13 +74,23 @@ const usd = (value: number) => `$${value.toLocaleString('en-US', { minimumFracti
 
 const rows = computed(() => {
   const revenue = props.overview?.revenue ?? []
-  const max = Math.max(...revenue.map(t => t.amountUsd), 0)
-  return revenue.map(t => ({
+  const refunded = props.overview?.refundedPayments ?? 0
+  const refundedUsd = props.overview?.refundedUsd ?? 0
+  const max = Math.max(...revenue.map(t => t.amountUsd), refundedUsd)
+  const kinds = revenue.map(t => ({
     label: t.kind ? PAYMENT_KIND_LABELS[t.kind] ?? t.kind : 'Other',
     count: t.count,
     amountUsd: t.amountUsd,
     share: max > 0 ? (t.amountUsd / max) * 100 : 0,
     color: t.kind ? COLORS[t.kind] ?? 'grey500' : 'grey500',
   }))
+  if (!refunded) return kinds
+  return [...kinds, {
+    label: 'Refunded (not in revenue)',
+    count: refunded,
+    amountUsd: refundedUsd,
+    share: max > 0 ? (refundedUsd / max) * 100 : 0,
+    color: 'error',
+  }]
 })
 </script>

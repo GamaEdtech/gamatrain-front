@@ -1,6 +1,7 @@
 import type {
   AdminUserSubscriptionDetailDTO,
   AdminUserSubscriptionListDTO,
+  AdminSubscriptionPaymentDTO,
   AdminSubscriptionUsageAggregateDTO,
   AdminSubscriptionUsageDTO,
   ApiResult,
@@ -10,6 +11,8 @@ import type {
   GetAdminUserSubscriptionParams,
   GrantAdminUserSubscriptionDTO,
   GrantAdminUserSubscriptionResponseDTO,
+  RefundAdminSubscriptionPaymentDTO,
+  RefundAdminSubscriptionPaymentResponseDTO,
   RefundAdminSubscriptionUsageDTO,
   ResponseListDTO,
 } from '@/types'
@@ -37,6 +40,8 @@ export const useUserSubscriptionAdmin = () => {
   const usageAggregateData = ref<AdminSubscriptionUsageAggregateDTO[]>([])
   const loadingGetUsageAggregateData = ref(false)
   const loadingRefundUsageItem = ref(false)
+  const loadingGetPayments = ref(false)
+  const loadingRefundPayment = ref(false)
 
   const getData = async (params: GetAdminUserSubscriptionParams) => {
     loadingGetData.value = true
@@ -160,6 +165,66 @@ export const useUserSubscriptionAdmin = () => {
     }
     finally {
       loadingRevokeItem.value = false
+    }
+  }
+
+  // What the customer paid for the current period, newest first. Earlier periods can't be refunded.
+  const getPayments = async (id: string | number) => {
+    loadingGetPayments.value = true
+
+    try {
+      const response = await useApiService.get<ApiResult<AdminSubscriptionPaymentDTO[]>>(`${BASE_URL}/${id}/payments`)
+
+      if (!response.succeeded) {
+        handleApiResponseError(response)
+      }
+
+      return response
+    }
+    catch (err: unknown) {
+      handleApiCatchError(err)
+
+      return createApiFailure<AdminSubscriptionPaymentDTO[]>(err)
+    }
+    finally {
+      loadingGetPayments.value = false
+    }
+  }
+
+  // Gives one payment back to the customer, and ends the subscription now when asked. Needs the admin's authenticator code.
+  const refundPayment = async (
+    id: string | number,
+    paymentId: number,
+    payload: RefundAdminSubscriptionPaymentDTO,
+  ) => {
+    loadingRefundPayment.value = true
+
+    try {
+      const response = await useApiService.post<ApiResult<RefundAdminSubscriptionPaymentResponseDTO>>(
+        `${BASE_URL}/${id}/payments/${paymentId}/refund`,
+        { ...payload },
+      )
+
+      if (!response.succeeded) {
+        handleApiResponseError(response)
+      }
+      else if (payload.cancelSubscription && !response.data?.subscriptionCancelled) {
+        // The money is already back, so this is no failure to retry here.
+        $toast.warning('Payment refunded, but the subscription could not be cancelled. Use "Revoke now" to end it.')
+      }
+      else {
+        $toast.success(payload.cancelSubscription ? 'Payment refunded and subscription cancelled.' : 'Payment refunded.')
+      }
+
+      return response
+    }
+    catch (err: unknown) {
+      handleApiCatchError(err)
+
+      return createApiFailure<RefundAdminSubscriptionPaymentResponseDTO>(err)
+    }
+    finally {
+      loadingRefundPayment.value = false
     }
   }
 
@@ -346,5 +411,9 @@ export const useUserSubscriptionAdmin = () => {
     getUsageAggregateData,
     loadingRefundUsageItem,
     refundUsageItem,
+    loadingGetPayments,
+    getPayments,
+    loadingRefundPayment,
+    refundPayment,
   }
 }

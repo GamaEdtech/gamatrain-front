@@ -104,7 +104,10 @@ const series = (label: string, colorName: string, data: (number | null)[], fill 
 const chartData = computed(() => ({
   labels: props.days.map(day => dayjs(day).format('D MMM')),
   datasets: metric.value === 'revenue'
-    ? [series('Revenue (USD)', 'success500', valuesOf(t => t.revenueUsd), true)]
+    ? [
+        series('Revenue (USD)', 'success500', valuesOf(t => t.revenueUsd), true),
+        series('Refunded (USD)', 'error', valuesOf(t => t.refundedUsd ?? 0)),
+      ]
     : [
         series('Sign-ups', 'blue500', valuesOf(t => t.signUps), true),
         series('Paid payments', 'success500', valuesOf(t => t.paidPayments)),
@@ -122,7 +125,7 @@ const chartOptions = computed<ChartOptions<'line'>>(() => ({
     legend: { position: 'bottom', labels: { usePointStyle: true, boxWidth: 8, padding: 16 } },
     tooltip: {
       callbacks: metric.value === 'revenue'
-        ? { label: ctx => ` $${Number(ctx.parsed.y).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` }
+        ? { label: ctx => ` ${ctx.dataset.label}: $${Number(ctx.parsed.y).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` }
         : {},
     },
   },

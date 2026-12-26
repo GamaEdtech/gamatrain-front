@@ -117,6 +117,9 @@ const tableItems = computed(() => {
     0,
   )
 
+  const refundedAmount = paymentSummary.value.reduce((sum, item) => sum + (item.refundedAmount ?? 0), 0)
+  const refundedCount = paymentSummary.value.reduce((sum, item) => sum + (item.refundedCount ?? 0), 0)
+
   return [
     {
       metric: 'Paid',
@@ -139,6 +142,14 @@ const tableItems = computed(() => {
       trend: '-',
     },
 
+    {
+      metric: 'Refunded',
+      totalAmount: refundedAmount,
+      totalCount: refundedCount,
+      trend: '-',
+    },
+
+    // Refunds went back to the customer, so they are not part of the total.
     {
       metric: 'Grand Total',
       totalAmount:
@@ -164,6 +175,8 @@ const getColorTitle = (title: string) => {
       return 'warning'
     case 'Failed':
       return 'error'
+    case 'Refunded':
+      return 'info'
 
     default:
       return 'grey700'

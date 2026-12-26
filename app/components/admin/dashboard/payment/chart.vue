@@ -94,7 +94,7 @@ const props = defineProps<{
 const emit = defineEmits(['selectBar'])
 
 const theme = useTheme()
-const { paymentSummary, loadingPaymentSummary } = usePayment()
+const { paymentSummary, refundsBesidePaid, loadingPaymentSummary } = usePayment()
 const { formatCalendarDate } = useDateTime()
 
 // One entry per bar: the summary's day, or null for a day without payments (still to come).
@@ -107,7 +107,7 @@ const rows = computed<(PaymentSummaryDTO | null)[]>(() => {
 const labels = computed(() => (props.days
   ? props.days.map(day => dayjs(day).format('D MMM'))
   : paymentSummary.value.map(item => formatCalendarDate(item.date))))
-const valuesOf = (key: keyof PaymentSummaryDTO) => rows.value.map(item => (item ? Number(item[key]) : null))
+const valuesOf = (key: keyof PaymentSummaryDTO) => rows.value.map(item => (item ? Number(item[key] ?? 0) : null))
 
 const barChartRef = ref()
 const BORDERRADIUS = 10
@@ -142,6 +142,7 @@ const statusDatasets = computed(() => [
   buildDataset('Paid Amount', theme.current.value.colors.success, valuesOf('paidAmount')),
   buildDataset('Pending Amount', theme.current.value.colors.warning, valuesOf('pendingAmount')),
   buildDataset('Failed Amount', theme.current.value.colors.error, valuesOf('failedAmount')),
+  buildDataset('Refunded Amount', theme.current.value.colors.info, valuesOf('refundedAmount')),
 ])
 
 const kindDatasets = computed(() => [
@@ -149,6 +150,8 @@ const kindDatasets = computed(() => [
   buildDataset('Renewal', theme.current.value.colors.secondary, valuesOf('renewalAmount')),
   buildDataset('Plan Switch', theme.current.value.colors.primary, valuesOf('planSwitchAmount')),
   buildDataset('Points Top-Up', theme.current.value.colors.blueGray300, valuesOf('pointsTopUpAmount')),
+  // With any other filter the kinds already contain the refunded payments, so they would be drawn twice.
+  ...(refundsBesidePaid.value ? [buildDataset('Refunded Amount', theme.current.value.colors.error, valuesOf('refundedAmount'))] : []),
 ])
 
 const chartData = computed(() => ({
@@ -160,6 +163,7 @@ const TOOLTIP_LABELS: Record<string, { amountKey: keyof PaymentSummaryDTO, count
   'Paid Amount': { amountKey: 'paidAmount', countKey: 'paidCount' },
   'Pending Amount': { amountKey: 'pendingAmount', countKey: 'pendingCount' },
   'Failed Amount': { amountKey: 'failedAmount', countKey: 'failedCount' },
+  'Refunded Amount': { amountKey: 'refundedAmount', countKey: 'refundedCount' },
   'New Subscription': { amountKey: 'newSubscriptionAmount', countKey: 'newSubscriptionCount' },
   'Renewal': { amountKey: 'renewalAmount', countKey: 'renewalCount' },
   'Plan Switch': { amountKey: 'planSwitchAmount', countKey: 'planSwitchCount' },

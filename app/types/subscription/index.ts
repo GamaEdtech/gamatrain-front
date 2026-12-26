@@ -1,4 +1,4 @@
-import type { PaymentGateway } from '@/types'
+import type { PaymentGateway, PaymentKind, StatusPayment } from '@/types'
 
 export type BillingInterval = 'Daily' | 'Weekly' | 'Monthly' | 'Quarterly' | 'Annual'
 export type SubscriptionCurrency = 'SOL' | 'USDC' | 'GET' | 'USDT' | 'USD'
@@ -316,6 +316,30 @@ export interface GrantAdminUserSubscriptionDTO {
 
 export interface GrantAdminUserSubscriptionResponseDTO {
   id: number
+}
+
+/** GET admin/subscriptions/users/{id}/payments */
+export interface AdminSubscriptionPaymentDTO {
+  id: number
+  amount: number
+  currency: SubscriptionCurrency
+  status: StatusPayment
+  kind: PaymentKind | null
+  date: string
+  refundedAmount: number | null
+  refundDate: string | null
+  refundable: boolean
+}
+
+export interface RefundAdminSubscriptionPaymentDTO {
+  twoFactorCode: string
+  cancelSubscription: boolean
+}
+
+export interface RefundAdminSubscriptionPaymentResponseDTO {
+  refundedAmount: number
+  /** False after asking for it: the refund worked, the cancellation didn't. */
+  subscriptionCancelled: boolean
 }
 
 export interface ExtendAdminUserSubscriptionDTO {

@@ -54,11 +54,16 @@ const props = defineProps<{
 const number = (value: number) => value.toLocaleString('en-US')
 const usd = (value: number) => `$${value.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
 
+const revenueHint = (o: AdminDashboardOverviewDTO) => {
+  const paid = `${number(o.revenue.reduce((sum, t) => sum + t.count, 0))} paid payments`
+  return o.refundedPayments ? `${paid} · ${usd(o.refundedUsd ?? 0)} refunded` : paid
+}
+
 const tiles = computed(() => {
   const o = props.overview
   if (!o) return []
   return [
-    { title: 'Revenue', value: usd(o.revenueUsd), hint: `${number(o.revenue.reduce((sum, t) => sum + t.count, 0))} paid payments`, icon: 'md:payments', color: 'success' },
+    { title: 'Revenue', value: usd(o.revenueUsd), hint: revenueHint(o), icon: 'md:payments', color: 'success' },
     { title: 'New subscriptions', value: number(o.newSubscriptions), hint: `${number(o.expiredSubscriptions)} expired this period`, icon: 'md:workspace_premium', color: 'primary' },
     { title: 'Active subscriptions', value: number(o.activeSubscriptions), hint: o.cancellingSubscriptions ? `${number(o.cancellingSubscriptions)} set to cancel` : 'none set to cancel', icon: 'md:verified', color: 'info' },
     { title: 'Sign-ups', value: number(o.signUps), hint: `${number(o.teacherSignUps)} teachers · ${number(o.studentSignUps)} students`, icon: 'md:person_add', color: 'blue500' },

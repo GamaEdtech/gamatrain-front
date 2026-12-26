@@ -37,6 +37,9 @@ export interface AdminDashboardOverviewDTO {
   studentSignUps: number
   revenue: { kind: PaymentKindName | null, count: number, amountUsd: number }[]
   revenueUsd: number
+  // Given back, on the day they were paid; not in the revenue. Absent from a backend without refunds.
+  refundedUsd?: number
+  refundedPayments?: number
   paymentsWithoutUsd: number
   activeSubscriptions: number
   cancellingSubscriptions: number
@@ -51,6 +54,8 @@ export interface AdminDashboardOverviewDTO {
     signUps: number
     paidPayments: number
     revenueUsd: number
+    refundedUsd?: number
+    refundedPayments?: number
     inviteJoins: number
     invitedSignUps: number
     examAttempts: number

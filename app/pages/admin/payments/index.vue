@@ -405,6 +405,8 @@ const getColorBadgeStatus = (status: StatusPayment) => {
       return 'warning'
     case 'Failed':
       return 'error'
+    case 'Refunded':
+      return 'info'
 
     default:
       return 'warning'

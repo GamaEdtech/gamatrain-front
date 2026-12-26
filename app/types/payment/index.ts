@@ -1,5 +1,5 @@
 export type CurrencyPayment = 'SOL' | 'USDC' | 'GET' | 'USDT'
-export type StatusPayment = 'Pending' | 'Paid' | 'Failed'
+export type StatusPayment = 'Pending' | 'Paid' | 'Failed' | 'Refunded'
 export type PaymentCurrency = 'SOL' | 'USDC' | 'USD'
 export type PaymentGateway = 'GamaTrain' | 'Stripe'
 // What a payment represents - see GamaEdtech.Domain.Enumeration.PaymentKind (gamatrain-back).
@@ -43,6 +43,9 @@ export interface PaymentSummaryDTO {
   failedCount: number
   paidCount: number
   pendingCount: number
+  // Given back, on the day they were paid. Absent from a backend without refunds.
+  refundedAmount?: number
+  refundedCount?: number
   // Independent pivot of the same rows by Kind, not a subset of paidAmount - see the backend's own
   // doc comment (docs/business/payments-and-points.md, "Payment.Kind") for why these can sum to
   // less than paidAmount for a date range that includes pre-2026-09-16 payments.

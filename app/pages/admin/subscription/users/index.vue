@@ -98,6 +98,18 @@
     />
 
     <admin-common-modal
+      v-if="showRefundModal && selectedSubscription"
+      v-model:show-dialog="showRefundModal"
+      title="Refund"
+      :max-width="480"
+    >
+      <admin-subscription-users-modal-refund
+        :subscription="selectedSubscription"
+        @refunded="paymentRefunded"
+      />
+    </admin-common-modal>
+
+    <admin-common-modal
       v-if="showExtendModal && selectedSubscription"
       v-model:show-dialog="showExtendModal"
       title="Extend Subscription"
@@ -182,6 +194,7 @@ const headers: DataTableHeader<AdminUserSubscriptionListDTO>[] = [
       { icon: 'md:visibility', tooltip: 'Detail', onClick: (item: AdminUserSubscriptionListDTO) => openDetailModal(item) },
       { icon: 'md:add_card', tooltip: 'Grant', onClick: (item: AdminUserSubscriptionListDTO) => openGrantModal(item) },
       { icon: 'md:block', tooltip: 'Revoke now', color: 'error', onClick: (item: AdminUserSubscriptionListDTO) => openRevokeModal(item) },
+      { icon: 'md:currency_exchange', tooltip: 'Refund a payment', color: 'warning', show: (item: AdminUserSubscriptionListDTO) => item.gateway === 'Stripe', onClick: (item: AdminUserSubscriptionListDTO) => openRefundModal(item) },
       { icon: 'md:more_time', tooltip: 'Extend', onClick: (item: AdminUserSubscriptionListDTO) => openExtendModal(item) },
       { icon: 'md:history', tooltip: 'History', onClick: (item: AdminUserSubscriptionListDTO) => openHistoryModal(item) },
     ],
@@ -206,6 +219,7 @@ const searchFilter = reactive<SearchFilterAdminUserSubscription>({
 const showDetailModal = ref(false)
 const showGrantModal = ref(false)
 const showRevokeModal = ref(false)
+const showRefundModal = ref(false)
 const showExtendModal = ref(false)
 const showHistoryModal = ref(false)
 const selectedSubscription = ref<AdminUserSubscriptionListDTO | null>(null)
@@ -288,6 +302,16 @@ const confirmRevoke = async () => {
     selectedSubscription.value = null
     await fetchUserSubscriptions()
   }
+}
+
+const openRefundModal = (item: AdminUserSubscriptionListDTO) => {
+  selectSubscription(item)
+  showRefundModal.value = true
+}
+
+const paymentRefunded = async () => {
+  showRefundModal.value = false
+  await fetchUserSubscriptions()
 }
 
 const openExtendModal = (item: AdminUserSubscriptionListDTO) => {
