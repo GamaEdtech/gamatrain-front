@@ -93,8 +93,6 @@ useHead(() => ({
     { name: 'og:site_name', content: 'GamaTrain' },
     { name: 'description', content: 'Stay informed and inspired with GamaTrain\'s insightful post, featuring thought-provoking articles on the latest trends and best practices in K12 education.' },
     { name: 'og:description', content: 'Stay informed and inspired with GamaTrain\'s insightful post, featuring thought-provoking articles on the latest trends and best practices in K12 education.' },
-    // A category is the same list under the same title, so only the full list is worth a search result.
-    { name: 'robots', content: route.query.cat ? 'noindex, follow' : 'index, follow' },
   ],
 }))
 
@@ -104,6 +102,9 @@ const getParams = (pageNumber: number): GetPostListParams => ({
   title: filters.title,
   tagId: filters.tagId || undefined,
 })
+
+// A category is the same list under the same title, so only the full list is worth a search result.
+useHead({ meta: [{ name: 'robots', content: () => route.query.cat ? 'noindex, follow' : 'index, follow' }] })
 
 const uniquePostsById = (items: PostDTO[]) => {
   const seenIds = new Set<number>()
