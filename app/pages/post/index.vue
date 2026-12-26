@@ -116,6 +116,9 @@ const getParams = (pageNumber: number): GetPostListParams => ({
   tagId: filters.tagId || undefined,
 })
 
+// A category is the same list under the same title, so only the full list is worth a search result.
+useHead({ meta: [{ name: 'robots', content: () => route.query.cat ? 'noindex, follow' : 'index, follow' }] })
+
 const uniquePostsById = (items: PostDTO[]) => {
   const seenIds = new Set<number>()
 

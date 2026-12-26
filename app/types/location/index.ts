@@ -42,3 +42,14 @@ export interface GetAdminParentLocationParams {
   page: number
   pageSize: number
 }
+
+/** One country, state or city of `locations/search`, with the places it belongs to. */
+export interface LocationSearchDTO {
+  id: number
+  title: string
+  type: 'country' | 'state' | 'city'
+  stateId: number | null
+  stateTitle: string | null
+  countryId: number | null
+  countryTitle: string | null
+}
