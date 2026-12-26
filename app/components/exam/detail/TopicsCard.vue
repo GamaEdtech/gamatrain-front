@@ -14,9 +14,11 @@
         v-for="(topic, index) in topicList"
         :key="topic.id"
       >
-        <!-- Opens the QuizHub list of this subject's quizzes on the same topic. -->
+        <!-- Opens the QuizHub list of this subject's quizzes on the same topic. A filter of the subject's list, not a page of
+             its own for search engines: nofollow. -->
         <nuxt-link
           :to="topic.to"
+          rel="nofollow"
           class="topic-link d-flex align-center ga-3 py-2 px-2 mx-n2 rounded-lg text-body-1 font-weight-semibold text-grey700 text-decoration-none"
         >
           <span

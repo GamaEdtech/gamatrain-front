@@ -78,6 +78,16 @@ export const parseSchoolFinderQuery = (query: LocationQuery): SchoolFinderFilter
   }
 }
 
+/**
+ * The query without what an old finder wrote and this one ignores (an unknown `sort`, `lat`/`lng`/`distance`), or null when
+ * there is nothing to drop. Every other parameter stays, a campaign's tags too.
+ */
+export const withoutLegacySchoolQuery = (query: LocationQuery): LocationQuery | null => {
+  const legacy = ['lat', 'lng', 'distance'].filter(key => key in query)
+  if ('sort' in query && !SCHOOL_FINDER_SORTS.some(item => item.value === first(query.sort))) legacy.push('sort')
+  return legacy.length ? Object.fromEntries(Object.entries(query).filter(([key]) => !legacy.includes(key))) : null
+}
+
 /** The URL query for a state; defaults stay out so each list has one URL. */
 export const schoolFinderQuery = (filters: SchoolFinderFilters): Record<string, string> => {
   const query: Record<string, string> = {}
