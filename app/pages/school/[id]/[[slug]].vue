@@ -475,9 +475,8 @@ const ogImage = contentData.value?.defaultImageUri
   ? contentData.value?.defaultImageUri.replace(/^http:\/\//, 'https://')
   : null
 
-const pageTitle = computed(() => contentData.value && hasPlaceInTitle(contentData.value.id)
-  ? getSchoolTitle(contentData.value)
-  : `${contentData.value?.name} | GamaTrain School Finder`)
+// Written by the backend, as for papers and exams. An older backend doesn't send it.
+const pageTitle = computed(() => contentData.value?.seoTitle || `${contentData.value?.name} | GamaTrain School Finder`)
 
 useSeoMeta({
   titleTemplate: '%s',

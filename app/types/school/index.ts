@@ -360,6 +360,8 @@ export interface SchoolDetailDTO {
   id: number
   name?: string | null
   localName?: string | null
+  /** The page's title in search results; an older backend doesn't send it. */
+  seoTitle?: string | null
   slug?: string | null
   schoolType?: { name?: string | null } | null
   countryId?: number | null
