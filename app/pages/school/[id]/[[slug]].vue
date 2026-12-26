@@ -370,14 +370,17 @@ const ogImage = contentData.value?.defaultImageUri
   ? contentData.value?.defaultImageUri.replace(/^http:\/\//, 'https://')
   : null
 
+// Written by the backend, as for papers and exams. An older backend doesn't send it.
+const pageTitle = computed(() => contentData.value?.seoTitle || `${contentData.value?.name} | GamaTrain School Finder`)
+
 useSeoMeta({
   titleTemplate: '%s',
-  title: () => `${contentData.value?.name} | GamaTrain School Finder`,
+  title: pageTitle,
   description: () => metaDescription.value,
-  ogTitle: () => `${contentData.value?.name} | GamaTrain School Finder`,
+  ogTitle: pageTitle,
   ogDescription: () => metaDescription.value,
   ogUrl: canonicalUrl,
-  twitterTitle: () => `${contentData.value?.name} | GamaTrain School Finder`,
+  twitterTitle: pageTitle,
   twitterDescription: () => metaDescription.value,
   twitterCard: 'summary_large_image',
   ogImage: () => ogImage,
