@@ -44,6 +44,7 @@
         v-for="collection in collections"
         :key="collection.id"
         :to="collection.to"
+        rel="nofollow"
         :prepend-icon="collection.icon"
         append-icon="md:chevron_right"
         prepend-gap="8"

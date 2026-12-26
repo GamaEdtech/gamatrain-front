@@ -1,5 +1,5 @@
 import { computed, reactive, ref, watch } from 'vue'
-import { navigateTo, useAsyncData, useRoute } from '#app'
+import { navigateTo, useAsyncData, useNuxtApp, useRoute } from '#app'
 import { useSubjectDirectoryApi } from '~/composables/api/subject-directory/useSubjectDirectory.api'
 import { useApiService } from '~/composables/useApiService'
 import { DIRECTORY_FILTERS, DIRECTORY_PAGE_SIZE, DIRECTORY_YEAR_OPTIONS, getDirectorySessions } from '~/constants/pastpaper/directory'
@@ -14,6 +14,8 @@ const readQuery = (value: unknown) => String((Array.isArray(value) ? value[0] : 
 
 // The first load: the years with their counts and the newest year's first page, or (a backend without the facet) the list.
 interface DirectoryFirstLoad {
+  /** Each year's own page (/search/past-papers/cambridge/igcse/0625-physics/2023), for its link. */
+  yearLinks?: Record<number, string>
   years?: { year: number, count: number }[]
   newest?: DirectoryPaperResponse
   list?: DirectoryPaperResponse
@@ -36,6 +38,7 @@ const readYears = (response: DirectoryPaperResponse): { year: number, count: num
 // page groups that list and "Load older papers" appends the next page, as before.
 export const useDirectoryPapers = async (context: DirectoryPaperContext & { selection?: DirectorySelection | null }) => {
   const route = useRoute()
+  const nuxtApp = useNuxtApp()
   const { fetchPapers } = useSubjectDirectoryApi()
   const query = computed<DirectoryPaperQuery>(() => ({
     lesson: context.subjectId,
@@ -50,7 +53,12 @@ export const useDirectoryPapers = async (context: DirectoryPaperContext & { sele
     const years = readYears(answer)
     if (!years) return { list: answer }
     const newest = years[0]
-    return { years, newest: newest ? await fetchYear(newest.year, 1) : undefined }
+    const subject = { type: 'paper', section: context.boardId, base: context.gradeId, lesson: context.subjectId }
+    const [papers, links] = await Promise.all([
+      newest ? fetchYear(newest.year, 1) : undefined,
+      Promise.all(years.map(async ({ year }) => [year, await searchUrlOf({ ...subject, edu_year: year }, nuxtApp)] as const)),
+    ])
+    return { years, newest: papers, yearLinks: Object.fromEntries(links) }
   })
   // Paper types depend on the board; Year, Session and Variant are fixed lists.
   const paperTypes = useAsyncData(() => `directory-paper-types:${context.boardId}`, () => context.boardId
@@ -100,6 +108,7 @@ export const useDirectoryPapers = async (context: DirectoryPaperContext & { sele
         count,
         sessions: own ? (groupDirectoryPapers(own.items, sessions.value)[0]?.sessions ?? []) : [],
         list: own ?? null,
+        to: firstPage.data.value?.yearLinks?.[year],
       }
     })
   })

@@ -20,6 +20,7 @@
           <nuxt-link
             v-if="item.to"
             :to="item.to"
+            :rel="item.rel"
             class="about-link text-grey900 text-decoration-none"
           >
             {{ item.value }}
@@ -63,6 +64,8 @@ const items = computed(() => {
       label: 'Quiz type',
       value: exam.azmoon_type_title?.trim(),
       to: links.value.examType,
+      // A filter of the subject's list, not a page of its own for search engines.
+      rel: 'nofollow',
     },
     { label: 'Negative marking', value: exam.negative_point ? 'Yes' : 'No' },
     { label: 'Year', value: exam.edu_year?.trim() },

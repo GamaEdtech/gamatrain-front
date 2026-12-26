@@ -138,7 +138,16 @@
       class="text-body-2 text-grey600"
     >
       Took this exam?
-      <nuxt-link :to="{ query: { ...route.query, auth_form: 'login', auth_noredirect: 'true' }, hash: '#reviews' }">Sign in</nuxt-link>
+      <!-- A button: as a link, its URL was one more copy of the page for crawlers. -->
+      <v-btn
+        variant="text"
+        color="primary"
+        density="compact"
+        class="text-none px-1"
+        @click="signIn"
+      >
+        Sign in
+      </v-btn>
       to rate it.
     </span>
 
@@ -213,6 +222,8 @@ const props = defineProps<{
 const emit = defineEmits<{ changed: [] }>()
 
 const route = useRoute()
+const router = useRouter()
+const signIn = () => router.push({ query: { ...route.query, auth_form: 'login', auth_noredirect: 'true' }, hash: '#reviews' })
 const { isAuthenticated, isAuthenticatedUi } = useAuth()
 const { getReviews, saveReview, saving } = useExamReviews()
 const { $toast } = useNuxtApp()

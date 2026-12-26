@@ -277,8 +277,8 @@ const answersInFile = computed(() =>
   ['1', '2'].includes(String(contentData.value?.answer_type)) && !contentData.value?.files?.some(file => file.role === 'answer'),
 )
 
-// The paper's lists (a study material's: the study materials lists): its board's, level's, subject's, and its subject's
-// papers of its year and of its session, each at its own URL (/search/past-papers/cambridge/igcse/0625-physics/2024-may-june),
+// The paper's lists (a study material's: the study materials lists): its board's, level's, subject's, and for a past paper its
+// subject's papers of its year and of its session (study materials have no page per year, only a filter of the same list), each at its own URL (/search/past-papers/cambridge/igcse/0625-physics/2024-may-june),
 // worked out in the server's render.
 const { links: searchLinks, ready: searchLinksReady } = useSearchLinks(() => {
   const dto = contentData.value
@@ -286,7 +286,7 @@ const { links: searchLinks, ready: searchLinksReady } = useSearchLinks(() => {
   const board = { type: dto.is_paper ? 'paper' : 'study-materials', section: dto.section }
   const level = dto.base ? { ...board, base: dto.base } : null
   const subject = level && dto.lesson ? { ...level, lesson: dto.lesson } : null
-  const year = subject && dto.edu_year ? { ...subject, edu_year: dto.edu_year } : null
+  const year = subject && dto.is_paper && dto.edu_year ? { ...subject, edu_year: dto.edu_year } : null
   const session = year && dto.edu_month ? { ...year, edu_month: dto.edu_month } : null
   return { board, level, subject, year, session }
 })

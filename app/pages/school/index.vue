@@ -388,6 +388,8 @@ import type { ApiResult, LocationSearchDTO, SchoolFacetsDTO, SchoolListDTO, Scho
 import type { SchoolFinderFilters, SchoolFinderSort } from '@/composables/useSchoolFinder'
 import type { FinderMapView } from '@/components/school/finder/Map.client.vue'
 
+definePageMeta({ middleware: ['school-url'] })
+
 interface ListResponse {
   data?: { list?: SchoolListDTO[] | null, totalRecordsCount?: number | null }
   filters?: { key: string, value: string | null }[]

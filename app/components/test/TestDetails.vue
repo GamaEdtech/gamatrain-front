@@ -12,6 +12,7 @@
         color="grey100"
         :size="smAndUp ? 'large' : 'small'"
         :to="chipLinks[String(index)]"
+        :rel="chip.rel"
       >
         <span :class="chipTextClass">
           {{ chip.title }}
@@ -143,6 +144,7 @@ type TestDetailsContent = QuestionDTO | ExamResultQuestionDTO
 type ChipQuery = Record<string, string>
 
 interface TestDetailChip {
+  rel?: string
   title: string
   params: ChipQuery
 }
@@ -246,6 +248,8 @@ const chips = computed<TestDetailChip[]>(() => {
   },
   {
     title: getQuestionField(data, 'topic_title') || getQuestionField(data, 'topics_title'),
+    // A filter of the subject's list, not a page of its own for search engines.
+    rel: 'nofollow',
     params: {
       type: 'paper',
       section,

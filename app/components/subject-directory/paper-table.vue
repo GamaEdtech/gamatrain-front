@@ -57,7 +57,7 @@
             </v-expansion-panel-title>
           </h3>
           <v-expansion-panel-text :id="`${accordionId}-year-${year.id}-panel`">
-            <!-- A year not loaded yet: a real link to the page that renders it (crawlable), loaded here when opened. -->
+            <!-- A year not loaded yet: it loads here when opened, and links to its own page of the search (crawlable). -->
             <div
               v-if="byYear && !year.sessions.length"
               class="d-flex align-center flex-wrap ga-3 pa-4 text-grey600"
@@ -82,7 +82,8 @@
                   color="primary"
                 />
                 <nuxt-link
-                  :to="{ query: { ...route.query, edu_year: String(year.id) } }"
+                  v-if="year.to"
+                  :to="year.to"
                   class="text-brandNavy"
                 >
                   {{ year.title }} past papers{{ year.count ? ` (${year.count})` : '' }}
@@ -268,7 +269,6 @@ const props = defineProps({
   subjectTitle: { type: String, default: '' },
 })
 
-const route = useRoute()
 const {
   filterButtons, years, list, expandedYears, expandedSessions, byYear,
   selectFilter, clearFilters, refreshPaperTypes, expandSessions, loadMore, loadYear, retry, loading,

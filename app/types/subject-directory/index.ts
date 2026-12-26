@@ -90,6 +90,8 @@ export interface DirectoryYearGroup {
   count?: number
   /** The year's own loaded papers, when the years came first (null until it is opened). */
   list?: DirectoryPaperList | null
+  /** The year's own page of the past paper search. */
+  to?: string
 }
 
 export interface DirectoryFilterOption {
