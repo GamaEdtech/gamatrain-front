@@ -84,15 +84,25 @@ const loadPreviousError = ref(false)
 const postList = ref<PostListComponent | null>(null)
 
 const postListHost = useRequestURL().host
+const PAGE_TITLE = 'Exploring the Latest Insights in K12 Education | GamaTrain Post'
+const PAGE_DESCRIPTION = 'Stay informed and inspired with GamaTrain\'s insightful post, featuring thought-provoking articles on the latest trends and best practices in K12 education.'
+const canonicalUrl = computed(() => canonicalListUrl(postListHost, '/post', route.query, ['cat']))
+// The first posts of the current list, for the page's structured data: a new filter replaces them, scrolling doesn't.
+const schemaPosts = shallowRef<PostDTO[]>([])
 useHead(() => ({
-  title: 'Exploring the Latest Insights in K12 Education | GamaTrain Post',
-  link: [{ rel: 'canonical', href: canonicalListUrl(postListHost, '/post', route.query, ['cat']) }],
+  title: PAGE_TITLE,
+  link: [{ rel: 'canonical', href: canonicalUrl.value }],
+  script: [{
+    key: 'json-ld-schema',
+    type: 'application/ld+json',
+    innerHTML: JSON.stringify(getPostListSchema(schemaPosts.value, canonicalUrl.value, PAGE_TITLE, PAGE_DESCRIPTION)),
+  }],
   meta: [
-    { name: 'apple-mobile-web-app-title', content: 'Exploring the Latest Insights in K12 Education | GamaTrain Post' },
-    { name: 'og:title', content: 'Exploring the Latest Insights in K12 Education | GamaTrain Post' },
+    { name: 'apple-mobile-web-app-title', content: PAGE_TITLE },
+    { name: 'og:title', content: PAGE_TITLE },
     { name: 'og:site_name', content: 'GamaTrain' },
-    { name: 'description', content: 'Stay informed and inspired with GamaTrain\'s insightful post, featuring thought-provoking articles on the latest trends and best practices in K12 education.' },
-    { name: 'og:description', content: 'Stay informed and inspired with GamaTrain\'s insightful post, featuring thought-provoking articles on the latest trends and best practices in K12 education.' },
+    { name: 'description', content: PAGE_DESCRIPTION },
+    { name: 'og:description', content: PAGE_DESCRIPTION },
   ],
 }))
 
@@ -117,6 +127,7 @@ const uniquePostsById = (items: PostDTO[]) => {
 const updatePosts = (items: PostDTO[], mode: UpdateMode) => {
   if (mode === 'reset') {
     posts.value = uniquePostsById(items)
+    schemaPosts.value = posts.value
   }
   else if (mode === 'prepend') {
     posts.value = uniquePostsById([...items, ...posts.value])

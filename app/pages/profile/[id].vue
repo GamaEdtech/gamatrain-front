@@ -244,14 +244,20 @@ useHead(() => {
   const fullSchema = {
     '@context': 'https://schema.org',
     '@type': 'ProfilePage',
+    '@id': `${canonical}#webpage`,
     'url': canonical,
+    'name': pageTitle,
+    'isPartOf': { '@id': WEBSITE_ID },
     'mainEntity': {
       '@type': 'Person',
+      '@id': `${canonical}#person`,
       'name': fullName || handle,
       'alternateName': handle,
       'url': canonical,
-      'image': ogImage,
-      'description': pageDescribe,
+      // Only the person's own photo and words; the default picture and the made-up description say nothing about them.
+      ...(profile?.avatarUri && { image: ogImage }),
+      ...((profile?.biography || profile?.currentStatusSentence) && { description: pageDescribe }),
+      ...(profile?.skills?.length && { knowsAbout: profile.skills }),
       'affiliation': {
         '@type': 'Organization',
         'name': 'GamaTrain',
