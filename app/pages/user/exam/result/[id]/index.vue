@@ -35,6 +35,12 @@
         :result-owner="contentData?.resultOwner"
         @updated="contentData = $event"
       />
+
+      <!-- For the student, not for a teacher reading the result. -->
+      <lazy-practice-banner
+        v-if="contentData.resultOwner"
+        class="w-100 mt-10"
+      />
     </template>
   </v-container>
 </template>

@@ -17,7 +17,7 @@
         <p class="practice-banner__lead">
           {{ signedIn
             ? 'Five minutes of exam-style questions. Keep your streak going.'
-            : 'Five minutes of exam-style questions a day. Free to play.' }}
+            : 'Five minutes of exam-style questions a day. Free with an account.' }}
         </p>
         <!-- The card is the link; this only looks like its button. -->
         <span class="practice-banner__button">
