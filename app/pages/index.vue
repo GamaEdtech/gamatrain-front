@@ -9,6 +9,10 @@
 
     <home-exam-cards />
 
+    <v-container>
+      <lazy-practice-banner hydrate-on-visible />
+    </v-container>
+
     <!-- School finder -->
     <v-container class="py-10 py-md-16">
       <div class="home-school">
