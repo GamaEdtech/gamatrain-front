@@ -76,9 +76,7 @@ export function useSeoSchema() {
     'url': ctx.url,
     'name': ctx.title,
 
-    'isPartOf': {
-      '@id': `${SITE_URL}/#website`,
-    },
+    'isPartOf': websiteReference,
 
     'publisher': {
       '@id': `${SITE_URL}/#organization`,

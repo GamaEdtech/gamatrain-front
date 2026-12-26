@@ -8,6 +8,9 @@ const SITE_URL = 'https://gamatrain.com'
 export const ORGANIZATION_ID = `${SITE_URL}/#organization`
 export const WEBSITE_ID = `${SITE_URL}/#website`
 
+// Written out on every page that is part of it: a bare @id would point at a node only the home page has.
+export const websiteReference = { '@type': 'WebSite', '@id': WEBSITE_ID, 'name': 'GamaTrain', 'url': SITE_URL }
+
 // The full Organization goes on the home, about and contact pages; every other page has the short one of useSeoSchema().
 // The address is the one on the contact page, the links are the footer's.
 export const siteOrganizationSchema = {
@@ -54,7 +57,7 @@ export const getOrganizationPageSchema = (type: 'AboutPage' | 'ContactPage', pat
       name,
       ...(description && { description }),
       'inLanguage': 'en',
-      'isPartOf': { '@id': WEBSITE_ID },
+      'isPartOf': websiteReference,
       'mainEntity': { '@id': ORGANIZATION_ID },
     },
   ],
@@ -82,7 +85,7 @@ const listPage = (page: {
       'url': page.url,
       'name': page.name,
       ...(page.description && { description: page.description }),
-      'isPartOf': { '@id': WEBSITE_ID },
+      'isPartOf': websiteReference,
       ...(page.crumbs.length > 1 && { breadcrumb: { '@id': `${page.url}#breadcrumb` } }),
       ...(page.items.length && { mainEntity: { '@id': `${page.url}#list` } }),
     },
@@ -131,13 +134,12 @@ export const getBoardPageSchema = (landing: CurriculumLandingDTO, url: string, n
   })
 }
 
-/** What a paper's page knows about it beyond an article: its level, subject, kind, publish date and counts. */
+/** What a paper's page knows about it beyond an article: its level, subject, kind and counts. */
 export const paperSchemaFields = (paper: PastPaperDTO): Record<string, unknown> => {
   const known = (value?: string | null) => value && value !== '0' ? value.trim() : ''
   const level = known(paper.base_title)
   const subject = known(paper.lesson_title)
   const board = known(paper.section_title)
-  const published = paper.subdate ? new Date(paper.subdate.replace(' ', 'T')) : null
   const counters = [['ViewAction', paper.views], ['DownloadAction', paper.downloads]] as const
   const statistics = counters.filter(([, count]) => Number(count) > 0).map(([action, count]) => ({
     '@type': 'InteractionCounter', 'interactionType': `https://schema.org/${action}`, 'userInteractionCount': Number(count),
@@ -150,7 +152,8 @@ export const paperSchemaFields = (paper: PastPaperDTO): Record<string, unknown> 
     ...(board && level && {
       educationalAlignment: { '@type': 'AlignmentObject', 'alignmentType': 'educationalLevel', 'educationalFramework': board, 'targetName': level },
     }),
-    ...(published && !Number.isNaN(published.getTime()) && { datePublished: published.toISOString() }),
+    // The page only shows when the paper was updated; the article node's own value is that same date, not a publish date.
+    'datePublished': undefined,
     ...(statistics.length && { interactionStatistic: statistics }),
   }
 }

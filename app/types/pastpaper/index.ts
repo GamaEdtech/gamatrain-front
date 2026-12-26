@@ -115,8 +115,6 @@ export interface PastPaperDTO {
   test_type: string
   test_type_title?: string
   answer_type: string
-  /** When the paper was first published; `up_date` is its last change. */
-  subdate?: string
   up_date: string
   edu_month_title: string
   variant: string | null
