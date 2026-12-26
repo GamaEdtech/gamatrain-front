@@ -78,7 +78,7 @@
 </template>
 
 <script>
-export default {
+export default defineNuxtComponent({
   data() {
     return {
       activeFaq: null,
@@ -272,7 +272,7 @@ export default {
       })
     },
   },
-}
+})
 </script>
 
 <style>

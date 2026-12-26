@@ -108,7 +108,7 @@
 </template>
 
 <script>
-export default {
+export default defineNuxtComponent({
   auth: false,
 
   data() {
@@ -217,13 +217,13 @@ export default {
           hid: 'description',
           name: 'description',
           content:
-            'Ensure a smooth and secure learning experience by reviewing GamaTrain\'s Terms and Conditions, outlining our commitment to user privacy and responsible platform usage.',
+            'What personal data GamaTrain collects, how it is used and kept, and your rights under UK GDPR.',
         },
         {
           hid: 'og:description',
           name: 'og:description',
           content:
-            'Ensure a smooth and secure learning experience by reviewing GamaTrain\'s Terms and Conditions, outlining our commitment to user privacy and responsible platform usage.',
+            'What personal data GamaTrain collects, how it is used and kept, and your rights under UK GDPR.',
         },
       ],
     }
@@ -378,7 +378,7 @@ export default {
       return this.activeSection === item.id
     },
   },
-}
+})
 </script>
 
 <style scoped>

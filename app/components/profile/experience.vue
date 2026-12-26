@@ -3,7 +3,9 @@
     class="w-100 d-flex flex-column pa-6 ga-4 bg-grey50"
   >
     <div class="w-100 d-flex align-center justify-space-between">
-      <span class="text-h6 text-sm-h4 font-weight-bold text-grey700">Experience</span>
+      <h2 class="text-h6 text-sm-h4 font-weight-bold text-grey700">
+        Experience
+      </h2>
       <v-btn
         v-if="isEditable && data && data.length > 0"
         flat

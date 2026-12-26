@@ -1,5 +1,8 @@
 <template>
   <v-container class="d-flex flex-column align-center mt-16 px-2">
+    <h1 class="text-h5 text-sm-h4 font-weight-bold text-grey900 w-100 mb-4">
+      K12 education news and study guides
+    </h1>
     <PostListFeatured
       v-if="isLoadingFeatured || featuredPosts.length > 0"
       :posts="featuredPosts"

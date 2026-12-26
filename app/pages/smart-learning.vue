@@ -342,14 +342,14 @@
 </template>
 
 <script>
-export default {
+export default defineNuxtComponent({
   auth: false,
   head() {
     return {
       title: 'Smart learning',
     }
   },
-}
+})
 </script>
 
 <style scoped>

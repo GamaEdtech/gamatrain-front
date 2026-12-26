@@ -1,6 +1,9 @@
 <template>
   <div class="contact-us-page">
     <v-container class="mt-16 main">
+      <h1 class="text-h5 text-sm-h4 font-weight-bold text-grey900 mb-2">
+        Contact us
+      </h1>
       <v-row>
         <v-col
           cols="12"
@@ -61,7 +64,7 @@
 
               <!-- Message textarea -->
               <div>
-                <label class="label">Discription*</label>
+                <label class="label">Description*</label>
 
                 <v-textarea
                   v-model="formsData.message"

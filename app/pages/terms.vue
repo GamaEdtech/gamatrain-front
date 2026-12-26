@@ -106,7 +106,7 @@
 </template>
 
 <script>
-export default {
+export default defineNuxtComponent({
   auth: false,
 
   data() {
@@ -429,7 +429,7 @@ export default {
       return this.activeSection === item.id
     },
   },
-}
+})
 </script>
 
 <style scoped>

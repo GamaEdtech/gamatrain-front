@@ -58,7 +58,9 @@
       </div>
     </div>
     <div class="w-100 d-flex align-center justify-space-between ga-4 mt-8 px-4">
-      <span class="text-h6 text-sm-h4 font-weight-bold text-grey900">{{ getDisplayName() }}</span>
+      <h1 class="text-h6 text-sm-h4 font-weight-bold text-grey900">
+        {{ getDisplayName() }}
+      </h1>
       <div
         v-if="isEditable"
         class="d-flex align-center ga-2"
