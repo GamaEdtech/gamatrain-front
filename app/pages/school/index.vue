@@ -384,7 +384,7 @@
 
 <script setup lang="ts">
 import { useDisplay } from 'vuetify'
-import type { SchoolFacetsDTO, SchoolListDTO, SchoolMapPointDTO } from '@/types'
+import type { ApiResult, LocationSearchDTO, SchoolFacetsDTO, SchoolListDTO, SchoolMapPointDTO } from '@/types'
 import type { SchoolFinderFilters, SchoolFinderSort } from '@/composables/useSchoolFinder'
 import type { FinderMapView } from '@/components/school/finder/Map.client.vue'
 
@@ -475,14 +475,14 @@ const { data: listData, status: listStatus } = await useAsyncData(
     const cacheKey = `${listSignature.value}|${filters.value.page}`
     if (import.meta.client && listCache.value?.key === cacheKey) {
       const cached = listCache.value
-      return { items: cached.items, total: cached.total, lastPage: cached.lastPage, titles: cached.titles }
+      return { items: cached.items, total: cached.total, lastPage: cached.lastPage, titles: cached.titles, loaded: true }
     }
     const response = await fetchListPage(filters.value.page)
     const titles: Record<string, string> = {}
     response?.filters?.forEach((item) => {
       if (item.value) titles[item.key] = item.value
     })
-    return { items: response?.data?.list ?? [], total: response?.data?.totalRecordsCount ?? 0, lastPage: filters.value.page, titles }
+    return { items: response?.data?.list ?? [], total: response?.data?.totalRecordsCount ?? 0, lastPage: filters.value.page, titles, loaded: response?.succeeded === true }
   },
   { watch: [listSignature, () => filters.value.page] },
 )
@@ -617,6 +617,27 @@ const facets = computed(() => facetsData.value ?? null)
 const busTagId = computed(() => facets.value?.tags.find(tag => tag.name === SCHOOL_BUS_TAG_NAME)?.id ?? null)
 
 // ---- Words for the page ----
+// An old city link has no state, though the site's own links do: look the state up, so both forms name one canonical.
+const { data: foundCity } = await useAsyncData(
+  'school-finder-city-location',
+  async () => {
+    const { city, state, country } = filters.value
+    const title = placeTitles.value['city-title']
+    if (!city || !title || (state && country)) return null
+    try {
+      const response = await useApiService.get<ApiResult<LocationSearchDTO[]>>('/api/v2/locations/search', { query: title, size: 50 }, { public: true })
+      return response?.data?.find(item => item.type === 'city' && item.id === city) ?? null
+    }
+    catch {
+      return null
+    }
+  },
+  { watch: [() => filters.value.city, () => placeTitles.value['city-title']] },
+)
+
+// While moving to another city the last answer is still here: it only counts for its own city.
+const cityLocation = computed(() => foundCity.value?.id === filters.value.city ? foundCity.value : null)
+
 const placeParts = computed(() => [placeTitles.value['city-title'], placeTitles.value['state-title'], placeTitles.value['country-title']]
   .filter((part): part is string => !!part))
 const placeName = computed(() => placeParts.value.slice(0, 2).join(', '))
@@ -690,7 +711,7 @@ const crumbs = computed(() => {
   const f = filters.value
   if (f.country && titles['country-title']) items.push({ title: titles['country-title'], to: `/school?country=${f.country}` })
   if (f.state && titles['state-title']) items.push({ title: titles['state-title'], to: `/school?country=${f.country}&state=${f.state}` })
-  if (f.city && titles['city-title']) items.push({ title: titles['city-title'], to: `/school?country=${f.country}&state=${f.state}&city=${f.city}` })
+  if (f.city && titles['city-title']) items.push({ title: titles['city-title'], to: buildSchoolListUrl('city', { countryId: f.country, stateId: f.state ?? cityLocation.value?.stateId, cityId: f.city }) })
   const last = items[items.length - 1]
   if (last && items.length > 1) last.disabled = true
   return items
@@ -759,11 +780,20 @@ const mapStatus = computed(() => {
 const host = useRequestURL().host
 // One canonical per location and page: sort, filters, keyword and the map view are variants of the same list.
 const canonical = computed(() => canonicalListUrl(host, '/school', {
-  country: filters.value.country ? String(filters.value.country) : '',
-  state: filters.value.state ? String(filters.value.state) : '',
+  country: String(filters.value.country ?? cityLocation.value?.countryId ?? ''),
+  state: String(filters.value.state ?? cityLocation.value?.stateId ?? ''),
   city: filters.value.city ? String(filters.value.city) : '',
   page: filters.value.page > 1 ? String(filters.value.page) : '',
 }, ['country', 'state', 'city', 'page']))
+
+// Later pages, and places with hardly a school, are of no use as a search result. Their links to schools still count.
+const MIN_SCHOOLS_TO_INDEX = 3
+const lowValue = computed(() => {
+  if (filters.value.page > 1) return true
+  const { country, state, city } = filters.value
+  return !!(country || state || city) && !hasSchoolFinderRefinements(filters.value)
+    && listStatus.value === 'success' && listData.value?.loaded === true && listData.value.total < MIN_SCHOOLS_TO_INDEX
+})
 
 const metaTitle = computed(() => {
   const count = facets.value?.total
@@ -813,6 +843,7 @@ useHead({
     { property: 'og:title', content: metaTitle },
     { property: 'og:description', content: metaDescription },
     { property: 'og:site_name', content: 'GamaTrain' },
+    { name: 'robots', content: () => lowValue.value ? 'noindex, follow' : 'index, follow' },
   ],
   script: [{ key: 'school-finder-ld', type: 'application/ld+json', innerHTML: () => JSON.stringify(jsonLd.value) }],
 })

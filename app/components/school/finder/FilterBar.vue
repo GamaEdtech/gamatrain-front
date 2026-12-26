@@ -292,7 +292,7 @@
 </template>
 
 <script setup lang="ts">
-import type { SchoolFacetsDTO } from '@/types'
+import type { LocationSearchDTO, SchoolFacetsDTO } from '@/types'
 import type { SchoolFinderFilters } from '@/composables/useSchoolFinder'
 
 const props = defineProps<{
@@ -347,16 +347,6 @@ const { home } = useSchoolHome()
 const homeOpen = ref(false)
 
 // ---- Area: one search over countries, regions and cities ----
-interface PlaceResult {
-  id: number
-  title: string
-  type: 'country' | 'state' | 'city'
-  stateId: number | null
-  stateTitle: string | null
-  countryId: number | null
-  countryTitle: string | null
-}
-
 const areaOpen = ref(false)
 const areaField = ref<{ focus: () => void } | null>(null)
 
@@ -367,7 +357,7 @@ watch(areaOpen, async (open) => {
   setTimeout(() => areaField.value?.focus(), 50)
 })
 const areaQuery = ref('')
-const areaResults = ref<PlaceResult[]>([])
+const areaResults = ref<LocationSearchDTO[]>([])
 const areaLoading = ref(false)
 let areaTimer: ReturnType<typeof setTimeout> | null = null
 
@@ -381,7 +371,7 @@ watch(areaQuery, (value) => {
   areaTimer = setTimeout(async () => {
     areaLoading.value = true
     try {
-      const response = await useApiService.get<{ data?: PlaceResult[] }>('/api/v2/locations/search', { query: text, size: 10 }, { public: true })
+      const response = await useApiService.get<{ data?: LocationSearchDTO[] }>('/api/v2/locations/search', { query: text, size: 10 }, { public: true })
       if ((areaQuery.value ?? '').trim() === text) areaResults.value = response?.data ?? []
     }
     catch {
@@ -393,12 +383,12 @@ watch(areaQuery, (value) => {
   }, 300)
 })
 
-const placeContext = (place: PlaceResult) => {
+const placeContext = (place: LocationSearchDTO) => {
   const kind = place.type === 'country' ? 'Country' : place.type === 'state' ? 'Region' : 'City'
   return [kind, place.stateTitle, place.countryTitle].filter(Boolean).join(' · ')
 }
 
-const pickArea = (place: PlaceResult | null) => {
+const pickArea = (place: LocationSearchDTO | null) => {
   if (!place) return
   if (place.type === 'country') emit('update', { country: place.id, state: null, city: null })
   else if (place.type === 'state') emit('update', { country: place.countryId, state: place.id, city: null })
