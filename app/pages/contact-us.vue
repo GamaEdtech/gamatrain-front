@@ -146,6 +146,13 @@ useSeoMeta({
   title: `Contact us`,
   ogTitle: `Contact us`,
 })
+useHead({
+  script: [{
+    key: 'json-ld-schema',
+    type: 'application/ld+json',
+    innerHTML: JSON.stringify(getOrganizationPageSchema('ContactPage', '/contact-us', 'Contact GamaTrain')),
+  }],
+})
 
 const { $toast } = useNuxtApp()
 const { user } = useUser()

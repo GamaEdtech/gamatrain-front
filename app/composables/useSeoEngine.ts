@@ -359,6 +359,8 @@ export function useSeoSchema() {
     // Merged over the 'learning' node, for pages that are a more specific kind of resource (an exam is a
     // Quiz) or know more about it (image, author, level, duration).
     learning?: Record<string, unknown>
+    // Merged over the 'article' node the same way (a past paper is also a LearningResource).
+    article?: Record<string, unknown>
     // The page's video or videos (schema.org VideoObject; a series' parts), set as the main node's `video`.
     video?: VideoInput | VideoInput[] | null
     types: Array<
@@ -387,7 +389,7 @@ export function useSeoSchema() {
     }
 
     if (options.types.includes('article')) {
-      schemas.push(createArticleSchema(options.dto, ctx))
+      schemas.push({ ...createArticleSchema(options.dto, ctx), ...options.article })
     }
 
     if (options.types.includes('learning')) {

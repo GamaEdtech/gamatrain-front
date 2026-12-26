@@ -337,6 +337,7 @@ const schema = computed(() => {
     description,
     breadcrumbs: breads.value,
     types: ['article', 'breadcrumb'],
+    article: paperSchemaFields(dto),
   })
 })
 

@@ -75,8 +75,10 @@ const SITE_URL = 'https://gamatrain.com'
 export const formatExamCount = (value: number) => value.toLocaleString('en-US')
 
 // Plain text of question or option HTML, for structured data.
-const htmlToPlainText = (html?: string | null) =>
-  (html ?? '').replace(/<[^>]*>/g, ' ').replace(/&nbsp;/g, ' ').replace(/\s+/g, ' ').trim()
+export const htmlToPlainText = (html?: string | null) =>
+  (html ?? '').replace(/<[^>]*>/g, ' ').replace(/&nbsp;/g, ' ')
+    .replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#0?39;/g, '\'').replace(/&amp;/g, '&')
+    .replace(/\s+/g, ' ').trim()
 
 // gama-api's "2025-03-09 08:08:48" as an ISO date, or undefined.
 const toIsoDate = (value?: string) => {

@@ -350,11 +350,15 @@ const articleSchema = computed(() => {
       || contentData.value?.imageUri?.replace(/^http:\/\//, 'https://')
       || 'https://gamatrain.com/android-chrome-512x512-light.png'
 
-  const plainBody = (contentData.value?.body ?? '').replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim()
+  const plainBody = htmlToPlainText(contentData.value?.body)
+  const tagNames = (contentData.value?.tags ?? []).map(tag => tag?.name).filter(Boolean)
+  const keywords = contentData.value?.keywords || tagNames.join(', ')
+  const views = Number(contentData.value?.viewCount) || 0
 
   return {
     // BlogPosting: "PostPosting" isn't a schema.org type, so Google ignored the whole article markup.
     '@type': 'BlogPosting',
+    '@id': `${canonicalUrl}#article`,
     'headline': contentData.value?.title || 'Post Post',
     'description': contentData.value?.summary || 'Read this post post on Gamatrain',
     'image': [image],
@@ -372,11 +376,18 @@ const articleSchema = computed(() => {
     },
     'dateModified': new Date(contentData.value.publishDate).toISOString(),
     'datePublished': new Date(contentData.value.publishDate).toISOString(),
-    'keywords': contentData.value?.keywords || '',
-    'articleSection': contentData.value?.category || 'General',
+    ...(keywords && { keywords }),
+    ...(tagNames.length && { articleSection: tagNames }),
     'articleBody': plainBody.substring(0, 5000),
     'wordCount': plainBody ? plainBody.split(' ').length : 0,
     'url': canonicalUrl,
+    'inLanguage': 'en',
+    ...(contentData.value?.podcastUri && {
+      audio: { '@type': 'AudioObject', 'name': contentData.value.title, 'contentUrl': contentData.value.podcastUri },
+    }),
+    ...(views && {
+      interactionStatistic: { '@type': 'InteractionCounter', 'interactionType': 'https://schema.org/ViewAction', 'userInteractionCount': views },
+    }),
   }
 })
 

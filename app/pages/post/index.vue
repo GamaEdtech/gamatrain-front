@@ -84,15 +84,25 @@ const loadPreviousError = ref(false)
 const postList = ref<PostListComponent | null>(null)
 
 const postListHost = useRequestURL().host
+const PAGE_TITLE = 'Exploring the Latest Insights in K12 Education | GamaTrain Post'
+const PAGE_DESCRIPTION = 'Stay informed and inspired with GamaTrain\'s insightful post, featuring thought-provoking articles on the latest trends and best practices in K12 education.'
+const canonicalUrl = canonicalListUrl(postListHost, '/post', route.query, ['cat'])
+// The posts the page opened with: scrolling adds more, but the page's markup is what the server sent.
+const openingPosts = shallowRef<PostDTO[]>([])
 useHead(() => ({
-  title: 'Exploring the Latest Insights in K12 Education | GamaTrain Post',
+  title: PAGE_TITLE,
   link: [{ rel: 'canonical', href: canonicalListUrl(postListHost, '/post', route.query, ['cat']) }],
+  script: [{
+    key: 'json-ld-schema',
+    type: 'application/ld+json',
+    innerHTML: JSON.stringify(getPostListSchema(openingPosts.value, canonicalUrl, PAGE_TITLE, PAGE_DESCRIPTION)),
+  }],
   meta: [
-    { name: 'apple-mobile-web-app-title', content: 'Exploring the Latest Insights in K12 Education | GamaTrain Post' },
-    { name: 'og:title', content: 'Exploring the Latest Insights in K12 Education | GamaTrain Post' },
+    { name: 'apple-mobile-web-app-title', content: PAGE_TITLE },
+    { name: 'og:title', content: PAGE_TITLE },
     { name: 'og:site_name', content: 'GamaTrain' },
-    { name: 'description', content: 'Stay informed and inspired with GamaTrain\'s insightful post, featuring thought-provoking articles on the latest trends and best practices in K12 education.' },
-    { name: 'og:description', content: 'Stay informed and inspired with GamaTrain\'s insightful post, featuring thought-provoking articles on the latest trends and best practices in K12 education.' },
+    { name: 'description', content: PAGE_DESCRIPTION },
+    { name: 'og:description', content: PAGE_DESCRIPTION },
   ],
 }))
 
@@ -282,6 +292,7 @@ if (featuredResponse.value?.succeeded) {
 
 if (initialPosts.value?.succeeded) updatePosts(initialPosts.value.data?.list ?? [], 'reset')
 else loadError.value = true
+openingPosts.value = posts.value
 
 if (categoryResponse.value?.succeeded) categories.value = categoryResponse.value.data ?? []
 isLoadingFeatured.value = false

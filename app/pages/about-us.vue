@@ -313,6 +313,11 @@ useHead({
   title:
     'About GamaTrain | Meet the Team Dedicated to Transforming K12 Education',
 
+  script: [{
+    key: 'json-ld-schema',
+    type: 'application/ld+json',
+    innerHTML: JSON.stringify(getOrganizationPageSchema('AboutPage', '/about-us', 'About GamaTrain')),
+  }],
   meta: [
     {
       hid: 'apple-mobile-web-app-title',

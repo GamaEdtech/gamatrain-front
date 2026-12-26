@@ -192,6 +192,11 @@ const host = useRequestURL().host
 useHead(() => ({
   title: landing.value?.seo?.title ?? heading.value,
   link: [{ rel: 'canonical', href: `https://${host}${route.path}` }],
+  script: [{
+    key: 'json-ld-schema',
+    type: 'application/ld+json',
+    innerHTML: JSON.stringify(getBoardPageSchema(landing.value!, `https://${host}${currentPath}`, heading.value, landing.value?.seo?.description)),
+  }],
   meta: [
     { key: 'description', name: 'description', content: landing.value?.seo?.description ?? '' },
     { key: 'og:title', property: 'og:title', content: landing.value?.seo?.title ?? heading.value },

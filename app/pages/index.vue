@@ -85,7 +85,6 @@ useSeoMeta({
 
 // WebSite gives Google the site name it shows in results, and every page's WebPage node already points
 // at "#website" and "#organization" - this is where both are defined.
-const { organizationSchema } = useSeoSchema()
 useHead({
   titleTemplate: '%s',
   link: [{ rel: 'canonical', href: 'https://gamatrain.com/' }],
@@ -99,11 +98,12 @@ useHead({
           '@type': 'WebSite',
           '@id': 'https://gamatrain.com/#website',
           'name': 'GamaTrain',
+          'alternateName': ['GamaEdtech', 'gamatrain.com'],
           'url': 'https://gamatrain.com',
           'publisher': { '@id': 'https://gamatrain.com/#organization' },
           'inLanguage': 'en',
         },
-        { ...organizationSchema, sameAs: ['https://x.com/GamaEdtech'] },
+        siteOrganizationSchema,
       ],
     }),
   }],
