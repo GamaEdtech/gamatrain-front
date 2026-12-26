@@ -63,9 +63,8 @@ const signedIn = computed(() => mounted.value && isAuthenticatedUi.value)
   position: relative;
   color: #fff;
   background:
-    radial-gradient(1.5px 1.5px at 12% 22%, #fff, transparent),
-    radial-gradient(1.5px 1.5px at 34% 12%, #fff, transparent),
-    radial-gradient(2px 2px at 56% 26%, #ffe082, transparent),
+    radial-gradient(1.5px 1.5px at 46% 9%, #fff, transparent),
+    radial-gradient(2px 2px at 57% 30%, #ffe082, transparent),
     radial-gradient(1.5px 1.5px at 71% 10%, #fff, transparent),
     radial-gradient(1.5px 1.5px at 93% 30%, #fff, transparent),
     radial-gradient(60% 120% at 85% 100%, rgba(124, 77, 255, 0.55), transparent),
@@ -146,6 +145,14 @@ const signedIn = computed(() => mounted.value && isAuthenticatedUi.value)
   .practice-banner__block { display: none; }
 }
 @media (max-width: 599px) {
+  /* The text takes most of the width here, so the stars keep to the right edge. */
+  .practice-banner {
+    background:
+      radial-gradient(1.5px 1.5px at 88% 10%, #fff, transparent),
+      radial-gradient(2px 2px at 95% 24%, #ffe082, transparent),
+      radial-gradient(60% 120% at 85% 100%, rgba(124, 77, 255, 0.55), transparent),
+      linear-gradient(120deg, #13204a, #24256b);
+  }
   .practice-banner__body { padding: 20px 16px 0; gap: 0; }
   .practice-banner__title { font-size: 1.3125rem; }
   .practice-banner__mascot { margin: 0 -8px 0 -20px; }
