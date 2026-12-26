@@ -7,24 +7,24 @@
       <h1 class="text-primary text-h4 text-sm-h2 font-weight-bold set-z-index">
         About Us
       </h1>
-      <h2 class="text-primary text-body-1 set-z-index text-center px-2">
+      <p class="text-primary text-body-1 set-z-index text-center px-2">
         Learning Together, Earning Together Building a Brighter Future
-      </h2>
+      </p>
     </div>
 
     <v-container
       class="w-100 d-flex flex-column justify-start align-center pt-12"
     >
       <div class="w-100 d-flex flex-column justify-start align-center">
-        <h1 class="text-grey900 text-h4 text-sm-h4 font-weight-black">
+        <h2 class="text-grey900 text-h4 text-sm-h4 font-weight-black">
           GamaTrain
-        </h1>
-        <h2 class="primary-gray-500 text-h6 font-weight-regular set-z-index text-start px-2 mt-4">
+        </h2>
+        <p class="primary-gray-500 text-h6 font-weight-regular set-z-index text-start px-2 mt-4">
           Welcome to GamaTrain, the EdTech startup revolutionizing education.
           Our platform offers innovative services like sample exams, online
           tests, tutoring, and more, enhancing the learning experience for
           teachers and students. Join us to shape the future of education!
-        </h2>
+        </p>
 
         <div
           class="w-100 d-flex align-center justify-center position-relative image-map-div"
@@ -49,16 +49,16 @@
         ref="ourVisionSectionRef"
         class="w-100 d-flex flex-column justify-start align-center"
       >
-        <h1 class="text-grey900 text-h4 text-sm-h4 font-weight-black">
+        <h2 class="text-grey900 text-h4 text-sm-h4 font-weight-black">
           Our Vision
-        </h1>
-        <h2 class="primary-gray-500 text-h6 font-weight-regular set-z-index text-start px-2 mt-4">
+        </h2>
+        <p class="primary-gray-500 text-h6 font-weight-regular set-z-index text-start px-2 mt-4">
           At GamaTrain, our vision is to revolutionize the world of education by
           providing innovative solutions that empower both students and
           teachers. As we move toward the future, we are committed to offering
           new services that leverage the latest technology and trends. Some of
           the exciting new services we are working on include:
-        </h2>
+        </p>
 
         <div
           class="w-100 d-flex flex-row flex-sm-column align-strech align-sm-center justify-center position-relative mt-16"
@@ -106,7 +106,9 @@
                 showFirst ? `show-card` : ``
               }`"
             >
-              <span class="text-grey900 font-weight-bold text-h6">Customized Learning Paths Using AI</span>
+              <h3 class="text-grey900 font-weight-bold text-h6">
+                Customized Learning Paths Using AI
+              </h3>
               <span class="primary-gray-600 text-caption font-weight-medium">We understand that every student has their own unique learning
                 style and preferences. That's why we're working on integrating
                 AI into our platform to offer personalized learning paths that
@@ -119,7 +121,9 @@
                 showSecond ? `show-card` : ``
               }`"
             >
-              <span class="text-grey900 font-weight-bold text-h6">Moving Towards Green Economy</span>
+              <h3 class="text-grey900 font-weight-bold text-h6">
+                Moving Towards Green Economy
+              </h3>
               <span class="primary-gray-600 text-caption font-weight-medium">We recognize the importance of environmental sustainability and
                 the role education plays in creating a better future. We are
                 committed to promoting a green economy by offering courses that
@@ -133,7 +137,9 @@
                 showThird ? `show-card` : ``
               }`"
             >
-              <span class="text-grey900 font-weight-bold text-h6">Decentralized Content Quality Moderation</span>
+              <h3 class="text-grey900 font-weight-bold text-h6">
+                Decentralized Content Quality Moderation
+              </h3>
               <span class="primary-gray-600 text-caption font-weight-medium">We believe that quality education is paramount, and that's why
                 we are developing a decentralized content quality moderation
                 system. This system will allow our users to participate in
@@ -151,9 +157,9 @@
     <div
       class="w-100 mt-4 slider-div d-flex flex-column align-center justify-center"
     >
-      <h1 class="text-primary text-h4 font-weight-black mb-4">
+      <h2 class="text-primary text-h4 font-weight-black mb-4">
         Our Commitment
-      </h1>
+      </h2>
       <div class="mx-auto w-100 max-width-slider">
         <v-carousel
           v-model="currentSlide"
@@ -288,9 +294,9 @@
     <div
       class="w-100 mt-8 bg-primary py-16 px-2 d-flex flex-column align-center justify-center"
     >
-      <h1 class="text-inverseSurfaceStrong text-center text-h6 font-weight-black mb-4">
+      <h2 class="text-inverseSurfaceStrong text-center text-h6 font-weight-black mb-4">
         Check out our current job openings and apply today!
-      </h1>
+      </h2>
       <v-btn
         color="inverseSurfaceStrong"
         rounded="pill"

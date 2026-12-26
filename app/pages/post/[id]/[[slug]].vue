@@ -9,8 +9,9 @@
           class="bg-primary-gray-100 rounded-lg left-0 top-0 gray-background-div w-100 position-absolute"
         />
         <div class="w-100 d-flex flex-column align-center set-z-index">
-          <h1 class="d-flex align-center ga-2 w-100 text-h6 text-sm-h4 text-md-h4 font-weight-bold">
+          <div class="d-flex align-center ga-2 w-100">
             <v-btn
+              aria-label="Previous post"
               icon
               color="primary"
               flat
@@ -28,8 +29,11 @@
               </v-icon>
             </v-btn>
 
-            {{ contentData.title }}
+            <h1 class="text-h6 text-sm-h4 text-md-h4 font-weight-bold">
+              {{ contentData.title }}
+            </h1>
             <v-btn
+              aria-label="Next post"
               icon
               color="primary"
               flat
@@ -46,7 +50,7 @@
                 md:chevron_right
               </v-icon>
             </v-btn>
-          </h1>
+          </div>
           <div
             v-if="contentData.tags && contentData.tags.length > 0"
             class="w-100 d-flex flex-wrap align-center justify-end ga-2 mt-4"
