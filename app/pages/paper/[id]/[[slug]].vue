@@ -126,6 +126,12 @@
       :exam-id="onlineExamId"
     />
 
+    <!-- After the files and the paper's own question, so it never competes with the download. -->
+    <lazy-practice-banner
+      hydrate-on-visible
+      class="mt-10"
+    />
+
     <div class="mt-6 mx-n4">
       <lazy-common-related-content
         :id="contentData.id"

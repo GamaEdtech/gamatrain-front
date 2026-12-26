@@ -12,6 +12,7 @@
     </div>
     <v-list
       density="compact"
+      lines="two"
       class="pa-0 bg-transparent"
     >
       <v-list-item
@@ -36,10 +37,9 @@
 </template>
 
 <script setup lang="ts">
-// The practice game isn't linked from any page yet, so it is described here without a link.
 const items = [
   { emoji: '📝', title: 'Online exams', detail: 'XP per right answer, +15 for beating your best', to: '/search/exam' },
-  { emoji: '🧠', title: 'Daily practice', detail: 'XP per right answer, +5 for fixing a mistake', to: undefined },
+  { emoji: '🧠', title: 'Daily practice game', detail: 'XP per right answer, +5 for fixing a mistake, +30 for a perfect round', to: '/game/alpha' },
   { emoji: '🏫', title: 'Review your school', detail: 'Reviews, photos and edits, once approved', to: '/school' },
   { emoji: '✍️', title: 'Write a post', detail: 'Approved posts and comments', to: '/user/posts' },
 ]

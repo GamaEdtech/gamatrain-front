@@ -1,8 +1,13 @@
 <template>
   <v-container class="practice-page">
+    <practice-landing
+      v-if="!isAuthenticatedUi"
+      @play="signIn"
+    />
+
     <!-- The player couldn't be loaded: say so, never an endless skeleton. -->
     <v-empty-state
-      v-if="!profile && loadError"
+      v-else-if="!profile && loadError"
       icon="md:cloud_off"
       title="The game couldn't load"
       :text="loadError"
@@ -161,21 +166,23 @@ import type { PracticeAnswerResultDTO, PracticeProfileDTO, PracticeRoundDTO, Pra
 import { useDisplay } from 'vuetify'
 
 // The daily practice game: home (goal, streak, level, badges) → pick a subject → a round of 10 real exam questions
-// → results. Everything that counts (answers, XP, streak) is decided by the server. Not linked from any page yet.
+// → results. Everything that counts (answers, XP, streak) is decided by the server.
+// A signed-out visitor gets the introduction, which is also what the server renders.
 
 type Screen = 'home' | 'pick' | 'play' | 'results'
 
-definePageMeta({ middleware: ['auth'] })
-useHead({
-  title: 'Daily practice - Gamatrain',
-  meta: [{ name: 'robots', content: 'noindex, nofollow' }],
-})
+const title = 'Daily Exam Question Quiz Game'
+const description = 'Practise exam-style questions in a free five-minute daily quiz game. Build a streak, earn XP and climb the weekly leaderboard.'
+useSeoMeta({ title, description, ogTitle: title, ogDescription: description })
+useHead({ link: [{ rel: 'canonical', href: 'https://gamatrain.com/game/alpha' }] })
 
 const SOUND_KEY = 'gama-practice-sound'
 const OFFER_KEY = 'gama-practice-reminder-offered'
 
 const api = usePractice()
 const { user } = useUser()
+const { isAuthenticatedUi } = useAuth()
+const router = useRouter()
 const { smAndDown } = useDisplay()
 
 const profile = ref<PracticeProfileDTO | null>(null)
@@ -197,6 +204,7 @@ const loadError = ref('')
 async function loadProfile() {
   loadError.value = ''
   const response = await api.getProfile()
+  if (!isAuthenticatedUi.value) return
   if (response.succeeded && response.data)
     profile.value = response.data
   else {
@@ -230,6 +238,8 @@ async function play() {
   round.value = null
   screen.value = 'play'
   const response = await api.startRound(selection())
+  // Signed out meanwhile (here and below): the introduction is showing, so leave it alone.
+  if (!isAuthenticatedUi.value) return
   if (!response.succeeded || !response.data?.questions.length) {
     noQuestions.value = true
     screen.value = 'pick'
@@ -262,6 +272,7 @@ async function finish() {
   if (!round.value)
     return
   const response = await api.finishRound(round.value.roundId)
+  if (!isAuthenticatedUi.value) return
   summary.value = response.data ?? null
   await loadProfile()
   screen.value = summary.value ? 'results' : 'home'
@@ -272,6 +283,7 @@ async function quit() {
   audio?.stopMusic()
   if (round.value)
     await api.finishRound(round.value.roundId)
+  if (!isAuthenticatedUi.value) return
   round.value = null
   await loadProfile()
   screen.value = 'home'
@@ -296,7 +308,7 @@ function maybeOfferReminder() {
     localStorage.setItem(OFFER_KEY, '1')
   }
   catch { /* private mode: offer anyway, once per visit */ }
-  setTimeout(() => (reminderOffer.value = true), 1200)
+  setTimeout(() => (reminderOffer.value = isAuthenticatedUi.value), 1200)
 }
 
 async function answerReminderOffer(yes: boolean) {
@@ -325,9 +337,24 @@ onMounted(() => {
     soundOn.value = localStorage.getItem(SOUND_KEY) !== 'off'
   }
   catch { /* default: on */ }
-  loadProfile()
-  loadLeaderboardHint()
 })
+
+// The sign-in dialog opens over the introduction; the game takes its place once the visitor is signed in.
+const signIn = () => router.push({ query: { auth_form: 'login', auth_noredirect: 'true' } })
+
+watch(isAuthenticatedUi, (signedIn) => {
+  if (signedIn) {
+    loadProfile()
+    loadLeaderboardHint()
+    return
+  }
+  audio?.stopMusic()
+  profile.value = null
+  round.value = null
+  summary.value = null
+  screen.value = 'home'
+  reminderOffer.value = false
+}, { immediate: true })
 
 const seen = reactive({ themes: false, leaderboard: false, settings: false })
 watchEffect(() => {

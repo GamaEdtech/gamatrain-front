@@ -135,6 +135,12 @@
       class="mt-10"
     />
 
+    <!-- After the exam and its related quizzes, so it never competes with starting an exam. -->
+    <lazy-practice-banner
+      hydrate-on-visible
+      class="mt-10"
+    />
+
     <!-- Past papers (`test`) and tutorials; quizzes already have their own row above. -->
     <div class="mt-6 mx-n4">
       <lazy-common-related-content
