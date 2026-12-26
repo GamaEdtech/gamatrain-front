@@ -1,4 +1,3 @@
-import type { SchoolListScope } from './schoolListUrl'
 import { buildSchoolListUrl } from './schoolListUrl'
 import { schoolWebsiteUrl } from './schoolWebsite'
 
@@ -46,18 +45,19 @@ export const schoolStreetAddress = (school: SchoolSeoInput): string => {
 export const schoolPhoneNumbers = (phoneNumber?: string | null): string[] =>
   cleanText(phoneNumber).split(/[/;]/).map(part => part.trim()).filter(part => part.replace(/\D/g, '').length >= 5)
 
-const PLACE_LEVELS: { scope: SchoolListScope, title: 'countryTitle' | 'stateTitle' | 'cityTitle' }[] = [
-  { scope: 'country', title: 'countryTitle' },
-  { scope: 'state', title: 'stateTitle' },
-  { scope: 'city', title: 'cityTitle' },
-]
+const PLACE_LEVELS = [
+  { scope: 'country', id: 'countryId', title: 'countryTitle' },
+  { scope: 'state', id: 'stateId', title: 'stateTitle' },
+  { scope: 'city', id: 'cityId', title: 'cityTitle' },
+] as const
 
 // "Schools > Zimbabwe > Harare > Chitungwiza > school", the trail in the page's header.
 const breadcrumb = (school: SchoolSeoInput, url: string, siteUrl: string) => {
   const items = [
     { name: 'Schools', path: '/school' },
     ...PLACE_LEVELS
-      .filter(level => cleanText(school[level.title]))
+      // Without its id a place has no list of its own to link to.
+      .filter(level => school[level.id] && cleanText(school[level.title]))
       .map(level => ({ name: cleanText(school[level.title]), path: buildSchoolListUrl(level.scope, school) })),
   ].map(({ name, path }) => ({ name, item: new URL(path, siteUrl).href }))
 
