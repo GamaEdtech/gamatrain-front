@@ -320,6 +320,7 @@ const route = useRoute()
 const router = useRouter()
 const auth = useAuth()
 const { savePathRedirect } = usePayment()
+const { trackCheckoutStarted } = useGtmEvents()
 const { getOffer, redeemOffer, loadingRedeemOffer } = useCheckoutOffer()
 const { data: plans, getData: getPlans } = useSubscription()
 const {
@@ -467,6 +468,17 @@ const redeem = async () => {
   const response = await redeemOffer(token.value)
   if (response.succeeded && response.data?.url) {
     savePathRedirect('/user/subscription')
+    if (offer.value) {
+      trackCheckoutStarted(response.data.paymentId, {
+        item: {
+          planId: offer.value.subscriptionPlanId,
+          planTitle: offer.value.planTitle ?? '',
+          billingInterval: offer.value.billingInterval,
+          price: offer.value.discountedPrice,
+        },
+        currency: offer.value.currency,
+      })
+    }
     window.location.href = response.data.url
     return
   }

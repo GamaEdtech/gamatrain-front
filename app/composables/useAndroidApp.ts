@@ -1,6 +1,19 @@
 const androidAppReferrer = 'android-app://com.gamatrain.app'
 const storageKey = 'gama-android-app'
 
+/** The same check without Vue state, for plain functions. Browser only. */
+export const isInsideAndroidApp = () => {
+  const openedByApp = document.referrer.startsWith(androidAppReferrer)
+  try {
+    if (openedByApp) sessionStorage.setItem(storageKey, '1')
+    return sessionStorage.getItem(storageKey) === '1'
+  }
+  catch {
+    // sessionStorage can be blocked; then only the first page knows.
+    return openedByApp
+  }
+}
+
 /**
  * Whether the site is running inside the Gamatrain Android app (the Play Store TWA).
  *
@@ -12,16 +25,7 @@ export const useAndroidApp = () => {
   const isAndroidApp = useState('is-android-app', () => false)
 
   onMounted(() => {
-    try {
-      if (document.referrer.startsWith(androidAppReferrer)) {
-        sessionStorage.setItem(storageKey, '1')
-      }
-      isAndroidApp.value = sessionStorage.getItem(storageKey) === '1'
-    }
-    catch {
-      // sessionStorage can be blocked; then only the first page knows.
-      isAndroidApp.value = document.referrer.startsWith(androidAppReferrer)
-    }
+    isAndroidApp.value = isInsideAndroidApp()
   })
 
   return { isAndroidApp }

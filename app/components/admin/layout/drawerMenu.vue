@@ -326,6 +326,11 @@ const items = computed(() => [
         icon: 'md:payments_outlined',
       },
       {
+        title: 'Purchase funnel',
+        link: '/admin/purchase-funnel',
+        icon: 'md:filter_alt_outlined',
+      },
+      {
         title: 'Commission ',
         link: '/admin/commission',
         icon: 'md:percent_outlined',

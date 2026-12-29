@@ -102,3 +102,64 @@ export interface DashboardRange {
   startDate: string
   endDate: string
 }
+
+/** The purchase funnel report (backend docs/business/purchase-funnel.md). The steps count people, not tries. */
+export interface FunnelCountsDTO {
+  checkouts: number
+  people: number
+  triedCard: number
+  paid: number
+  /** Tried a card and never managed to pay in the range. */
+  couldNotPay: number
+  revenueUsd: number
+}
+
+export interface FunnelGroupDTO {
+  /** null: not recorded (checkouts from before the report existed). */
+  key: string | null
+  title: string | null
+  counts: FunnelCountsDTO
+  topDeclineCode: string | null
+  /** Renewals and plan switches included. Countries only, and null while another filter is on. */
+  totalRevenueUsd: number | null
+}
+
+export interface FunnelContentDTO {
+  contentType: 'Paper' | 'Exam' | 'Tutorial' | 'Post'
+  contentId: number
+  title: string | null
+  board: string | null
+  counts: FunnelCountsDTO
+}
+
+export interface DeclineReasonDTO {
+  code: string
+  people: number
+  countries: { country: string | null, people: number }[]
+}
+
+export interface PurchaseFunnelDTO {
+  from: string
+  toExclusive: string
+  totals: FunnelCountsDTO
+  previous: FunnelCountsDTO
+  notChecked: number
+  countries: FunnelGroupDTO[]
+  devices: FunnelGroupDTO[]
+  platforms: FunnelGroupDTO[]
+  channels: FunnelGroupDTO[]
+  campaigns: FunnelGroupDTO[]
+  plans: FunnelGroupDTO[]
+  boards: FunnelGroupDTO[]
+  content: FunnelContentDTO[]
+  declineReasons: DeclineReasonDTO[]
+  daily: { date: string, people: number, paid: number }[]
+}
+
+export interface PurchaseFunnelFilters {
+  country: string | null
+  device: string | null
+  platform: string | null
+  channel: string | null
+  planId: number | null
+}

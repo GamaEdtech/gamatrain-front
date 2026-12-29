@@ -57,7 +57,7 @@ export const useSubscription = () => {
     try {
       const response = await useApiService.post<
         ApiResult<PaymentSubscriptionResponseDTO>
-      >(`/api/v2/subscriptions/plans/${id}/purchase`, { ...payload })
+      >(`/api/v2/subscriptions/plans/${id}/purchase`, { ...payload, source: checkoutSource() })
 
       if (!response.succeeded) {
         handleApiResponseError(response)

@@ -53,19 +53,27 @@ export default defineNuxtPlugin((nuxtApp) => {
   if (document.readyState === 'complete') loadWhenIdle()
   else window.addEventListener('load', loadWhenIdle, { once: true })
 
+  const send = (payload: Record<string, unknown>) => {
+    if (typeof window === 'undefined') return
+
+    // Before GTM loads, window.dataLayer doesn't exist yet: queue the event (it used to be dropped here,
+    // so e.g. a payment confirmed before the first scroll or click was never sent).
+    if (!isLoaded || !window.dataLayer) {
+      queue.push(payload)
+      return
+    }
+
+    window.dataLayer?.push(payload)
+  }
+
   const gtm = {
     push(event: string, data: Record<string, unknown> = {}) {
-      if (typeof window === 'undefined') return
-      const payload = { event, ...data }
-
-      // Before GTM loads, window.dataLayer doesn't exist yet: queue the event (it used to be dropped here,
-      // so e.g. a payment confirmed before the first scroll or click was never sent).
-      if (!isLoaded || !window.dataLayer) {
-        queue.push(payload)
-        return
-      }
-
-      window.dataLayer?.push(payload)
+      send({ event, ...data })
+    },
+    pushEcommerce(event: string, ecommerce: Record<string, unknown>, data: Record<string, unknown> = {}) {
+      // GTM merges each push into the last one, so without this reset an event would keep the previous one's items.
+      send({ ecommerce: null })
+      send({ event, ecommerce, ...data })
     },
   }
 

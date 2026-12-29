@@ -289,6 +289,7 @@ const { $numberFormat } = useNuxtApp()
 const { formatLocal } = useDateTime()
 const route = useRoute()
 const { savePathRedirect } = usePayment()
+const { trackCheckoutStarted } = useGtmEvents()
 const {
   userSubscription,
   loadingGetUserSubscription,
@@ -559,6 +560,10 @@ const resumeLapsedSubscription = async () => {
   )
   if (response.succeeded && response.data?.url) {
     savePathRedirect(route.fullPath)
+    trackCheckoutStarted(response.data.paymentId, {
+      item: { planId: entry.subscriptionPlanId, planTitle: entry.planTitle, billingInterval: entry.billingInterval, price: entry.pricePaid },
+      currency: entry.currency,
+    })
     window.location.href = response.data.url
   }
 }

@@ -157,6 +157,18 @@ export interface SubscriptionPlanDTO {
   prices: ActiveSubscriptionPlanPriceDTO[]
   featureGroups: AdminSubscriptionPlanFeatureGroupDTO[]
 }
+
+/** Where a checkout is opened from (utils/visitSource.ts), for the admin's purchase funnel. */
+export interface CheckoutSourceDTO {
+  device: 'Desktop' | 'Mobile' | 'Tablet'
+  platform: 'Website' | 'Pwa' | 'AndroidApp'
+  path: string
+  referrer: string | null
+  utmSource: string | null
+  utmMedium: string | null
+  utmCampaign: string | null
+}
+
 export interface PayloadPaymentSubscriptionDTO {
   gateway: PaymentGateway
   billingInterval: BillingInterval

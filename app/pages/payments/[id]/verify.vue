@@ -105,7 +105,7 @@ const verify = async () => {
       trackVerifyPayment({
         status: 'success',
       })
-      trackPurchase({ transaction_id: paymentId })
+      trackPurchase(paymentId)
       return
     }
 
