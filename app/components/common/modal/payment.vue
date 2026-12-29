@@ -325,6 +325,25 @@ watch(() => [propsData.plans, shownIntervals.value, ownInterval.value] as const,
     (interval): interval is BillingInterval => !!interval && intervals.includes(interval))
   intervalSelect.value = preferred ?? intervals[0]!
 }, { immediate: true })
+
+// Once per opening, when the plans are there. In the browser only, after the watch above has picked the period.
+const { trackPlansShown } = useGtmEvents()
+const plansShown = ref(false)
+const reportPlansShown = () => {
+  if (plansShown.value || propsData.loading || filteredPlans.value.length === 0) return
+  plansShown.value = true
+  trackPlansShown(filteredPlans.value.map((plan) => {
+    const price = plan.prices.find(item => item.billingInterval === intervalSelect.value)
+    return {
+      planId: plan.id,
+      planTitle: plan.title,
+      billingInterval: intervalSelect.value,
+      price: price?.campaignPrice ?? price?.price ?? 0,
+    }
+  }))
+}
+onMounted(reportPlansShown)
+watch(() => [propsData.loading, filteredPlans.value.length], reportPlansShown, { flush: 'post' })
 </script>
 
 <style scoped>

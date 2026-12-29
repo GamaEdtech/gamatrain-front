@@ -33,7 +33,7 @@ export const useCheckoutOffer = () => {
     try {
       return await useApiService.post<ApiResult<PaymentSubscriptionResponseDTO>>(
         '/api/v2/subscriptions/checkout-offers/redeem',
-        { token },
+        { token, source: checkoutSource() },
       )
     }
     catch (err: unknown) {

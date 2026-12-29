@@ -5,6 +5,8 @@ import type {
   ApiResult,
   AttentionKey,
   DashboardRange,
+  PurchaseFunnelDTO,
+  PurchaseFunnelFilters,
 } from '@/types'
 
 const BASE_URL = '/api/v2/admin/dashboard'
@@ -27,6 +29,9 @@ export const useAdminDashboard = () => {
   const loadingOverview = ref(false)
   const referrals = ref<AdminReferralReportDTO | null>(null)
   const loadingReferrals = ref(false)
+  const funnel = ref<PurchaseFunnelDTO | null>(null)
+  const loadingFunnel = ref(false)
+  let funnelRequest = 0
 
   const fetchSummary = async (showErrors = false) => {
     if (summaryRequest) return summaryRequest
@@ -99,6 +104,31 @@ export const useAdminDashboard = () => {
     }
   }
 
+  const fetchPurchaseFunnel = async (range: DashboardRange, filters: PurchaseFunnelFilters) => {
+    // Filters change faster than the report loads: only the last request's answer is shown.
+    const request = ++funnelRequest
+    loadingFunnel.value = true
+    try {
+      const response = await useApiService.get<ApiResult<PurchaseFunnelDTO>>(`${BASE_URL}/purchase-funnel`, {
+        ...rangeQuery(range),
+        Country: filters.country ?? undefined,
+        Device: filters.device ?? undefined,
+        Platform: filters.platform ?? undefined,
+        Channel: filters.channel ?? undefined,
+        SubscriptionPlanId: filters.planId ?? undefined,
+      })
+      if (request !== funnelRequest) return
+      if (response.succeeded && response.data) funnel.value = response.data
+      else handleApiResponseError(response)
+    }
+    catch (err: unknown) {
+      if (request === funnelRequest) handleApiCatchError(err)
+    }
+    finally {
+      if (request === funnelRequest) loadingFunnel.value = false
+    }
+  }
+
   return {
     summary,
     loadingSummary,
@@ -112,5 +142,8 @@ export const useAdminDashboard = () => {
     referrals,
     loadingReferrals,
     fetchReferrals,
+    funnel,
+    loadingFunnel,
+    fetchPurchaseFunnel,
   }
 }

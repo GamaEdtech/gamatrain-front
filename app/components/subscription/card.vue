@@ -265,7 +265,7 @@ const { campaign } = useCampaign()
 
 const route = useRoute()
 const { $toast } = useNuxtApp()
-const { trackPayment } = useGtmEvents()
+const { trackPayment, trackPlanSelected, trackCheckoutStarted } = useGtmEvents()
 const { savePathRedirect } = usePayment()
 const {
   startPaymentSubscription,
@@ -354,6 +354,13 @@ const confirmUpgradeText = computed(() => {
     + `${previewCurrency.value ?? ''} ${formatPrice(previewAmount.value)} right now.`
 })
 
+const analyticsItem = computed(() => ({
+  planId: props.plan.id,
+  planTitle: props.plan.title,
+  billingInterval: props.billingInterval,
+  price: campaignPrice.value ?? card.value.selectedPrice?.price ?? 0,
+}))
+
 const chooseNewPlan = async () => {
   const payload = {
     gateway: 'Stripe' as PaymentGateway,
@@ -364,6 +371,7 @@ const chooseNewPlan = async () => {
   if (!response.succeeded || !response.data) return
   if (response.data.url) {
     savePathRedirect(route.fullPath)
+    trackCheckoutStarted(response.data.paymentId, { item: analyticsItem.value, currency: card.value.selectedPrice?.currency ?? 'USD' })
     window.location.href = response.data.url
     return
   }
@@ -494,6 +502,7 @@ const selectPlan = async () => {
   trackPayment({
     route: route.fullPath,
   })
+  trackPlanSelected(analyticsItem.value)
 
   if (card.value.action.type == 'choose') {
     await chooseNewPlan()
