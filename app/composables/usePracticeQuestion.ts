@@ -32,7 +32,7 @@ export const usePracticeQuestion = () => {
     const random = await get<ApiResult<{ code: string }>>(
       `/api/v2/search/examTests/random?lesson=${lesson}&topic=${topic}`,
       undefined,
-      { public: true },
+      { public: true, credentials: 'omit' },
     )
     const code = random.data?.code
     if (!code) return null

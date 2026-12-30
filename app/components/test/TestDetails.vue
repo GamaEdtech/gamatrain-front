@@ -158,7 +158,8 @@ interface ITestDetail {
   reviewMode?: boolean
 }
 
-const { $toast } = useNuxtApp()
+const nuxtApp = useNuxtApp()
+const { $toast } = nuxtApp
 const renderMath = useMathJaxRender()
 const router = useRouter()
 const props = withDefaults(defineProps<ITestDetail>(), {
@@ -358,18 +359,29 @@ const showFullAnswer = async () => {
   await renderMath(fullAnswerRef.value)
 }
 
+// Without cookies: the search endpoints answer any origin (`*`), which the browser refuses for a request with credentials.
+const fetchRandomCode = async (topic: string) => {
+  const response = await nuxtApp.runWithContext(() => useApiService.get<ApiResult<NextQuestionDTO>>(
+    `/api/v2/search/examTests/random?lesson=${props.contentData.lesson}&topic=${topic}`,
+    undefined,
+    { public: true, credentials: 'omit' },
+  ))
+  return response.data?.code
+}
+
 const loadNextTest = async () => {
   try {
     nextTestLoading.value = true
-    const response = await useApiService.get<ApiResult<NextQuestionDTO>>(
-      `/api/v2/search/examTests/random?lesson=${props.contentData.lesson}&topic=${getQuestionField(props.contentData, 'topic')}`,
-      undefined,
-      {
-        public: true,
-      },
-    )
-    if (response.data && response.data.code) {
-      nextTestId.value = response.data.code
+    // The answer is random, so it can be this very question, and always is when it's the only one of its topic:
+    // then the whole subject is tried.
+    const topic = getQuestionField(props.contentData, 'topic')
+    for (const tryTopic of [topic, '', '']) {
+      const code = await fetchRandomCode(tryTopic)
+      if (!code) break
+      if (code !== getQuestionField(props.contentData, 'code')) {
+        nextTestId.value = code
+        break
+      }
     }
   }
   catch (err) {
